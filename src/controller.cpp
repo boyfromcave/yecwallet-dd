@@ -512,14 +512,31 @@ void Controller::refreshBalances() {
         auto balZ      = QString::fromStdString(reply["private"]).toDouble();
         auto balTotal  = QString::fromStdString(reply["total"]).toDouble();
 
-        ui->balSheilded   ->setText(Settings::getZECDisplayFormat(balZ));
+        // The Yugen account (ycashd 6.23.x, z_gettotalbalance "yugen"; beta6): shown beside the shielded
+        // balance, with what is in flight, so a Yugen send being bundled never reads as a 0 balance.
+        QString shieldedText = Settings::getZECDisplayFormat(balZ);
+        QString shieldedTip  = shieldedText;
+        if (reply.find("yugen") != reply.end()) {
+            auto yugen    = QString::fromStdString(reply["yugen"]).toDouble();
+            auto yPending = reply.find("yugen_pending") != reply.end() ? QString::fromStdString(reply["yugen_pending"]).toDouble() : 0;
+            auto yOut     = reply.find("yugen_outgoing_pending") != reply.end() ? QString::fromStdString(reply["yugen_outgoing_pending"]).toDouble() : 0;
+            shieldedText += QObject::tr("  + Yugen %1").arg(Settings::getZECDisplayFormat(yugen));
+            if (yOut > 0)
+                shieldedText += QObject::tr(" (outgoing pending %1)").arg(Settings::getZECDisplayFormat(yOut));
+            shieldedTip = QObject::tr("Sapling: %1\nYugen: %2\nYugen incoming, not yet spendable: %3\nYugen outgoing pending (a send being bundled or not yet mined): %4")
+                              .arg(Settings::getZECDisplayFormat(balZ), Settings::getZECDisplayFormat(yugen),
+                                   Settings::getZECDisplayFormat(yPending), Settings::getZECDisplayFormat(yOut));
+            if (reply.find("yugen_error") != reply.end())
+                shieldedTip += QObject::tr("\nYugen account: %1").arg(QString::fromStdString(reply["yugen_error"]));
+        }
+        ui->balSheilded   ->setText(shieldedText);
         ui->balTransparent->setText(Settings::getZECDisplayFormat(balT));
         ui->balTotal      ->setText(Settings::getZECDisplayFormat(balTotal));
         if (Settings::getInstance()->getZECPrice() > 0)
             ui->balTotalUsd   ->setText(Settings::getUSDFromZecAmount(balTotal));
 
 
-        ui->balSheilded   ->setToolTip(Settings::getZECDisplayFormat(balZ));
+        ui->balSheilded   ->setToolTip(shieldedTip);
         ui->balTransparent->setToolTip(Settings::getZECDisplayFormat(balT));
         ui->balTotal      ->setToolTip(Settings::getZECDisplayFormat(balTotal));
         if (Settings::getInstance()->getZECPrice() > 0)

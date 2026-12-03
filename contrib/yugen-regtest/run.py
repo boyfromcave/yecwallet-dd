@@ -90,7 +90,7 @@ def main():
             except Exception:
                 time.sleep(1)
         info = rpc('yugen_getinfo')
-        check(info.get('rpcversion') == 12 or rpc('yed_getinfo').get('rpcversion') == 12, 'node rpcversion 12')
+        check(info.get('rpcversion') in (12, 13) or rpc('yed_getinfo').get('rpcversion') in (12, 13), 'node rpcversion 12 or 13')
         mine(140)
         t = rpc('getnewaddress'); z = rpc('z_getnewaddress', 'sapling')
         pqs = rpc('getnewaddress', '', 'pqslh'); pqf = rpc('getnewaddress', '', 'pq')
@@ -135,6 +135,8 @@ def main():
         check(True, 'listtransactions rows: %d' % len(rpc('listtransactions', '*', 1000)))
         tb = rpc('z_gettotalbalance', 0)
         check(all(k in tb for k in ('transparent', 'private', 'total')), 'z_gettotalbalance %s' % tb)
+        # the Yugen line beside the shielded balance (controller.cpp refreshBalances; beta6)
+        check(all(k in tb for k in ('yugen', 'yugen_pending', 'yugen_outgoing_pending')), 'z_gettotalbalance Yugen keys %s' % tb)
         for u in rpc('listunspent', 0) + rpc('z_listunspent', 0):
             if 'address' not in u or 'amount' not in u:
                 check(False, 'unspent row without address/amount: %s' % u)
