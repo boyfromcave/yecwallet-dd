@@ -135,6 +135,8 @@ def main():
         check(True, 'listtransactions rows: %d' % len(rpc('listtransactions', '*', 1000)))
         tb = rpc('z_gettotalbalance', 0)
         check(all(k in tb for k in ('transparent', 'private', 'total')), 'z_gettotalbalance %s' % tb)
+        # the Yugen line beside the shielded balance (controller.cpp refreshBalances; beta6)
+        check(all(k in tb for k in ('yugen', 'yugen_pending', 'yugen_outgoing_pending')), 'z_gettotalbalance Yugen keys %s' % tb)
         for u in rpc('listunspent', 0) + rpc('z_listunspent', 0):
             if 'address' not in u or 'amount' not in u:
                 check(False, 'unspent row without address/amount: %s' % u)
