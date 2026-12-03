@@ -724,10 +724,10 @@ private slots:
         QCOMPARE(YellowbackController::describePayee("yrf" + QString(50, 'A')), "yrf" + QString(50, 'A'));   // a YED owner form is no payee
     }
 
-    // The Yugen handshake: 9 (a beta2 node), 10 (beta3), 11 (beta4) and 12 (Yugen) are accepted, 8 (the pre-D-9
-    // post-quantum address form) and 13 are refused with the numbers named, and nothing is enabled outside the window.
-    void handshakeAcceptsRpcVersionNineToTwelve() {
-        for (int v : { 9, 10, 11, 12 }) {
+    // The Yugen handshake: 9 (a beta2 node), 10 (beta3), 11 (beta4), 12 (Yugen) and 13 (Yugen free movement) are
+    // accepted, 8 (the pre-D-9 post-quantum address form) and 14 are refused with the numbers named, and nothing is enabled outside the window.
+    void handshakeAcceptsRpcVersionNineToThirteen() {
+        for (int v : { 9, 10, 11, 12, 13 }) {
             Harness h;
             json info = infoActive();
             info["rpcversion"] = v;
@@ -735,14 +735,14 @@ private slots:
             QVERIFY(h.ctl.isVersionOk());
             QVERIFY(h.ctl.isAvailable());
         }
-        for (int v : { 8, 13 }) {
+        for (int v : { 8, 14 }) {
             Harness h;
             json info = infoActive();
             info["rpcversion"] = v;
             h.feed(info, statsOpen(), activationActive());
             QVERIFY(!h.ctl.isAvailable());
             QVERIFY(!h.ctl.isVersionOk());
-            QVERIFY(h.label("lblBanner").contains("versions 9 to 12"));
+            QVERIFY(h.label("lblBanner").contains("versions 9 to 13"));
             QVERIFY(h.label("lblBanner").contains(QString("version %1").arg(v)));
             QVERIFY(!h.button("btnMint")->isEnabled());
         }
@@ -889,7 +889,7 @@ private slots:
         info["rpcversion"] = 2;
         h.feed(info);
         QVERIFY(!h.ctl.isAvailable());
-        QVERIFY(h.label("lblBanner").contains("versions 9 to 12"));
+        QVERIFY(h.label("lblBanner").contains("versions 9 to 13"));
         QVERIFY(h.label("lblBanner").contains("version 2"));
     }
 
