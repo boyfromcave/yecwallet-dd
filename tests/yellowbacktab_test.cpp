@@ -705,11 +705,11 @@ private slots:
         QVERIFY(banner != nullptr && !banner->isHidden());
     }
 
-    void contractVersionIsTwelve() {
-        // Yugen (12, no yed_* shape change) is the newest contract; 9 (D-9), 10 (beta3) and 11 (beta4) still accepted
-        QCOMPARE(YellowbackRpc::RPC_VERSION, 12);
+    void contractVersionIsThirteen() {
+        // Yugen free movement (13, no yed_* shape change) is the newest contract; 9 to 12 still accepted
+        QCOMPARE(YellowbackRpc::RPC_VERSION, 13);
         QCOMPARE(YellowbackRpc::MIN_RPC_VERSION, 9);
-        QCOMPARE(Settings::getYellowbackRpcVersion(), 12);
+        QCOMPARE(Settings::getYellowbackRpcVersion(), 13);
         QCOMPARE(Settings::getYellowbackMinRpcVersion(), 9);
     }
 

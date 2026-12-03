@@ -56,8 +56,8 @@ namespace YellowbackRpc {
 // and payout address may be a plain post-quantum address (sqf/sqs, tqf/tqs, rqf/rqs), which this wallet
 // shows with its scheme (YellowbackController::describePayee). The node builds every fee output, so the
 // step is additive: 9 to 11 are accepted. 12 is the Yugen node (ycashd 6.23.x, yugen_getinfo; no yed_*
-// shape change): 9 to 12 are accepted.
-constexpr int RPC_VERSION = 12;
+// shape change): 9 to 12 are accepted. 13 is the free-movement Yugen node (6.23.0-beta5; no yed_* shape change): 9 to 13.
+constexpr int RPC_VERSION = 13;
 constexpr int MIN_RPC_VERSION = 9;   // 8 prints the pre-D-9 post-quantum address form this wallet refuses
 
 // ── Methods (node context) ────────────────────────────────────────────────────────────────
