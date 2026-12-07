@@ -585,7 +585,14 @@ bool ConnectionLoader::startEmbeddedZcashd() {
     // The Yugen helpers the package carries beside ycashd (ycash6 6.23.x): without -yugenprover the
     // node keeps no Yugen account and a send to a Yugen address fails. A flag the conf sets stands.
     const QString nodeConf = confLocation.isEmpty() ? zcashConfWritableLocation() : confLocation;
-    const QStringList yugenArgs = yugenHelperArgs(appPath.absolutePath(), confOptionNames(nodeConf));
+    const QSet<QString> nodeConfKeys = confOptionNames(nodeConf);
+    const QStringList yugenArgs = yugenHelperArgs(appPath.absolutePath(), nodeConfKeys);
+    // A plan with no verifier: a node with a Yugen height will not start, so say why in the log.
+    if (nodeConfKeys.contains("yugenbplan") && !nodeConfKeys.contains("yugenb2verify") &&
+        yugenArgs.filter("-yugenb2verify=").isEmpty()) {
+        main->logger->write("ycash.conf sets yugenbplan, but no b2verify was found beside ycashd in " +
+                            appPath.absolutePath() + ". Set yugenb2verify in ycash.conf.");
+    }
     if (!yugenArgs.isEmpty()) {
         args << yugenArgs;
         main->logger->write("Starting ycashd with the bundled Yugen helpers: " + yugenArgs.join(' '));

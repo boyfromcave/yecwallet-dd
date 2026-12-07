@@ -105,6 +105,10 @@ void ConnectionTest::yugenB2verifyWithPlan() {
         << "-yugenb2verify=" + d + "/b2verify" + EXE);
     // The conf names its own verifier: it stands.
     QVERIFY(yugenHelperArgs(dir.path(), {"yugenbplan", "yugenb2verify"}).isEmpty());
+    // The plan named but no verifier in the package: nothing is passed.
+    QTemporaryDir empty;
+    QVERIFY(empty.isValid());
+    QVERIFY(yugenHelperArgs(empty.path(), {"yugenbplan"}).isEmpty());
 }
 
 void ConnectionTest::lengthAndAlphabet() {
