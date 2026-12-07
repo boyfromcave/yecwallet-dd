@@ -44,6 +44,9 @@
 # job takes the helpers out of the same verified package as ycashd and refuses a package without
 # them, and build.sh --yugen-helpers puts them beside ycashd, where the wallet passes them to the
 # embedded node (-yugenverifier, -yugenbuilder, -yugenprover; src/connection.cpp yugenHelperArgs).
+# From ycash6 6.24.0 the package also carries b2verify (System B's root verifier); it is taken and
+# bundled the same way, refused if missing from a 6.24.x package, and passed as -yugenb2verify
+# only when ycash.conf names the verifying plan (-yugenbplan), which is never bundled.
 #
 # Signing: no Apple Developer ID, no notarization, no Windows Authenticode (the lead architect's
 # decision, 2026-11-15). macOS binaries are ad-hoc signed (build.sh) and checked by
@@ -227,6 +230,11 @@ jobs:
                   tar -xzf "$pkg.tar.gz" -C "$GITHUB_WORKSPACE/node/$node" --strip-components=1 "$pkg/$h" \
                     || { echo "$pkg.tar.gz has no $h: the Yugen line's package carries the three helpers"; exit 1; }
                 done
+                # b2verify, System B's root verifier: in every ycash6 package from 6.24.0.
+                if [ "$(printf '%s\n' 6.24.0 "${NVER%%-*}" | sort -V | head -n1)" = 6.24.0 ]; then
+                  tar -xzf "$pkg.tar.gz" -C "$GITHUB_WORKSPACE/node/$node" --strip-components=1 "$pkg/b2verify" \
+                    || { echo "$pkg.tar.gz has no b2verify: ycash6 6.24.x packages carry it"; exit 1; }
+                fi
               fi
             fi
           done
@@ -236,7 +244,7 @@ jobs:
           {
             echo "### Bundled node"
             echo "$REPO \`$TAG\` ($NCOMMIT): SHA256SUMS, cosign identity and minisign verified"
-            if [ "$YUGEN" = true ]; then echo "Yugen helpers from the same packages: yugen-leafverify, yugen-sendbuild, yewd-yugen"; fi
+            if [ "$YUGEN" = true ]; then echo "Yugen helpers from the same packages: yugen-leafverify, yugen-sendbuild, yewd-yugen (and b2verify from 6.24.0)"; fi
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -283,6 +291,7 @@ jobs:
               [ -f "node/$NODE/$h" ] || { echo "no $h for $TARGET (ycash6 package $NODE)"; exit 1; }
               chmod 755 "node/$NODE/$h"
             done
+            if [ -f "node/$NODE/b2verify" ]; then chmod 755 "node/$NODE/b2verify"; fi
           fi
       - name: Install build prerequisites (macOS)
         if: runner.os == 'macOS'
@@ -368,6 +377,10 @@ jobs:
                 [ -x "$macos/$h" ] || { echo "no $h in the app"; exit 1; }
                 codesign --verify "$macos/$h"
               done
+              if [ -f "node/$NODE/b2verify" ]; then
+                [ -x "$macos/b2verify" ] || { echo "no b2verify in the app"; exit 1; }
+                codesign --verify "$macos/b2verify"
+              fi
             fi
             ;;
           linux-*)
@@ -377,6 +390,7 @@ jobs:
             if [ "$ATTEST" = true ]; then "$p/yellowback-attest" --help >/dev/null; fi
             if [ "$YUGEN" = true ]; then
               for h in yugen-leafverify yugen-sendbuild yewd-yugen; do [ -x "$p/$h" ] || { echo "no $h in the package"; exit 1; }; done
+              if [ -f "node/$NODE/b2verify" ]; then [ -x "$p/b2verify" ] || { echo "no b2verify in the package"; exit 1; }; fi
             fi
             [ -x "$p/yecwallet" ]
             ;;

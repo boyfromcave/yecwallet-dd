@@ -35,6 +35,9 @@
 #                       packages ship them with ycashd). The wallet starts ycashd with
 #                       -yugenverifier/-yugenbuilder/-yugenprover pointing at them;
 #                       without them the bundled node makes no Yugen sends.
+#                       System B's root verifier b2verify (ycash6 6.24.x packages)
+#                       is bundled too when DIR has it; the wallet passes it as
+#                       -yugenb2verify when ycash.conf sets -yugenbplan.
 #   -h, --help          Show this help
 #
 # ENVIRONMENT VARIABLES (override defaults)
@@ -247,6 +250,8 @@ if [[ -n "$YUGEN_DIR" ]]; then
     [[ -d "$YUGEN_DIR" ]] || die "--yugen-helpers: not a directory: $YUGEN_DIR"
     YUGEN_DIR="$(cd "$YUGEN_DIR" && pwd)"
     [[ "$TARGET" == windows-* ]] && die "--yugen-helpers: ycash6 publishes no Windows Yugen helpers"
+    # b2verify, System B's root verifier, ships in ycash6 6.24.x packages beside the three helpers.
+    [[ -f "$YUGEN_DIR/b2verify" && -x "$YUGEN_DIR/b2verify" ]] && YUGEN_HELPERS+=(b2verify)
     for _h in "${YUGEN_HELPERS[@]}"; do
         [[ -f "$YUGEN_DIR/$_h" && -x "$YUGEN_DIR/$_h" ]] || die "--yugen-helpers: no executable $_h in $YUGEN_DIR"
         if [[ "$TARGET" == macos-* ]]; then

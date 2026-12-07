@@ -33,7 +33,10 @@ On the Yugen line (a bundled ycash6 6.23.x or later) the three Yugen helpers, `y
 `yugen-sendbuild` and `yewd-yugen`, are taken from the same verified ycash6 package as ycashd and put
 beside it (`build.sh --yugen-helpers`); the workflow refuses a package without them. The wallet starts
 the embedded ycashd with `-yugenverifier`, `-yugenbuilder` and `-yugenprover` pointing at them (unless
-`ycash.conf` sets one). ycash6 publishes no Windows Yugen package, so that line has no Windows asset.
+`ycash.conf` sets one). From ycash6 6.24.0 the package also carries `b2verify` (System B's bundle
+verifier); the workflow takes it the same way and refuses a 6.24.x package without it, and the
+wallet passes `-yugenb2verify` only when `ycash.conf` sets `yugenbplan` (the verifying plan, about
+6.9 GB, is never bundled). ycash6 publishes no Windows Yugen package, so that line has no Windows asset.
 
 ## What a release contains
 
