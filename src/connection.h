@@ -41,7 +41,10 @@ QString randomPassword();
 // helper present in `dir` (the wallet's own directory, where the package puts them beside ycashd),
 // leaving out a flag the node's ycash.conf already sets (`confKeys`, lower-case option names),
 // so a user's own choice stands. Nothing is passed for a missing helper: a package or build
-// without them starts ycashd exactly as before. Declared here for tests/connection_test.cpp.
+// without them starts ycashd exactly as before. And -yugenb2verify=<dir>/b2verify (System B's
+// root verifier, ycash6 6.24.x) when b2verify is present and ycash.conf sets yugenbplan but not
+// yugenb2verify: a node with a Yugen height needs both, and the plan is never bundled.
+// Declared here for tests/connection_test.cpp.
 QStringList yugenHelperArgs(const QString& dir, const QSet<QString>& confKeys);
 
 // The lower-case option names set in a ycash.conf (`name=value` lines; comments skipped).

@@ -152,6 +152,18 @@ QStringList yugenHelperArgs(const QString& dir, const QSet<QString>& confKeys) {
         if (fi.isFile() && fi.isExecutable())
             args << "-" + option + "=" + fi.absoluteFilePath();
     }
+    // System B's root verifier (ycash6 6.24.x packages carry b2verify). A node with a Yugen height
+    // (the fast testnet) needs it together with its verifying plan (-yugenbplan, a separate download
+    // of about 6.9 GB), so it is passed only when ycash.conf names the plan and not the verifier.
+    if (confKeys.contains("yugenbplan") && !confKeys.contains("yugenb2verify")) {
+#ifdef Q_OS_WIN
+        const QFileInfo fi(d.absoluteFilePath("b2verify.exe"));
+#else
+        const QFileInfo fi(d.absoluteFilePath("b2verify"));
+#endif
+        if (fi.isFile() && fi.isExecutable())
+            args << "-yugenb2verify=" + fi.absoluteFilePath();
+    }
     return args;
 }
 

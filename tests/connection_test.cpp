@@ -26,6 +26,7 @@ private slots:
     void yugenHelpersAbsent();
     void yugenHelpersPresent();
     void yugenHelpersConfWins();
+    void yugenB2verifyWithPlan();
 };
 
 static void makeExecutable(const QString& path, bool exec = true) {
@@ -90,6 +91,20 @@ void ConnectionTest::yugenHelpersConfWins() {
         << "-yugenverifier=" + d + "/yugen-leafverify" + EXE
         << "-yugenbuilder=" + d + "/yugen-sendbuild" + EXE);
     QVERIFY(confOptionNames(dir.filePath("missing.conf")).isEmpty());
+}
+
+void ConnectionTest::yugenB2verifyWithPlan() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    makeExecutable(dir.filePath("b2verify" + EXE));
+    const QString d = QDir(dir.path()).absolutePath();
+    // No plan in ycash.conf: b2verify alone is not passed (it is useless without the plan).
+    QVERIFY(yugenHelperArgs(dir.path(), {}).isEmpty());
+    // The plan named: the bundled verifier is passed with it.
+    QCOMPARE(yugenHelperArgs(dir.path(), {"yugenbplan"}), QStringList()
+        << "-yugenb2verify=" + d + "/b2verify" + EXE);
+    // The conf names its own verifier: it stands.
+    QVERIFY(yugenHelperArgs(dir.path(), {"yugenbplan", "yugenb2verify"}).isEmpty());
 }
 
 void ConnectionTest::lengthAndAlphabet() {

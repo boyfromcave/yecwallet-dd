@@ -1,1 +1,1 @@
-#define APP_VERSION "6.23.0-beta4"
+#define APP_VERSION "6.24.1-beta6"

@@ -1,10 +1,12 @@
 # YecWallet against a Yugen-activated ycashd
 
-Branch `upgrade/yugen`. Node: ycash6 `upgrade/yugen`, ycashd 6.23.x (rpcversion 12).
+Branch `upgrade/yugen`. Node: ycash6 `upgrade/yugen`, ycashd 6.24.1-beta6 (rpcversion 13; 6.23.0-beta4 said 12).
 
 ## Built
 
-- Yellowback handshake accepts rpcversion 9 to 12 (`RPC_VERSION` 12, contract copy 12; 12 changes no `yed_*` shape).
+- Yellowback handshake accepts rpcversion 9 to 13 (`RPC_VERSION` 13, contract copy 13; 12 and 13 change no `yed_*` shape).
+- Bundled `b2verify` (ycash6 6.24.x packages): passed as `-yugenb2verify` only when `ycash.conf` sets `yugenbplan`
+  and not `yugenb2verify`; a node with a Yugen height (the fast testnet) refuses to start without both.
 - Send: `Settings::isYugenAddress` (`yqf1…`/`yqtf1…`/`yqrf1…`, Bech32m, any length) is a valid recipient, checked
   before the Sapling length patterns; post-quantum `sqf/sqs`, `tqf/tqs`, `rqf/rqs` recipients are valid too. A Yugen
   recipient keeps the memo field (ycashd refuses a memo to a payment request itself). Payment goes through the
