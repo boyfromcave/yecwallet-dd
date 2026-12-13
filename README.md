@@ -51,9 +51,9 @@ application. The wallet adds a **Yellowback** tab; everything else is stock YecW
 
 ### The node it needs
 
-The release packages bundle the matching ycashd: on the Yugen line (`upgrade/yugen`),
-YecWallet `v6.24.1-beta6` carries ycashd `v6.24.1-beta6` from
-[ycash6](https://github.com/boyfromcave/ycash6) `upgrade/yugen`, and beside it the three Yugen
+The release packages bundle the matching ycashd: on the PQREADY line (`upgrade/pqready`),
+YecWallet `v6.25.0-beta6` carries ycashd `v6.25.0-beta6` from
+[ycash6](https://github.com/boyfromcave/ycash6) `upgrade/pqready`, and beside it the three Yugen
 helpers from the same verified ycash6 package: `yugen-leafverify`, `yugen-sendbuild` and
 `yewd-yugen`, separate processes ycashd runs (never linked into it). The wallet starts its embedded
 ycashd with `-yugenverifier`, `-yugenbuilder` and `-yugenprover` pointing at them, so the bundled
@@ -67,8 +67,8 @@ ycash6 6.22.0-beta2 or later (6.23.x or later for Yugen), or the `upgrade/vault`
 [ycash-dd](https://github.com/boyfromcave/ycash-dd) (no Yugen there). The wallet requires Yellowback RPC version
 (`rpcversion`) **9** (the scheme-visible post-quantum address prefixes, decision D-9: ycash-dd and
 ycash6 6.22.x from that change on; beta2), **10** (beta3), **11** (tag v2, a post-quantum payout key;
-a post-quantum fee payee is shown with its scheme), **12** (Yugen, ycash6 6.23.0-beta4) or **13** (ycash6 6.23.0-beta5 and later, 6.24.x; no `yed_*`
-shape change); with any other node the tab is disabled and names the numbers. A
+a post-quantum fee payee is shown with its scheme), **12** (Yugen, ycash6 6.23.0-beta4), **13** (ycash6 6.23.0-beta5 and later, 6.24.x) or **14**
+(PQREADY, ycash6 6.25.x; 12 to 14 change no `yed_*` shape); with any other node the tab is disabled and names the numbers. A
 stock `ycashd` has no Yellowback, and the tab says so. Nothing in `ycash.conf` turns Yellowback on.
 
 ### Download
