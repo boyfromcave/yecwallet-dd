@@ -18,9 +18,10 @@ audited; expect breaking changes between pre-releases.
 
 - **The node is inside.** The package starts its bundled ycashd v6.25.0-beta6 with the Yugen
   helpers, as v6.24.1-beta6 did. On the fast testnet, upgrade before the chain reaches the coinbase
-  rule's step 1 (height 525,856); a node first started on this build after step 1 must reindex.
-  From step 2 (533,920) the fast testnet requires peer protocol version 270300, which this node
-  advertises there; mainnet, the normal testnet and regtest are unchanged.
+  rule's step 1 (height 525,856): from step 1 the fast testnet requires peer protocol version
+  270300, which this node advertises there, and nodes older than 6.25 are disconnected. If your
+  node ran an older release past step 1, start it once with `-reindex` after upgrading. Mainnet,
+  the normal testnet and regtest are unchanged.
 - **Your own node instead** (`--no-embedded`): the Yellowback tab accepts Yellowback RPC version 9
   to 14; ycash6 6.25.x says **14** (no `yed_*` shape change since 11).
 - **Check the download first** (below), then open it.
@@ -74,4 +75,10 @@ block the app with no override. The full guide is
 - **The node's known limits apply.** See the
   [ycash6 v6.25.0-beta6 release notes](https://github.com/boyfromcave/ycash6/releases/tag/v6.25.0-beta6).
 - **Sending from a post-quantum address on the Balances tab stays blocked** in this release.
+- **Fast testnet, from height 535,072 (Sapling withdraw-only): "shield into Sapling" is refused.**
+  The bundled node refuses the wallet's shield-into-Sapling action with a message that names the
+  rule, until a later YecWallet release changes the action. Your Sapling funds stay safe and
+  spendable, and sending from Sapling to Sapling works as before. Mainnet and the normal testnet
+  are unchanged.
+- **The fast-testnet faucet's change for withdraw-only** (ycash-infra #101) is pending.
 - TBD: the remaining limits carried from v6.24.1-beta6, re-checked at the cut.
