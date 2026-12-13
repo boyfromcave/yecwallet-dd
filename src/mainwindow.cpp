@@ -1299,8 +1299,8 @@ void MainWindow::setupBalancesTab() {
     QObject::connect(ui->balancesTable, &QTableView::doubleClicked, [=, this](auto index) {
         index = index.sibling(index.row(), 0);
         auto addr = AddressBook::addressFromAddressLabel(ui->balancesTable->model()->data(index).toString());
-        // A post-quantum address is sent from like any other (z_sendmany spends it; PQREADY: a mining reward
-        // paid to it is spent this way, and the node decides which of its coinbase coins a send may take).
+        if (Settings::isPQTAddress(addr)) return;   // a post-quantum coin: nothing to send from by address (D-Q-20)
+
         fnDoSendFrom(addr);
     });
 
@@ -1323,31 +1323,27 @@ void MainWindow::setupBalancesTab() {
         });
 
         if (Settings::isPQTAddress(addr)) {
-            // A post-quantum address (a vault owner's residual, D-Q-20, or a mining address, PQREADY) has no
-            // exportable key; z_sendmany spends from it, so it is sent from and shielded like a t-address.
-            menu.addAction(tr("Post-quantum coin: no exportable key"))->setEnabled(false);
+            // Yellowback post-quantum line (D-Q-20): a vault owner's residual paid to its SLH-DSA key. The node
+            // spends it in its own transactions; there is no exportable key and no sending from it by address.
+            menu.addAction(tr("Post-quantum (SLH-DSA) coin: no exportable key; the node spends it"))->setEnabled(false);
         } else {
             menu.addAction(tr("Get private key"), [=, this]() {
                 this->exportKeys(addr);
             });
+
+            menu.addAction("Send from " % addr.left(40) % (addr.size() > 40 ? "..." : ""), [=, this]() {
+                fnDoSendFrom(addr);
+            });
         }
 
-        menu.addAction("Send from " % addr.left(40) % (addr.size() > 40 ? "..." : ""), [=, this]() {
-            fnDoSendFrom(addr);
-        });
-
-        if (Settings::isTAddress(addr) || Settings::isPQTAddress(addr)) {
-            // Shielding sends the whole balance to Sapling with no change, which the node accepts for
-            // coinbase at every height of the PQREADY coinbase rule.
+        if (Settings::isTAddress(addr)) {
             auto defaultSapling = rpc->getDefaultSaplingAddress();
             if (!defaultSapling.isEmpty()) {
                 menu.addAction(tr("Shield balance to Sapling"), [=, this]() {
                     fnDoSendFrom(addr, defaultSapling, true);
                 });
             }
-        }
 
-        if (Settings::isTAddress(addr)) {
             menu.addAction(tr("View on block explorer"), [=, this]() {
                 Settings::openAddressInExplorer(addr);
             });

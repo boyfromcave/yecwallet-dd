@@ -8,8 +8,6 @@ Branch `upgrade/yugen`. Node: ycash6 `upgrade/yugen`, ycashd 6.24.1-beta6 (rpcve
   shape). 14 is the PQREADY node (branch `upgrade/pqready`, ycashd 6.25.0): the PQREADY upgrade (`50515231`) before
   Vault and its post-quantum coinbase rule. The wallet does not re-derive which coinbase must be shielded: a send is
   built by `z_sendmany` and the node takes or leaves each coinbase coin (ycash6 `doc/pqready.md`, "The wallet").
-- Balances: a post-quantum address (a mining address from PQREADY step 2) has "Send from" and "Shield balance to
-  Sapling" like a t-address; still no exportable key.
 - Bundled `b2verify` (ycash6 6.24.x packages): passed as `-yugenb2verify` only when `ycash.conf` sets `yugenbplan`
   and not `yugenb2verify`; a node with a Yugen height (the fast testnet) refuses to start without both.
 - Send: `Settings::isYugenAddress` (`yqf1…`/`yqtf1…`/`yqrf1…`, Bech32m, any length) is a valid recipient, checked
