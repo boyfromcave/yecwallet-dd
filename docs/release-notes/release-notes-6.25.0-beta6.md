@@ -18,7 +18,9 @@ audited; expect breaking changes between pre-releases.
 
 - **The node is inside.** The package starts its bundled ycashd v6.25.0-beta6 with the Yugen
   helpers, as v6.24.1-beta6 did. On the fast testnet, upgrade before the chain reaches the coinbase
-  rule's step 1 (height TBD); a node first started on this build after step 1 must reindex.
+  rule's step 1 (height 525,856); a node first started on this build after step 1 must reindex.
+  From step 2 (533,920) the fast testnet requires peer protocol version 270300, which this node
+  advertises there; mainnet, the normal testnet and regtest are unchanged.
 - **Your own node instead** (`--no-embedded`): the Yellowback tab accepts Yellowback RPC version 9
   to 14; ycash6 6.25.x says **14** (no `yed_*` shape change since 11).
 - **Check the download first** (below), then open it.
@@ -26,8 +28,8 @@ audited; expect breaking changes between pre-releases.
 ## What is new since v6.24.1-beta6
 
 - **The bundled node is ycashd v6.25.0-beta6**: the PQREADY slot, coinbase to post-quantum
-  addresses in two steps, and Sapling withdraw-only on the fast testnet. The node's own notes list
-  them.
+  addresses in two steps (fast testnet: 525,856 and 533,920), and Sapling withdraw-only on the fast
+  testnet only (535,072; mainnet has none). The node's own notes list them.
 - **Yellowback RPC version 14** is accepted (the handshake window is 9 to 14), with the PQREADY
   labels (yecwallet-dd #29).
 - TBD: anything else merged on `upgrade/pqready` before the cut.
