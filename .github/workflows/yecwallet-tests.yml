@@ -23,7 +23,7 @@ name: yecwallet-tests
 # CI changes before they merge. yecwallet-legacy (the pristine v4.5.0 baseline) is never pushed to.
 on:
   push:
-    branches: [ harden/yellowback, upgrade/vault, upgrade/yugen, upgrade/vault-in-term, upgrade/quantum-vaults, main, feature/yellowback-price-attest, 'ci/**' ]
+    branches: [ harden/yellowback, upgrade/vault, upgrade/yugen, upgrade/pqready, upgrade/vault-in-term, upgrade/quantum-vaults, main, feature/yellowback-price-attest, 'ci/**' ]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -76,7 +76,8 @@ jobs:
         # is not on GitHub yet. A pull request whose head branch exists on the node repo compares that
         # branch's copy (the wallet and node copies move together, e.g. vaults/kogany-compat).
         # The Yugen line (rpcversion 12) is ycash6's only: ycash-dd has no upgrade/yugen, so that
-        # branch compares with ycash6 upgrade/yugen's copy; every other branch with ycash-dd's.
+        # branch compares with ycash6 upgrade/yugen's copy, and the PQREADY line (rpcversion 14) with
+        # ycash6 upgrade/pqready's; every other branch with ycash-dd's.
         env:
           BRANCH: ${{ github.base_ref || github.ref_name }}
           HEAD_REF: ${{ github.head_ref }}
@@ -90,6 +91,7 @@ jobs:
             ci/q*|upgrade/quantum-vaults|q/*) node=upgrade/quantum-vaults ;;
             ci/upgrade*|upgrade/vault)    node=upgrade/vault ;;
             ci/yugen*|upgrade/yugen)      node=upgrade/yugen; repo=$NODE_REPO_YCASH6 ;;   # rpcversion 12 contract
+            upgrade/pqready)              node=upgrade/pqready; repo=$NODE_REPO_YCASH6 ;;   # rpcversion 14 contract
             *)                            node=feature/yellowback-price-attest ;;
           esac
           if [ -n "${HEAD_REF:-}" ] \
@@ -241,6 +243,7 @@ jobs:
               ci/q*|upgrade/quantum-vaults|q/*) ref=upgrade/quantum-vaults ;;
               ci/upgrade*|upgrade/vault)    ref=upgrade/vault ;;
               ci/yugen*|upgrade/yugen)      ref=upgrade/yugen ;;
+              upgrade/pqready)              ref=upgrade/pqready ;;
               *)                            ref=$record ;;
             esac
           fi
