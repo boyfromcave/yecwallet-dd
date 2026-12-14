@@ -33,6 +33,9 @@ audited; expect breaking changes between pre-releases.
   testnet only (536,224; mainnet has none). The node's own notes list them.
 - **Yellowback RPC version 14** is accepted (the handshake window is 9 to 14), with the PQREADY
   labels (yecwallet-dd #29).
+- **Sending from a post-quantum address uses the node's fee** (yecwallet-dd #31): the Send tab
+  leaves the fee to the node for a post-quantum From address, so the send is no longer refused
+  for a too-low fee.
 - TBD: anything else merged on `upgrade/pqready` before the cut.
 
 ## Downloads
@@ -80,5 +83,14 @@ block the app with no override. The full guide is
   rule, until a later YecWallet release changes the action. Your Sapling funds stay safe and
   spendable, and sending from Sapling to Sapling works as before. Mainnet and the normal testnet
   are unchanged.
+- **Fast testnet, from height 536,224: turn off Auto-shield.** With **Auto-shield** on (it is off
+  by default), a send from a transparent address returns its change into Sapling, and the node
+  refuses that send after withdraw-only. Turn Auto-shield off in the settings on the fast testnet
+  before 536,224; your funds are not affected, and the send goes through with it off. Mainnet and
+  the normal testnet are unchanged.
+- **A shielded send made right after a new block can be refused once** with
+  `bad-txns-sapling-duplicate-nullifier`. This comes from the upstream node code and is not new in
+  this release. Nothing is lost and nothing reaches the network; send again a moment later (a
+  second or two) and it succeeds. A fix is planned after this release.
 - **The fast-testnet faucet's change for withdraw-only** (ycash-infra #101) is pending.
 - TBD: the remaining limits carried from v6.24.1-beta6, re-checked at the cut.
