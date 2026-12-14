@@ -18,7 +18,7 @@ audited; expect breaking changes between pre-releases.
 
 - **The node is inside.** The package starts its bundled ycashd v6.25.0-beta6 with the Yugen
   helpers, as v6.24.1-beta6 did. On the fast testnet, upgrade before the chain reaches the coinbase
-  rule's step 1 (height 525,856): from step 1 the fast testnet requires peer protocol version
+  rule's step 1 (height 527,008): from step 1 the fast testnet requires peer protocol version
   270300, which this node advertises there, and nodes older than 6.25 are disconnected. If your
   node ran an older release past step 1, start it once with `-reindex` after upgrading. Mainnet,
   the normal testnet and regtest are unchanged.
@@ -29,8 +29,8 @@ audited; expect breaking changes between pre-releases.
 ## What is new since v6.24.1-beta6
 
 - **The bundled node is ycashd v6.25.0-beta6**: the PQREADY slot, coinbase to post-quantum
-  addresses in two steps (fast testnet: 525,856 and 533,920), and Sapling withdraw-only on the fast
-  testnet only (535,072; mainnet has none). The node's own notes list them.
+  addresses in two steps (fast testnet: 527,008 and 535,072), and Sapling withdraw-only on the fast
+  testnet only (536,224; mainnet has none). The node's own notes list them.
 - **Yellowback RPC version 14** is accepted (the handshake window is 9 to 14), with the PQREADY
   labels (yecwallet-dd #29).
 - TBD: anything else merged on `upgrade/pqready` before the cut.
@@ -75,7 +75,7 @@ block the app with no override. The full guide is
 - **The node's known limits apply.** See the
   [ycash6 v6.25.0-beta6 release notes](https://github.com/boyfromcave/ycash6/releases/tag/v6.25.0-beta6).
 - **Sending from a post-quantum address on the Balances tab stays blocked** in this release.
-- **Fast testnet, from height 535,072 (Sapling withdraw-only): "shield into Sapling" is refused.**
+- **Fast testnet, from height 536,224 (Sapling withdraw-only): "shield into Sapling" is refused.**
   The bundled node refuses the wallet's shield-into-Sapling action with a message that names the
   rule, until a later YecWallet release changes the action. Your Sapling funds stay safe and
   spendable, and sending from Sapling to Sapling works as before. Mainnet and the normal testnet
