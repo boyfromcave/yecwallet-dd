@@ -1,9 +1,7 @@
-<!-- DRAFT for the 6.25.0-beta6 cut: every "TBD" below is filled at the cut. The release workflow
-     does not check these notes for placeholders; check by hand (grep TBD) before tagging. -->
 # YecWallet v6.25.0-beta6 (PQREADY)
 
 The YecWallet release of the PQREADY line that bundles the newest node: **ycashd v6.25.0-beta6**
-(commit TBD) from
+(commit `0378051b2`) from
 [boyfromcave/ycash6](https://github.com/boyfromcave/ycash6/releases/tag/v6.25.0-beta6) and, beside
 it, the Yugen helpers from the same verified package (`yugen-leafverify`, `yugen-sendbuild`,
 `yewd-yugen`, and `b2verify`, System B's bundle verifier), so it needs no separate node.
@@ -36,7 +34,6 @@ audited; expect breaking changes between pre-releases.
 - **Sending from a post-quantum address uses the node's fee** (yecwallet-dd #31): the Send tab
   leaves the fee to the node for a post-quantum From address, so the send is no longer refused
   for a too-low fee.
-- TBD: anything else merged on `upgrade/pqready` before the cut.
 
 ## Downloads
 
@@ -93,4 +90,10 @@ block the app with no override. The full guide is
   this release. Nothing is lost and nothing reaches the network; send again a moment later (a
   second or two) and it succeeds. A fix is planned after this release.
 - **The fast-testnet faucet's change for withdraw-only** (ycash-infra #101) is pending.
-- TBD: the remaining limits carried from v6.24.1-beta6, re-checked at the cut.
+- **The wallet's own Yugen screens are still partial** (docs/yugen.md, open UX items): no Yugen
+  receive address in the Receive tab, the confirm dialog does not show the Yugen transfer fee, and
+  a Yugen deposit is not labelled as one in Transactions.
+- **The Yellowback tab is off on the fast testnet in this train**: it has no YED attestor set, so
+  the node offers no `yed_*` calls and the tab says so.
+- **Only the Apple silicon package is required for a release.** The Intel macOS and Linux
+  packages are built on a best-effort basis and may be missing.
