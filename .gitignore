@@ -46,3 +46,4 @@ src/scripts/zec-qt-wallet.rc
 deps/
 build/
 artifacts/
+__pycache__/

@@ -615,8 +615,9 @@ bool MainWindow::confirmTx(Tx tx) {
         minerFee->setObjectName(QStringLiteral("minerFee"));
         minerFee->setAlignment(Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter);
         confirm.gridLayout->addWidget(minerFee, row, 1, 1, 1);
-        minerFee->setText(Settings::getZECDisplayFormat(tx.fee));
-        totalSpending += tx.fee;
+        bool feeByNode = Settings::isPQTAddress(tx.fromAddr);  // controller sends a null fee
+        minerFee->setText(feeByNode ? tr("Set by node") : Settings::getZECDisplayFormat(tx.fee));
+        if (!feeByNode) totalSpending += tx.fee;
 
         auto minerFeeUSD = new QLabel(confirm.sendToAddrs);
         QSizePolicy sizePolicy1(QSizePolicy::Minimum, QSizePolicy::Preferred);
@@ -624,9 +625,9 @@ bool MainWindow::confirmTx(Tx tx) {
         minerFeeUSD->setObjectName(QStringLiteral("minerFeeUSD"));
         minerFeeUSD->setAlignment(Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter);
         confirm.gridLayout->addWidget(minerFeeUSD, row, 2, 1, 1);
-        minerFeeUSD->setText(Settings::getUSDFromZecAmount(tx.fee));
+        minerFeeUSD->setText(feeByNode ? QString() : Settings::getUSDFromZecAmount(tx.fee));
 
-        if (Settings::getInstance()->getAllowCustomFees() && tx.fee != Settings::getMinerFee()) {
+        if (!feeByNode && Settings::getInstance()->getAllowCustomFees() && tx.fee != Settings::getMinerFee()) {
             confirm.warningLabel->setVisible(true);            
         } else {
             // Default fee

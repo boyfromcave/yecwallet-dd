@@ -150,7 +150,12 @@ void Controller::fillTxJsonParams(json& params, Tx tx) {
 
     // Add fees
     params.push_back(1); // minconf
-    params.push_back(tx.fee);
+    // A post-quantum input needs a larger fee than the wallet's fixed one;
+    // a null fee lets the node compute it.
+    if (Settings::isPQTAddress(tx.fromAddr))
+        params.push_back(nullptr);
+    else
+        params.push_back(tx.fee);
 }
 
 
