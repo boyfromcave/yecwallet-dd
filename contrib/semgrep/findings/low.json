@@ -1,0 +1,46 @@
+{
+ "bucket": "low",
+ "sla_days": 180,
+ "findings": [
+  {
+   "fingerprint": "16a5e66de7f655dd",
+   "rule": "python.lang.security.audit.dynamic-urllib-use-detected",
+   "path": "contrib/yugen-regtest/run.py",
+   "line": 48,
+   "first_seen": "2026-12-21",
+   "due": "2027-06-19"
+  },
+  {
+   "fingerprint": "503c83ed0fa98bbc",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+   "path": "contrib/yugen-regtest/run.py",
+   "line": 83,
+   "first_seen": "2026-12-21",
+   "due": "2027-06-19"
+  },
+  {
+   "fingerprint": "6e026d751db707f3",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+   "path": "contrib/yugen-regtest/run.py",
+   "line": 101,
+   "first_seen": "2026-12-21",
+   "due": "2027-06-19"
+  },
+  {
+   "fingerprint": "00e2294a4a4eee95",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+   "path": "contrib/yugen-regtest/run.py",
+   "line": 159,
+   "first_seen": "2026-12-21",
+   "due": "2027-06-19"
+  },
+  {
+   "fingerprint": "7a1823f8ad761c43",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+   "path": "contrib/yugen-regtest/run.py",
+   "line": 209,
+   "first_seen": "2026-12-21",
+   "due": "2027-06-19"
+  }
+ ]
+}
