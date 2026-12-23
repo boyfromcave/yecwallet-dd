@@ -36,6 +36,7 @@ YellowbackController::YellowbackController(MainWindow* main, Controller* rpc) : 
     pendingClaims = new YellowbackPendingClaimsModel(this);
 
     reason = tr("Not connected to ycashd yet.");
+    if (rpc != nullptr) setFeatureGate(rpc->getFeatureGate());
 }
 
 YellowbackController::~YellowbackController() {
@@ -53,6 +54,12 @@ void YellowbackController::log(const QString& line) {
 // ── Generic call ──────────────────────────────────────────────────────────────────────────
 
 void YellowbackController::call(const char* method, const json& params, OkFn ok, ErrFn err) {
+    // A node of a network without the vault upgrade has none of these commands
+    const QString m(method);
+    if (!vaultSet() && (m.startsWith("yed_") || m.startsWith("vault_") || m.startsWith("set_"))) {
+        if (err) err(tr("Yellowback is not active on this network."));
+        return;
+    }
     if (transport) {
         transport(QString(method), params, ok,
             [=, this](const QString& msg) {
@@ -123,7 +130,93 @@ void YellowbackController::onConnected() {
     versionOk = false;
     enabled   = false;
     lastRefreshHeight = -1;
+    walletId.clear();
+    heldCents = heldCollateral = -1;
+    yedHeld = yedUnlocked = false;
 
+    // Connecting resets the gate; the first refresh tells it the network, and onVaultState goes on from there
+    if (vaultSet()) probe();
+}
+
+void YellowbackController::setFeatureGate(FeatureGate* g) {
+    gate = g;
+    if (gate == nullptr) return;
+    QObject::connect(gate, &FeatureGate::featureStateChanged, this,
+        [=, this](FeatureGate::Feature f, FeatureGate::State from, FeatureGate::State to) {
+            if (f == FeatureGate::VAULT) onVaultState(from, to);
+        });
+    QObject::connect(gate, &FeatureGate::countdownChanged, this, [=, this]() { emit infoUpdated(); });
+}
+
+bool YellowbackController::vaultSet() const {
+    if (gate == nullptr) return true;
+    const auto s = gate->state(FeatureGate::VAULT);
+    return s == FeatureGate::State::Scheduled || s == FeatureGate::State::Active;
+}
+
+std::optional<bool> YellowbackController::shouldShow() const {
+    if (vaultSet() || holdsFunds() || Settings::getInstance()->getShowUpcoming()) return true;
+    if (gate->state(FeatureGate::VAULT) == FeatureGate::State::Unknown) return std::nullopt;
+    return false;
+}
+
+void YellowbackController::onVaultState(FeatureGate::State from, FeatureGate::State to) {
+    using State = FeatureGate::State;
+    const bool wasSet = from == State::Scheduled || from == State::Active;
+    if (!vaultSet()) {
+        versionOk = false;
+        enabled   = false;
+        setAvailability(false, to == State::Unknown ? tr("Not connected to ycashd yet.") : tr("Yellowback is not active on this network."));
+    } else if (!wasSet) {
+        probe();
+    }
+    // The node may have been started again with another wallet
+    if (to != State::Unknown) refreshWallet();
+    emit infoUpdated();
+}
+
+// ── What this wallet holds, for a node without Yellowback ─────────────────────────────────
+// A wallet that holds YED or vaults shows them also on a node that cannot answer for them, for example
+// one started without the upgrade's height. Saved per network and per wallet: another wallet's or
+// another network's figures are never shown.
+
+static QString heldKey(const FeatureGate* gate, const QString& walletId, const char* what) {
+    return "yellowback/held/" + gate->network() + "/" + walletId + "/" + what;
+}
+
+void YellowbackController::refreshWallet() {
+    call("getwalletinfo", json(nullptr),
+        [=, this](const json& w) {
+            walletId.clear();
+            for (const char* key : { "mnemonic_seedfp", "seedfp", "legacy_seedfp" })
+                if (walletId.isEmpty()) walletId = YellowbackJson::toStr(w, key).left(16);
+            yedHeld     = YellowbackJson::toBool(w, "yed_held", false);
+            yedUnlocked = YellowbackJson::toBool(w, "yed_unlocked", false);
+            if (vaultSet() && available && balanceRead && positionsRead) saveHeld(); else loadHeld();
+            emit infoUpdated();
+        },
+        [=, this](const QString& e) { log("getwalletinfo: " + e); });
+}
+
+void YellowbackController::saveHeld() {
+    if (gate == nullptr || walletId.isEmpty() || gate->network().isEmpty() || !available || !balanceRead || !positionsRead) return;
+    heldCents      = confirmed + unconfirmed;
+    heldCollateral = activeCollateral();
+    QSettings s;
+    s.setValue(heldKey(gate, walletId, "cents"), heldCents);
+    s.setValue(heldKey(gate, walletId, "collateral"), heldCollateral);
+}
+
+void YellowbackController::loadHeld() {
+    heldCents = heldCollateral = -1;
+    if (gate == nullptr || walletId.isEmpty() || gate->network().isEmpty()) return;
+    QSettings s;
+    heldCents      = s.value(heldKey(gate, walletId, "cents"), -1).toLongLong();
+    heldCollateral = s.value(heldKey(gate, walletId, "collateral"), -1).toLongLong();
+}
+
+void YellowbackController::probe() {
+    balanceRead = positionsRead = false;
     call(YellowbackRpc::GETINFO, json(nullptr),
         [=, this](const json& info) {
             applyInfo(info);
@@ -193,6 +286,7 @@ void YellowbackController::applyInfo(const json& info) {
 }
 
 void YellowbackController::refresh(bool force) {
+    if (gate != nullptr && gate->state(FeatureGate::VAULT) == FeatureGate::State::NotSet) refreshWallet();
     if (!versionOk || !enabled) return;
 
     call(YellowbackRpc::GETINFO, json(nullptr),
@@ -200,6 +294,9 @@ void YellowbackController::refresh(bool force) {
             applyInfo(info);
             if (force || indexHeight != lastRefreshHeight) {
                 lastRefreshHeight = indexHeight;
+                // Which wallet the balances belong to is asked with them: the node may have another one now
+                balanceRead = positionsRead = false;
+                if (gate != nullptr) refreshWallet();
                 refreshStats();
                 refreshActivation();
                 refreshBalance();
@@ -576,6 +673,8 @@ void YellowbackController::applyBalance(const json& b) {
     unconfirmed = YellowbackJson::toInt(b, YellowbackRpc::Balance::UNCONFIRMED_CENTS);
     // W1: absent on a node from before the DigiByte v9.26.7 follow-ups; then confirmedCents stands in
     spendable   = YellowbackJson::has(b, YellowbackRpc::Balance::SPENDABLE_CENTS) ? YellowbackJson::toInt(b, YellowbackRpc::Balance::SPENDABLE_CENTS) : -1;
+    balanceRead = true;
+    saveHeld();
     emit balanceUpdated();
 }
 
@@ -596,6 +695,8 @@ void YellowbackController::applyPositions(const json& arr) {
     positions->setPrices(YellowbackJson::isNull(statsJson, YellowbackRpc::Stats::P_FAST) ? 0 : YellowbackJson::toInt(statsJson, YellowbackRpc::Stats::P_FAST),
                          YellowbackJson::isNull(statsJson, YellowbackRpc::Stats::P_CLAIM) ? 0 : YellowbackJson::toInt(statsJson, YellowbackRpc::Stats::P_CLAIM));
     positions->setNewData(list, indexHeight);
+    positionsRead = true;
+    saveHeld();
     rebuildPendingClaims();
     emit positionsUpdated();
 }
@@ -669,7 +770,36 @@ void YellowbackController::refreshTransactions() {
 // ── Status banner ─────────────────────────────────────────────────────────────────────────
 
 YellowbackStatus YellowbackController::status() const {
-    return describeStatus(available, reason, infoJson, statsJson, activationJson);
+    YellowbackStatus st = describeStatus(available, reason, infoJson, statsJson, activationJson);
+    if (gate == nullptr) return st;
+    switch (gate->state(FeatureGate::VAULT)) {
+        case FeatureGate::State::Active:
+            // The node's Yellowback index starts with the first block of the upgrade
+            if (!available && versionOk && gate->tipHeight() < gate->height(FeatureGate::VAULT))
+                st.headline = tr("The vault upgrade activates with the next block, height %1. Yellowback starts there.").arg(gate->height(FeatureGate::VAULT));
+            break;
+        case FeatureGate::State::Scheduled: {
+            const QString when = tr("The vault upgrade activates at %1. Yellowback starts there; until then every action on these pages is off.")
+                                     .arg(gate->countdown(FeatureGate::VAULT));
+            // That the index has no block yet is no fault here; a node without Yellowback, or with an RPC
+            // version this wallet does not know, is worth saying before the height
+            st.headline = versionOk ? when : when + " " + st.headline;
+            break;
+        }
+        case FeatureGate::State::Unknown:
+            st.available = false;
+            st.headline  = tr("Yellowback: waiting for the node to report its network upgrades.");
+            break;
+        case FeatureGate::State::NotSet:
+            st.available = false;
+            st.headline  = holdsFunds()
+                ? tr("This wallet holds YED or vaults, but the vault upgrade is not active on this network: they are shown read-only.")
+                : tr("The vault upgrade is not scheduled on this network. This page is shown because \"Show upcoming features\" is on in the settings.");
+            if (yedUnlocked)
+                st.headline += "\n" + tr("This node does not lock the outputs that carry your YED, so an ordinary YEC send could spend one and burn the YED it carries.");
+            break;
+    }
+    return st;
 }
 
 // Plan §4.8, banner row, under the vault upgrade (rpcversion 5). Every line is derived from
@@ -966,21 +1096,38 @@ QList<YellowbackController::TermClass> YellowbackController::termClasses() const
 // ── Mint gate ─────────────────────────────────────────────────────────────────────────────
 
 QString YellowbackController::balanceSummary() const {
+    if (!vaultSet()) {
+        if (heldCents >= 0) return tr("%1 YED (last seen; read-only)").arg(YellowbackFormat::cents(heldCents));
+        if (yedHeld)        return tr("held; the amount is not known here");
+        return tr("not scheduled on this network");
+    }
+    if (!vaultActive()) {
+        const qint64 cents = available ? confirmed + unconfirmed : qMax<qint64>(heldCents, 0);
+        return tr("%1 YED (from height %2)").arg(YellowbackFormat::cents(cents)).arg(gate->height(FeatureGate::VAULT));
+    }
     if (!available) return QString("-");
     QString line = YellowbackFormat::cents(confirmed) % tr(" YED");
     if (unconfirmed != 0) line += tr(" (%1 unconfirmed)").arg(YellowbackFormat::cents(unconfirmed));
     return line;
 }
 
-QString YellowbackController::collateralSummary() const {
-    using namespace YellowbackRpc;
-    if (!available) return QString("-");
-    qint64 zat = 0; int vaults = 0;
+qint64 YellowbackController::activeCollateral(int* vaults) const {
+    qint64 zat = 0; int n = 0;
     for (int i = 0; ; i++) {
         const YellowbackPosition* p = positions->positionAt(i);
         if (p == nullptr) break;
-        if (p->status == Position::STATUS_ACTIVE) { zat += p->collateralZat; vaults++; }
+        if (p->status == YellowbackRpc::Position::STATUS_ACTIVE) { zat += p->collateralZat; n++; }
     }
+    if (vaults != nullptr) *vaults = n;
+    return zat;
+}
+
+QString YellowbackController::collateralSummary() const {
+    using namespace YellowbackRpc;
+    if (!vaultSet() && heldCollateral > 0) return tr("%1 (last seen; read-only)").arg(YellowbackFormat::zec(heldCollateral));
+    if (!available) return QString("-");
+    int vaults = 0;
+    const qint64 zat = activeCollateral(&vaults);
     if (vaults == 0) return tr("none (no active vault)");
     QString line = tr("%1 in %2 active vault(s)").arg(YellowbackFormat::zec(zat)).arg(vaults);   // zec() carries the unit
     // its dollar value at the mint price, when the node has one

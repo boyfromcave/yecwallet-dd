@@ -8,6 +8,7 @@
 #include "precompiled.h"
 #include "yellowbackmodels.h"
 #include "datamodel.h"
+#include "featuregate.h"
 
 using json = nlohmann::json;
 
@@ -70,6 +71,21 @@ public:
 
     // ── Lifecycle hooks ───────────────────────────────────────────────────────────────────
     void onConnected();
+
+    // ── The vault upgrade on this network (FeatureGate) ───────────────────────────────────
+    // Without a gate (the offline QTest) the node's own answers decide alone.
+    void setFeatureGate(FeatureGate* g);
+    /** The upgrade has a height here. While it has none, no yed_*, vault_* or set_* call is made. */
+    bool vaultSet() const;
+    /** The next block is under the upgrade's rules: actions may be offered. */
+    bool vaultActive() const { return gate == nullptr || gate->isActive(FeatureGate::VAULT); }
+    /** Whether the wallet shows its Yellowback pages: the upgrade is set, or the wallet holds YED or
+     *  vaults, or the user asked for upcoming features. Empty until the network is known. */
+    std::optional<bool> shouldShow() const;
+    /** This wallet holds YED or vaults, as far as it knows without asking a node that has no Yellowback. */
+    bool holdsFunds() const { return heldCents > 0 || heldCollateral > 0 || (heldCents < 0 && yedHeld); }
+    /** "Show upcoming features" was changed */
+    void upcomingChanged() { emit infoUpdated(); }
     void refresh(bool force = false);
 
     // Offline feed (the QTest, N28): apply canned replies exactly as the RPC callbacks would,
@@ -342,6 +358,12 @@ public:
     std::optional<qint64> protocolPriceMicroUsd() const;
 private:
     void pushProtocolPrice();
+    void probe();                 // yed_getinfo: the availability decision
+    void onVaultState(FeatureGate::State from, FeatureGate::State to);
+    void refreshWallet();         // getwalletinfo: which wallet this is
+    void saveHeld();
+    void loadHeld();
+    qint64 activeCollateral(int* vaults = nullptr) const;
 public:
 
     // ── RPC calls. `ok` receives the "result"; `err` the node's error message verbatim ─────
@@ -511,6 +533,7 @@ private:
     MainWindow*   main;
     Controller*   rpc;
     Transport     transport;
+    FeatureGate*  gate = nullptr;
 
     YellowbackPositionsModel* positions    = nullptr;
     YellowbackClaimableModel* claimable    = nullptr;
@@ -543,6 +566,14 @@ private:
     qint64  confirmed   = 0;
     qint64  unconfirmed = 0;
     qint64  spendable   = -1;      // yed_getbalance.spendableCents; -1 on a node that does not report it
+    // The holdings of this wallet on this network when Yellowback last answered, kept in QSettings
+    bool    balanceRead   = false;  // since the last probe()
+    bool    positionsRead = false;
+    QString walletId;              // the seed's fingerprint (getwalletinfo)
+    qint64  heldCents      = -1;   // -1: never recorded
+    qint64  heldCollateral = -1;   // zat
+    bool    yedHeld     = false;   // getwalletinfo.yed_held: the wallet has held YED at some time
+    bool    yedUnlocked = false;   // getwalletinfo.yed_unlocked: the node does not lock its YED outputs
     int     pendingPollMs = 5000;
     QStringList pendingTypes;      // W7: the two-step actions in flight
     QHash<QString, YellowbackTxAnnotation> annotations;   // W3

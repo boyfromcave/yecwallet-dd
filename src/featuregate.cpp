@@ -81,14 +81,19 @@ std::optional<FeatureGate::Feature> FeatureGate::featureOf(const QString& addres
     return f;
 }
 
+bool FeatureGate::isForeign(const QString& address) const {
+    QString net;
+    if (chainName.isEmpty() || !featureOf(address, &net)) return false;
+    // koganyd reports "test" on regtest too
+    return net != chainName && !(net == "regtest" && chainName == "test");
+}
+
 QString FeatureGate::refusalFor(const QString& address) const {
     QString net;
     const auto f = featureOf(address, &net);
     if (!f) return QString();
 
-    // koganyd reports "test" on regtest too
-    const bool otherNetwork = !chainName.isEmpty() && net != chainName && !(net == "regtest" && chainName == "test");
-    if (otherNetwork)
+    if (isForeign(address))
         return tr("This address belongs to another network (%1). The connected node is on %2.").arg(net, chainName);
 
     if (isActive(*f)) return QString();

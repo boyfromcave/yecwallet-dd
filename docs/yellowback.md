@@ -19,6 +19,30 @@ checked against is `docs/yellowback-rpc-contract.json` (written by the workspace
 never edited here); `tests/check-rpc-contract.py` asserts that every field `src/yellowbackrpc.h`
 reads is in it (`// optional` marks fields the contract's example omits).
 
+## What appears when
+
+The wallet shows a feature only where the connected node's network has its upgrade. It reads this from
+`getblockchaininfo` at every refresh (`src/featuregate.h`), so a node that is started again with a new
+height is followed without a restart of the wallet.
+
+| The vault upgrade is | Yellowback tab, "Yellowback (YED)" and "YEC in vaults" rows |
+|---|---|
+| not set on this network | hidden, and the wallet sends no `yed_*`, `vault_*` or `set_*` call |
+| scheduled at a height | shown, with the height, the blocks left and an estimated date; every action is off |
+| active in the next block | shown in full, as far as the node's Yellowback is ready |
+
+- **Funds are never hidden.** A wallet that holds YED or vaults keeps the tab and the rows, read-only, on a
+  node without the upgrade. The amounts are those of the last time Yellowback answered. They are saved per
+  network and per wallet (the seed's fingerprint from `getwalletinfo`). If nothing was saved and the node
+  says that the wallet has held YED (`yed_held`), the rows say that the amount is not known.
+- **Yugen** follows the same rule on the Balance tab: hidden while not set, "(from height N)" while
+  scheduled, in full once active, and always shown when something is held or on its way.
+- **Addresses.** The Send tab refuses a Yugen, YED or post-quantum address that this network cannot pay
+  yet, or that belongs to another network, and says why. The address book takes an address of a scheduled
+  upgrade, but not one of an upgrade that is not set.
+- **Settings, "Show upcoming features"** (off by default) shows the pages also where the upgrade has no
+  height. They are read-only and say so.
+
 ## The flow, screen by screen
 
 The wallet never talks to anything but the local node, and never holds key material: every
@@ -255,6 +279,9 @@ QT_QPA_PLATFORM=offscreen build/bin/yellowback_test        # offline cases; the 
 QT_QPA_PLATFORM=offscreen build/bin/nodecompat_test        # v4.5.0 / 6.20.0 call shapes (loopback mock ycashd)
 QT_QPA_PLATFORM=offscreen build/bin/nodedatacheck_test     # the data directory upgrade check
 QT_QPA_PLATFORM=offscreen build/bin/connection_test        # the generated ycash.conf rpcpassword (audit 06/W-1)
+QT_QPA_PLATFORM=offscreen build/bin/featuregate_test       # which upgrades the network has, from getblockchaininfo
+QT_QPA_PLATFORM=offscreen build/bin/hideinactive_test      # what the wallet shows of them (MainWindow, loopback mock ycashd)
+HIDEINACTIVE_CONF=<ycash.conf> HIDEINACTIVE_EXPECT=none QT_QPA_PLATFORM=offscreen build/bin/hideinactive_test realNode   # a node of your own; "vault" where it has a Vault height
 python3 tests/check-rpc-contract.py                        # yellowbackrpc.h vs docs/yellowback-rpc-contract.json
 python3 tests/check-rpc-contract.py --spec ../ycash-dd/doc/yellowback-spec.md   # in-term line: the disclosure is IT-8 verbatim
 grep -rn 'trustless' src/ | { ! grep .; }

@@ -73,6 +73,11 @@ public:
 
     void shutdownZcashd();
     void noConnection();
+
+    // The Shielded row of the Balance tab, from the last balance reply and the state of the Yugen upgrade
+    void showShieldedBalance();
+    struct ShieldedText { QString text; QString tip; };
+    static ShieldedText shieldedText(const json& reply, const FeatureGate& gate, bool showUpcoming);
     bool isEmbedded() { return ezcashd != nullptr; }
 
     void createNewZaddr(bool sapling, const std::function<void(json)>& cb) { zrpc->createNewZaddr(sapling, cb); }
@@ -115,6 +120,7 @@ public:
     
 private:
     void refreshBalances();
+    json balanceReply = nullptr;        // the last z_gettotalbalance; null when not connected
 
     void refreshTransactions();    
     void refreshMigration();

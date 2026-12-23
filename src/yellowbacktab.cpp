@@ -321,11 +321,11 @@ void YellowbackTab::updateBanner() {
         ui->lblBanner->setVisible(!st.warnings.isEmpty());
         // Once the upgrade is active the Overview's Rules row says the same; the banner is for news
         ui->lblStatus->setText(st.headline);
-        ui->lblStatus->setVisible(!ctl->upgradeActive());
+        ui->lblStatus->setVisible(!(ctl->upgradeActive() && ctl->vaultActive()));
         uiOverview->lblNotes->setText(st.notes.join("\n"));
         uiOverview->lblNotes->setVisible(!st.notes.isEmpty());
     }
-    setActionsEnabled(st.available);
+    setActionsEnabled(st.available && ctl->vaultActive());
 }
 
 void YellowbackTab::setActionsEnabled(bool enabled) {

@@ -5,6 +5,7 @@
 #include "mainwindow.h"
 #include "controller.h"
 #include "yellowbackcontroller.h"
+#include "featuregate.h"
 
 
 AddressBookModel::AddressBookModel(QTableView *parent)
@@ -130,8 +131,13 @@ void AddressBook::open(MainWindow* parent, QLineEdit* target) {
                 QObject::tr("Address or Label cannot be empty"), QMessageBox::Ok);
             return;
         }
+        const QString refused = refusal(*parent->getRPC()->getFeatureGate(), addr);
+        if (!refused.isEmpty()) {
+            QMessageBox::critical(parent, QObject::tr("Address Error"), refused, QMessageBox::Ok);
+            return;
+        }
         // Test if address is valid.
-        if (!Settings::isValidAddress(addr)) {
+        if (!isBookAddress(addr)) {
             QMessageBox::critical(parent, QObject::tr("Address Format Error"), 
                 QObject::tr("%1 doesn't seem to be a valid Ycash address.")
                     .arg(addr), 
@@ -148,7 +154,7 @@ void AddressBook::open(MainWindow* parent, QLineEdit* target) {
             return;
         } 
     
-        model.addNewLabel(newLabel, ab.addr->text());
+        model.addNewLabel(newLabel, addr);
     });
 
     // Import Button
@@ -167,14 +173,18 @@ void AddressBook::open(MainWindow* parent, QLineEdit* target) {
 
         QTextStream in(&file);
         QString line;
-        int numImported = 0;
+        int numImported = 0, numRefused = 0;
         while (in.readLineInto(&line)) {
             QStringList items = line.split(",");
             if (items.size() != 2)
                 continue;
 
-            if (!Settings::isValidAddress(items.at(0)))
+            if (!isBookAddress(items.at(0)))
                 continue;
+            if (!refusal(*parent->getRPC()->getFeatureGate(), items.at(0)).isEmpty()) {
+                numRefused++;
+                continue;
+            }
 
             // Add label, address.
             model.addNewLabel(items.at(1), items.at(0));
@@ -182,7 +192,8 @@ void AddressBook::open(MainWindow* parent, QLineEdit* target) {
         }
 
         QMessageBox::information(&d, QObject::tr("Address Book Import Done"),
-            QObject::tr("Imported %1 new Address book entries").arg(numImported));
+            QObject::tr("Imported %1 new Address book entries").arg(numImported) +
+            (numRefused == 0 ? QString() : "\n" + QObject::tr("%1 left out: their upgrade is not active on this network, or they belong to another network.").arg(numRefused)));
     });
 
     auto fnSetTargetLabelAddr = [=](QLineEdit* target, QString label, QString addr) {
@@ -304,6 +315,15 @@ bool AddressBook::isBookAddress(const QString& address) {
     for (const char* network : { "main", "test", "regtest" })
         if (YellowbackController::looksLikeYellowbackAddressOn(network, address)) return true;
     return false;
+}
+
+QString AddressBook::refusal(const FeatureGate& gate, const QString& address) {
+    const auto f = FeatureGate::featureOf(address);
+    if (!f) return QString();
+    const auto s = gate.state(*f);
+    // The network's own message comes first, so ask the gate whenever it knows the network
+    const bool mayWait = s == FeatureGate::State::Scheduled || s == FeatureGate::State::Unknown;
+    return mayWait && !gate.isForeign(address) ? QString() : gate.refusalFor(address);
 }
 
 void AddressBook::addAddressLabel(QString label, QString address) {

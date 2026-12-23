@@ -60,6 +60,8 @@ Controller::Controller(MainWindow* main) {
 
     // Which upgrades the node's network has; fed by the getblockchaininfo of every refresh
     featureGate = new FeatureGate();
+    QObject::connect(featureGate, &FeatureGate::featureStateChanged, featureGate, [=, this]() { showShieldedBalance(); });
+    QObject::connect(featureGate, &FeatureGate::countdownChanged,    featureGate, [=, this]() { showShieldedBalance(); });
 
     // Yellowback: every yed_* call goes through this, on the same Connection
     yellowback = new YellowbackController(main, this);
@@ -185,6 +187,7 @@ void Controller::noConnection() {
     transactionsTableModel->addZSentData(emptyTxs);
 
     // Clear balances
+    balanceReply = nullptr;
     ui->balSheilded->setText("");
     ui->balTransparent->setText("");
     ui->balTotal->setText("");
@@ -513,6 +516,55 @@ void Controller::refreshMigration() {
     });
 }
 
+void Controller::showShieldedBalance() {
+    if (balanceReply.is_null()) return;
+    const ShieldedText t = shieldedText(balanceReply, *featureGate, Settings::getInstance()->getShowUpcoming());
+    ui->balSheilded->setText(t.text);
+    ui->balSheilded->setToolTip(t.tip);
+}
+
+// The Yugen account stands beside the Sapling balance, with what is in flight, so that a Yugen send
+// being bundled never reads as a 0 balance. It is shown where the network has the upgrade and wherever
+// the wallet holds something in it. The mere presence of the "yugen" field says nothing: it follows the
+// node's -yugenprover.
+Controller::ShieldedText Controller::shieldedText(const json& reply, const FeatureGate& gate, bool showUpcoming) {
+    auto amount = [&](const char* key) {
+        auto it = reply.find(key);
+        return it != reply.end() && it->is_string() ? QString::fromStdString(it->get<std::string>()).toDouble() : 0.0;
+    };
+    const double sapling = amount("private");
+    const double yugen = amount("yugen"), incoming = amount("yugen_pending"), outgoing = amount("yugen_outgoing_pending");
+    const QString error = reply.find("yugen_error") != reply.end() && reply["yugen_error"].is_string()
+                              ? QString::fromStdString(reply["yugen_error"].get<std::string>()) : QString();
+
+    ShieldedText out;
+    out.text = out.tip = Settings::getZECDisplayFormat(sapling);
+
+    const bool holds     = yugen > 0 || incoming > 0 || outgoing > 0 || !error.isEmpty();
+    const bool scheduled = gate.state(FeatureGate::YUGEN) == FeatureGate::State::Scheduled;
+    const bool active    = gate.isActive(FeatureGate::YUGEN) && reply.find("yugen") != reply.end();
+    if (!holds && !scheduled && !active && !showUpcoming) return out;
+
+    out.text += QObject::tr("  + Yugen %1").arg(Settings::getZECDisplayFormat(yugen));
+    if (outgoing > 0)
+        out.text += QObject::tr(" (outgoing pending %1)").arg(Settings::getZECDisplayFormat(outgoing));
+    out.tip = QObject::tr("Sapling: %1\nYugen: %2\nYugen incoming, not yet spendable: %3\nYugen outgoing pending (a send being bundled or not yet mined): %4")
+                  .arg(Settings::getZECDisplayFormat(sapling), Settings::getZECDisplayFormat(yugen),
+                       Settings::getZECDisplayFormat(incoming), Settings::getZECDisplayFormat(outgoing));
+    if (scheduled) {
+        out.text += QObject::tr(" (from height %1)").arg(gate.height(FeatureGate::YUGEN));
+        out.tip  += QObject::tr("\nYugen starts at %1").arg(gate.countdown(FeatureGate::YUGEN));
+    } else if (gate.state(FeatureGate::YUGEN) == FeatureGate::State::NotSet) {
+        out.text += QObject::tr(" (not scheduled on this network)");
+        if (holds) out.tip += QObject::tr("\nYugen is not active on this network: the balance is shown read-only");
+    } else if (gate.isActive(FeatureGate::YUGEN) && !active) {
+        out.tip += QObject::tr("\nThis node reports no Yugen account");
+    }
+    if (!error.isEmpty())
+        out.tip += QObject::tr("\nYugen account: %1").arg(error);
+    return out;
+}
+
 void Controller::refreshBalances() {    
     if (!zrpc->haveConnection()) 
         return noConnection();
@@ -520,34 +572,16 @@ void Controller::refreshBalances() {
     // 1. Get the Balances
     zrpc->fetchBalance([=, this](json reply) {    
         auto balT      = QString::fromStdString(reply["transparent"]).toDouble();
-        auto balZ      = QString::fromStdString(reply["private"]).toDouble();
         auto balTotal  = QString::fromStdString(reply["total"]).toDouble();
 
-        // The Yugen account (ycashd 6.23.x, z_gettotalbalance "yugen"; beta6): shown beside the shielded
-        // balance, with what is in flight, so a Yugen send being bundled never reads as a 0 balance.
-        QString shieldedText = Settings::getZECDisplayFormat(balZ);
-        QString shieldedTip  = shieldedText;
-        if (reply.find("yugen") != reply.end()) {
-            auto yugen    = QString::fromStdString(reply["yugen"]).toDouble();
-            auto yPending = reply.find("yugen_pending") != reply.end() ? QString::fromStdString(reply["yugen_pending"]).toDouble() : 0;
-            auto yOut     = reply.find("yugen_outgoing_pending") != reply.end() ? QString::fromStdString(reply["yugen_outgoing_pending"]).toDouble() : 0;
-            shieldedText += QObject::tr("  + Yugen %1").arg(Settings::getZECDisplayFormat(yugen));
-            if (yOut > 0)
-                shieldedText += QObject::tr(" (outgoing pending %1)").arg(Settings::getZECDisplayFormat(yOut));
-            shieldedTip = QObject::tr("Sapling: %1\nYugen: %2\nYugen incoming, not yet spendable: %3\nYugen outgoing pending (a send being bundled or not yet mined): %4")
-                              .arg(Settings::getZECDisplayFormat(balZ), Settings::getZECDisplayFormat(yugen),
-                                   Settings::getZECDisplayFormat(yPending), Settings::getZECDisplayFormat(yOut));
-            if (reply.find("yugen_error") != reply.end())
-                shieldedTip += QObject::tr("\nYugen account: %1").arg(QString::fromStdString(reply["yugen_error"]));
-        }
-        ui->balSheilded   ->setText(shieldedText);
+        balanceReply = reply;
+        showShieldedBalance();
         ui->balTransparent->setText(Settings::getZECDisplayFormat(balT));
         ui->balTotal      ->setText(Settings::getZECDisplayFormat(balTotal));
         if (Settings::getInstance()->getZECPrice() > 0)
             ui->balTotalUsd   ->setText(Settings::getUSDFromZecAmount(balTotal));
 
 
-        ui->balSheilded   ->setToolTip(shieldedTip);
         ui->balTransparent->setToolTip(Settings::getZECDisplayFormat(balT));
         ui->balTotal      ->setToolTip(Settings::getZECDisplayFormat(balTotal));
         if (Settings::getInstance()->getZECPrice() > 0)

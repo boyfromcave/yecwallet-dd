@@ -29,6 +29,8 @@ private:
     QStringList headers;    
 };
 
+class FeatureGate;
+
 class AddressBook {
 public:    
     // Method that opens the AddressBook dialog window. 
@@ -42,6 +44,9 @@ public:
     // address (sq.../tq.../rq..., Settings::isPQTAddress) or a Yellowback YED address (yb.../yt.../yr...,
     // 35 or 53 characters: the Yellowback tab's Receive labels). Anything else is a caller's bug.
     static bool isBookAddress(const QString& address);
+    // Why a new entry is refused on the connected network, or an empty string. An address of a scheduled
+    // upgrade may be saved before the height; one the network has no height for may not.
+    static QString refusal(const FeatureGate& gate, const QString& address);
 
     // Add a new address/label to the database
     void addAddressLabel(QString label, QString address);

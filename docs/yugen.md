@@ -4,6 +4,7 @@ Branch `upgrade/pqready`. Node: ycash6 `upgrade/pqready`, ycashd 6.25.0-beta6 (r
 
 ## Built
 
+- What is shown while Yugen is not set, scheduled or active: [yellowback.md](yellowback.md#what-appears-when).
 - Yellowback handshake accepts rpcversion 9 to 14 (`RPC_VERSION` 14, contract copy 14; 12, 13 and 14 change no `yed_*`
   shape). 14 is the PQREADY node (branch `upgrade/pqready`, ycashd 6.25.0): the PQREADY upgrade (`50515231`) before
   Vault and its post-quantum coinbase rule. The wallet does not re-derive which coinbase must be shielded: a send is

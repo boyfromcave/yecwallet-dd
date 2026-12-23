@@ -65,6 +65,8 @@ public:
     // gate has no opinion about (transparent, Sapling, not an address). A YED address is refused only
     // where the vault upgrade is not set; the YEC send form still has to send it to the Yellowback tab.
     QString refusalFor(const QString& address) const;
+    // The prefix of `address` belongs to another network than the node's
+    bool    isForeign(const QString& address) const;
     // Empty when the network has no such height
     std::optional<NoDeposit> saplingNoDeposit() const { return noDeposit; }
     // getblockchaininfo.chain: "main", "test" or "regtest" (koganyd says "test" on regtest); empty until read
