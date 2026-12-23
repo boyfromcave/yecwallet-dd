@@ -52,7 +52,15 @@ void ZcashdRPC::fetchTAddresses(const std::function<void(json)>& cb) {
     conn->doRPCWithDefaultErrorHandling(payload, cb);
 }
 
-void ZcashdRPC::fetchZAddresses(const std::function<void(json)>& cb) {
+qint64 ZcashdRPC::timeOf(const json& tx) {
+    for (const char* key : { "time", "blocktime" }) {
+        auto it = tx.find(key);
+        if (it != tx.end() && it->is_number_integer()) return it->get<qint64>();
+    }
+    return 0;
+}
+
+void ZcashdRPC::fetchZAddresses(const std::function<void(json)>& cb, const std::function<void()>& failed) {
     if (conn == nullptr)
         return;
 
@@ -62,7 +70,7 @@ void ZcashdRPC::fetchZAddresses(const std::function<void(json)>& cb) {
         {"method", "z_listaddresses"},
     };
 
-    conn->doRPCWithDefaultErrorHandling(payload, cb);
+    conn->doRPCWithDefaultErrorHandling(payload, cb, failed);
 }
 
 void ZcashdRPC::fetchTransparentUnspent(const std::function<void(json)>& cb) {
@@ -691,6 +699,9 @@ void ZcashdRPC::fetchReceivedZTrans(QList<QString> zaddrs, const std::function<v
             // appears multiple times in a single tx's outputs.
             QSet<QString> txids;
             QMap<QString, QString> memos;
+            // The node refuses this for a Yugen address while its Yugen account cannot answer
+            for (auto it = zaddrTxids->begin(); it != zaddrTxids->end(); it++)
+                if (!it.value().is_array()) it.value() = json::array();
             for (auto it = zaddrTxids->constBegin(); it != zaddrTxids->constEnd(); it++) {
                 auto zaddr = it.key();
                 for (auto& i : it.value().get<json::array_t>()) {   
@@ -742,12 +753,8 @@ void ZcashdRPC::fetchReceivedZTrans(QList<QString> zaddrs, const std::function<v
                             // Lookup txid in the map
                             auto txidInfo = txidDetails->value(txid);
 
-                            qint64 timestamp;
-                            if (txidInfo.find("time") != txidInfo.end()) {
-                                timestamp = txidInfo["time"].get<json::number_unsigned_t>();
-                            } else {
-                                timestamp = txidInfo["blocktime"].get<json::number_unsigned_t>();
-                            }
+                            if (txidInfo.find("confirmations") == txidInfo.end()) continue;    // the node gave no answer
+                            qint64 timestamp = timeOf(txidInfo);
                             
                             auto amount        = i["amount"].get<json::number_float_t>();
                             auto confirmations = static_cast<long>(txidInfo["confirmations"].get<json::number_integer_t>());

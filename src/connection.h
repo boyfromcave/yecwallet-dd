@@ -130,7 +130,9 @@ public:
 
     void doRPCSafe(const json& payload, const std::function<void(json)>& cb, 
                        const std::function<void(QNetworkReply*, const json&)>& ne);
-    void doRPCWithDefaultErrorHandling(const json& payload, const std::function<void(json)>& cb);
+    // `failed` is called before the error dialog opens
+    void doRPCWithDefaultErrorHandling(const json& payload, const std::function<void(json)>& cb,
+                                       const std::function<void()>& failed = nullptr);
     void doRPCIgnoreError(const json& payload, const std::function<void(json)>& cb) ;
     void doRPCDirect(const json& payload, const std::function<void(json)>& cb, 
                        const std::function<void(QNetworkReply*, const json&)>& ne);

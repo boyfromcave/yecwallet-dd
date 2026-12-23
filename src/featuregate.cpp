@@ -45,7 +45,8 @@ static QString strOf(const json& o, const char* key) {
 int FeatureGate::networkTip() const {
     if (verified < 0) return -1;
     if (!isSyncing()) return tip;
-    return estimated > tip ? estimated : -1;
+    const int known = verified < 0.9999 ? estimated : qMax(estimated, headers);     // before, the headers come in too
+    return known > tip ? known : -1;
 }
 
 int FeatureGate::blocksLeft(Feature f) const {
@@ -202,6 +203,7 @@ bool FeatureGate::applyBlockchainInfo(const json& reply) {
     profile   = strOf(reply, "testnetprofile");
     verified  = progress.get<double>();
     estimated = qMax(0, intOf(reply, "estimatedheight"));
+    headers   = intOf(reply, "headers");
     ++replies;
     set(next, blocks);
     save();
@@ -246,6 +248,7 @@ void FeatureGate::reset() {
     chainName.clear();
     profile.clear();
     verified  = -1;
+    headers   = -1;
     estimated = 0;
     Entries unknown;
     set(unknown, -1);

@@ -91,6 +91,7 @@ public:
      *  last record. Then balanceSummary and collateralSummary give the record, or say "unknown". */
     bool balanceIsLive() const;
     bool isRestoring() const { return restoring; }   // getwalletinfo.restore_in_progress
+    bool isLocked() const { return locked; }         // getwalletinfo.unlocked_until is 0: encrypted, and not unlocked
     bool positionsAreLive() const;
     /** This wallet holds YED or vaults, as far as it knows without asking a node that has no Yellowback. */
     bool holdsFunds() const { return heldCents > 0 || heldCollateral > 0 || (heldCents < 0 && yedHeld); }
@@ -390,6 +391,9 @@ public:
     typedef std::function<void(const QString&)> ErrFn;
 
     void call(const char* method, const json& params, OkFn ok, ErrFn err);
+    /** The same; `fail` is also told whether the node gave no answer (it is away, or starting). */
+    typedef std::function<void(const QString&, bool silent)> FailFn;
+    void callOrFail(const char* method, const json& params, OkFn ok, FailFn fail);
 
     // The fake Connection of the offline QTest (N28): when set, call() hands every request to
     // it instead of the Connection, so a dialog can be driven with canned result JSON or a
@@ -590,6 +594,8 @@ private:
     // Each refreshWallet() starts a round: the balances asked for in it belong to the wallet it names
     int     walletRound   = 0;
     bool    walletAnswered = false; // getwalletinfo has answered since connecting
+    int     balanceCalls  = 0;      // only the reply to the last call counts: an earlier one may come after it
+    int     positionCalls = 0;
     bool    balanceRead   = false;  // in this round: may be saved
     bool    positionsRead = false;
     bool    balanceKnown   = false; // `confirmed` and the positions are the node's last answers for this wallet
@@ -603,7 +609,7 @@ private:
     QString heldNetwork;
     bool    wasSyncing     = false;
     bool    restoring      = false;
-    bool    silent         = false;    // the last failed call had no answer from the node
+    bool    locked         = false;
     QElapsedTimer lastProbe;
     int     probeIntervalMs = 60 * 1000;
     bool    yedHeld     = false;   // getwalletinfo.yed_held: the wallet has held YED at some time

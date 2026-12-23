@@ -402,6 +402,20 @@ private slots:
         g.applyBlockchainInfo(edited("ycash6-testnet-slow", [](json& j) { j["estimatedheight"] = "x"; }));
         QVERIFY(!g.isSyncing());
         QCOMPARE(g.estimatedHeight(), 0);
+
+        // 99.99% of the chain is not all of it: the headers tell
+        auto near = [&](const json& headers) {
+            g.applyBlockchainInfo(edited("ycash6-testnet-slow", [&](json& j) { j["verificationprogress"] = 0.99995; j["headers"] = headers; }));
+        };
+        const int tip = g.tipHeight();
+        near(tip);
+        QVERIFY(g.isComplete() && !g.isSyncing() && g.completeAt(tip));
+        near(tip + 2);
+        QVERIFY(!g.isComplete() && !g.isSyncing() && !g.completeAt(tip));
+        for (const json& headers : { json(tip + 100), json(-1), json(nullptr) }) {
+            near(headers);
+            QVERIFY(!g.isComplete() && g.isSyncing() && !g.completeAt(tip));
+        }
     }
 
     void activationFallback() {

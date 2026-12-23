@@ -54,29 +54,31 @@ void YellowbackController::log(const QString& line) {
 // ── Generic call ──────────────────────────────────────────────────────────────────────────
 
 void YellowbackController::call(const char* method, const json& params, OkFn ok, ErrFn err) {
+    callOrFail(method, params, ok, [failed = std::move(err)](const QString& msg, bool) { if (failed) failed(msg); });
+}
+
+void YellowbackController::callOrFail(const char* method, const json& params, OkFn ok, FailFn fail) {
     // A node of a network without the vault upgrade has none of these commands
     const QString m(method);
     if (!vaultSet() && (m.startsWith("yed_") || m.startsWith("vault_") || m.startsWith("set_"))) {
-        silent = gate->state(FeatureGate::VAULT) == FeatureGate::State::Unknown;
-        if (err) err(silent ? tr("Waiting for the node.") : tr("Yellowback is not active on this network."));
+        const bool silent = gate->state(FeatureGate::VAULT) == FeatureGate::State::Unknown;
+        fail(silent ? tr("Waiting for the node.") : tr("Yellowback is not active on this network."), silent);
         return;
     }
     if (transport) {
         transport(QString(method), params, ok,
             [=, this](const QString& msg) {
-                silent = false;
                 if (isIndexUnhealthy(msg)) {
                     healthy = false;
                     setAvailability(false, tr("the index reports it is unhealthy (%1). Fix: restart ycashd with -reindex-yellowback.").arg(msg));
                 }
-                if (err) err(msg);
+                fail(msg, false);
             });
         return;
     }
     auto conn = connection();
     if (conn == nullptr) {
-        silent = true;
-        if (err) err(tr("Not connected to ycashd."));
+        fail(tr("Not connected to ycashd."), true);
         return;
     }
 
@@ -86,7 +88,7 @@ void YellowbackController::call(const char* method, const json& params, OkFn ok,
         },
         [=, this](QNetworkReply* reply, const json& parsed) {
             QString msg;
-            silent = true;      // unless it answered with an error, and not with that it is starting
+            bool silent = true;     // unless it answered with an error, and not with that it is starting
             if (!parsed.is_discarded() && parsed.is_object() &&
                 parsed.find("error") != parsed.end() && parsed["error"].is_object() &&
                 parsed["error"].find("message") != parsed["error"].end() && parsed["error"]["message"].is_string()) {
@@ -110,7 +112,7 @@ void YellowbackController::call(const char* method, const json& params, OkFn ok,
                 healthy = false;
                 setAvailability(false, tr("the index reports it is unhealthy (%1). Fix: restart ycashd with -reindex-yellowback.").arg(msg));
             }
-            if (err) err(msg);
+            fail(msg, silent);
         });
 }
 
@@ -238,6 +240,7 @@ void YellowbackController::refreshWallet() {
             yedUnlocked = YellowbackJson::toBool(w, "yed_unlocked", false);
             // A wallet restored from its phrase is still looking for its coins in a chain that is complete
             restoring   = YellowbackJson::toBool(w, "restore_in_progress", false);
+            locked      = YellowbackJson::toInt(w, "unlocked_until", -1) == 0;      // absent: not encrypted
             loadHeld();
             saveHeld();
             emit walletRead();
@@ -266,8 +269,10 @@ void YellowbackController::forgetWalletData() {
 void YellowbackController::saveHeld() {
     if (gate == nullptr || confirmedWallet.isEmpty() || gate->network().isEmpty() || !available || !balanceRead || !positionsRead) return;
     if (restoring || !gate->completeAt(indexHeight)) return;     // the coins may come with a later block
-    heldCents      = confirmed + unconfirmed;
-    heldCollateral = activeCollateral() + otherCollateral();
+    const qint64 cents = confirmed + unconfirmed, collateral = activeCollateral() + otherCollateral();
+    if (cents == heldCents && collateral == heldCollateral && indexHeight == heldHeight) return;    // on file (loadHeld)
+    heldCents      = cents;
+    heldCollateral = collateral;
     heldHeight     = indexHeight;
     QSettings s;
     s.setValue(heldKey(gate, confirmedWallet, "cents"), heldCents);
@@ -293,7 +298,7 @@ void YellowbackController::loadHeld() {
 
 // A node that builds its chain again answers for a height at which the coins may not have been there yet
 bool YellowbackController::behindRecord() const {
-    return holdsFunds() && (restoring || (gate != nullptr && gate->isSyncing() && heldHeight > indexHeight));
+    return holdsFunds() && (restoring || (gate != nullptr && !gate->isComplete() && heldHeight > indexHeight));
 }
 
 bool YellowbackController::catchingUp() const { return restoring || (gate != nullptr && gate->isSyncing()); }
@@ -847,15 +852,17 @@ void YellowbackController::refreshActivation() {
 }
 
 void YellowbackController::refreshBalance() {
+    const int n = ++balanceCalls;
     call(YellowbackRpc::GETBALANCE, json(nullptr),
-        [=, this, round = walletRound](const json& b) { applyBalance(b, round == walletRound); },
-        [=, this](const QString& e) { log("yed_getbalance: " + e); balanceKnown = false; emit balanceUpdated(); });
+        [=, this, round = walletRound](const json& b) { if (n == balanceCalls) applyBalance(b, round == walletRound); },
+        [=, this](const QString& e) { log("yed_getbalance: " + e); if (n != balanceCalls) return; balanceKnown = false; emit balanceUpdated(); });
 }
 
 void YellowbackController::refreshPositions() {
+    const int n = ++positionCalls;
     call(YellowbackRpc::LISTPOSITIONS, json(nullptr),
-        [=, this, round = walletRound](const json& arr) { applyPositions(arr, round == walletRound); },
-        [=, this](const QString& e) { log("yed_listpositions: " + e); positionsKnown = false; emit positionsUpdated(); });
+        [=, this, round = walletRound](const json& arr) { if (n == positionCalls) applyPositions(arr, round == walletRound); },
+        [=, this](const QString& e) { log("yed_listpositions: " + e); if (n != positionCalls) return; positionsKnown = false; emit positionsUpdated(); });
 }
 
 void YellowbackController::refreshClaimable() {
@@ -1721,7 +1728,7 @@ void YellowbackController::awaitPending(const QString& type, const QString& carr
                          .arg(carrierTxid).arg(refHeight).arg(refWindow()).arg(type));
         return true;
     };
-    auto failedPoll = [=, this](const QString& what, const QString& e) {
+    auto failedPoll = [=, this](const QString& what, const QString& e, bool silent) {
         // The node is away: the transaction may still follow, so go on asking
         if (*finished || silent) return;
         stop();
@@ -1730,7 +1737,7 @@ void YellowbackController::awaitPending(const QString& type, const QString& carr
     auto poll = [=, this]() {
         if (*finished) return;
         if (byNotice) {
-            call(GETNOTICE, json::array({vaultTxid.toStdString()}),
+            callOrFail(GETNOTICE, json::array({vaultTxid.toStdString()}),
                 [=, this](const json& r) {
                     if (*finished) return;
                     const QString txid = YellowbackJson::toStr(r, NoticeRecord::TXID);
@@ -1741,10 +1748,10 @@ void YellowbackController::awaitPending(const QString& type, const QString& carr
                     }
                     lapsed();
                 },
-                [=](const QString& e) { failedPoll(GETNOTICE, e); });
+                [=](const QString& e, bool silent) { failedPoll(GETNOTICE, e, silent); });
             return;
         }
-        call(LISTTRANSACTIONS, json::array({50, 0}),
+        callOrFail(LISTTRANSACTIONS, json::array({50, 0}),
             [=, this](const json& arr) {
                 if (*finished) return;
                 if (arr.is_array()) {
@@ -1759,7 +1766,7 @@ void YellowbackController::awaitPending(const QString& type, const QString& carr
                 }
                 lapsed();
             },
-            [=](const QString& e) { failedPoll(LISTTRANSACTIONS, e); });
+            [=](const QString& e, bool silent) { failedPoll(LISTTRANSACTIONS, e, silent); });
     };
     QObject::connect(timer, &QTimer::timeout, this, poll);
     timer->start();

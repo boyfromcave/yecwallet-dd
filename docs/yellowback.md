@@ -37,8 +37,18 @@ height is followed without a restart of the wallet.
   rows and the pages say "last seen ... at height ...", or "unknown". That is so on a node without the
   upgrade, on one without Yellowback, and on one that builds its chain again and has not come to that height.
   The same holds while a wallet is restored from its phrase (`getwalletinfo.restore_in_progress`).
+- **The chain is complete** when the node has every block it knows a header of (`blocks` >= `headers`) and a
+  verification progress of 99.99% or more. More than two blocks behind the newest header, or a node that gives
+  no `headers`, counts as still syncing.
 - **Yugen** follows the same rules on the Balance tab: hidden while not set, "(from height N)" while
-  scheduled, in full once active, and always shown when something is held, on its way or on record.
+  scheduled, in full once active, and always shown when something is held, on its way or on record. Total says
+  "(without Yugen)" where the Yugen amount is unknown or an earlier one.
+- **A Yugen balance of 0** counts only for a wallet with a Yugen address in `z_listaddresses`. ycashd and yewd make
+  the Yugen account with the first address (`z_getnewaddress yugen`) and before that answer 0 without an error, also
+  for a wallet restored from its phrase that has money there. Then the last recorded amount is shown, or
+  "(no address yet)" where there is no record.
+- **A locked wallet**: the node answers with the Yugen account of the last unlock. The amount says so and is not
+  recorded.
 - **The blocks left** are counted from the network's height. While the node is syncing that is its own
   estimate (`estimatedheight`); without one the text says that the node is syncing and gives no date.
 - **A node that did not answer `yed_getinfo`** is asked again when the upgrade's state changes, and with a new

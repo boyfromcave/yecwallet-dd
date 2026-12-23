@@ -35,6 +35,8 @@ struct MockNode {
     QTcpServer              server;
     QStringList             methods;
     QMap<QString, json>     results;     // a method that is not here is "Method not found"
+    QString                 holdMethod;  // the replies to this one wait in `held`
+    QList<std::function<void()>> held;
 
     MockNode() {
         server.listen(QHostAddress::LocalHost, 0);
@@ -56,7 +58,7 @@ struct MockNode {
         });
         results["z_gettotalbalance"] = { {"transparent", "1.50"}, {"private", "2.00"}, {"total", "3.50"} };
         results["getwalletinfo"]     = { {"mnemonic_seedfp", std::string(64, 'a')}, {"yed_held", false}, {"yed_unlocked", false} };
-        for (const char* m : { "listunspent", "z_listunspent", "z_listaddresses", "getaddressesbyaccount", "listtransactions" })
+        for (const char* m : { "z_listreceivedbyaddress", "listunspent", "z_listunspent", "z_listaddresses", "getaddressesbyaccount", "listtransactions" })
             results[m] = json::array();
         results["z_getmigrationstatus"] = { {"enabled", false}, {"destination_address", ""}, {"unmigrated_amount", "0.00"},
                                             {"finalized_migrated_amount", "0.00"}, {"migration_txids", json::array()} };
@@ -70,9 +72,23 @@ struct MockNode {
             ? json{ {"result", results[m]}, {"error", nullptr}, {"id", "someid"} }
             : json{ {"result", nullptr}, {"error", { {"code", -32601}, {"message", "Method not found"} }}, {"id", "someid"} };
         const QByteArray out = QByteArray::fromStdString(reply.dump());
-        sock->write(QByteArray("HTTP/1.1 ") + (ok ? "200 OK" : "404 Not Found") +
-                    "\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: " + QByteArray::number(out.size()) + "\r\n\r\n" + out);
-        sock->disconnectFromHost();
+        auto send = [=]() {
+            sock->write(QByteArray("HTTP/1.1 ") + (ok ? "200 OK" : "404 Not Found") +
+                        "\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: " + QByteArray::number(out.size()) + "\r\n\r\n" + out);
+            sock->disconnectFromHost();
+        };
+        if (m == holdMethod) held << send;
+        else send();
+    }
+
+    // The wallet's Yugen account: ycashd and yewd make it with the first Yugen address. Without one they
+    // answer the same 0 for the field.
+    void yugen(const char* amount, bool account = true) {
+        results["z_listaddresses"] = account ? json::array({ "yqrf1" + std::string(60, 'q') }) : json::array();
+        json& b = results["z_gettotalbalance"];
+        b["yugen"] = amount;
+        b["yugen_pending"] = b["yugen_outgoing_pending"] = "0.00";
+        b["total"] = QString::number(3.5 + QString(amount).toDouble(), 'f', 8).toStdString();
     }
 
     int yedCalls() const {
@@ -91,7 +107,7 @@ struct MockNode {
             upgrades[ids[it.key()]] = { {"name", it.key().toStdString()}, {"activationheight", it.value()}, {"status", blocks >= it.value() ? "active" : "pending"} };
             if (blocks + 1 >= it.value() && it.value() >= nextAt) { next = ids[it.key()]; nextAt = it.value(); }
         }
-        results["getblockchaininfo"] = { {"chain", "regtest"}, {"blocks", blocks}, {"verificationprogress", 1.0},
+        results["getblockchaininfo"] = { {"chain", "regtest"}, {"blocks", blocks}, {"headers", blocks}, {"verificationprogress", 1.0},
                                          {"upgrades", upgrades}, {"consensus", { {"chaintip", next}, {"nextblock", next} }} };
         results["getinfo"] = { {"version", 6250050}, {"blocks", blocks}, {"connections", 1}, {"testnet", false} };
 
@@ -146,6 +162,19 @@ class HideInactiveTest : public QObject {
     bool                  hasTab() { return w->ui->tabWidget->indexOf(w->yellowbackTab) != -1; }
     bool                  hasRows() { return w->balYed->isVisible() && w->balVaultCollateral->isVisible(); }
     QString               shielded() { return w->ui->balSheilded->text(); }
+    QString               shieldedTip() { return w->ui->balSheilded->toolTip(); }
+    QString               total() { return w->ui->balTotal->text(); }
+    // One refresh at the height `tip`, until the wallet has taken its last reply
+    void block(int tip, const QMap<QString, int>& heights) {
+        const json yed = node->results["yed_getbalance"], vaults = node->results["yed_listpositions"];
+        node->chain(tip, heights);
+        if (heights.contains("Vault") && !yed.is_null()) { node->results["yed_getbalance"] = yed; node->results["yed_listpositions"] = vaults; }
+        tick();
+        QTRY_COMPARE(gate().tipHeight(), tip);
+        QTest::qWait(100);
+    }
+    static QString yugenRecord(const char* what) { return QSettings().value(QString("yugen/held/regtest/aaaaaaaaaaaaaaaa/") + what).toString(); }
+    static QString yedRecord(const char* what) { return QSettings().value(QString("yellowback/held/regtest/aaaaaaaaaaaaaaaa/") + what).toString(); }
     QString               refusal(const QString& to) {
         Tx tx;
         tx.fromAddr = "s1" + QString(33, '3');
@@ -428,6 +457,7 @@ private slots:
         const QString seen = "+ Yugen last seen 5.1 YEC at height 220";
         auto yugen = [&](const char* amount) { node->results["z_gettotalbalance"]["yugen"] = amount; };
         node->chain(220, { { "PQReady", 110 }, { "Yugen", 208 } });
+        node->yugen("0.00");
         yugen("5.00");
         node->results["z_gettotalbalance"]["yugen_pending"] = "0.10";
         open();
@@ -443,6 +473,7 @@ private slots:
             QTRY_VERIFY2(shielded().contains(seen), qPrintable(shielded()));
             QTRY_COMPARE(gate().height(FeatureGate::YUGEN), heights.value("Yugen", -1));
             QTRY_VERIFY2(shielded().contains(seen), qPrintable(shielded()));
+            QCOMPARE(total(), QString("3.5 YEC (without Yugen)"));
             QVERIFY(w->ui->balSheilded->toolTip().contains("reports no Yugen account"));
         }
 
@@ -467,6 +498,7 @@ private slots:
         node->results["getwalletinfo"]["mnemonic_seedfp"] = std::string(64, 'c');
         tick();
         QTRY_VERIFY2(shielded().contains("+ Yugen unknown"), qPrintable(shielded()));
+        QCOMPARE(total(), QString("3.5 YEC (without Yugen)"));
         QCOMPARE(QSettings().value("yugen/held/regtest/aaaaaaaaaaaaaaaa/amount").toString(), QString("5.10000000"));
         QVERIFY(!QSettings().contains("yugen/held/regtest/cccccccccccccccc/amount"));
     }
@@ -487,7 +519,7 @@ private slots:
         auto answer = [&](int tip, int cents, const char* yugen) {
             node->chain(tip, { { "PQReady", 110 }, { "Vault", 150 }, { "Yugen", 160 } });
             node->results["yed_getbalance"][YellowbackRpc::Balance::CONFIRMED_CENTS] = cents;
-            node->results["z_gettotalbalance"]["yugen"] = yugen;
+            node->yugen(yugen);
         };
         answer(170, 1234, "5.00");
         open();
@@ -515,13 +547,13 @@ private slots:
         const QString yedKey = "yellowback/held/regtest/aaaaaaaaaaaaaaaa/cents", yugenKey = "yugen/held/regtest/aaaaaaaaaaaaaaaa/amount";
         node->chain(160, heights);
         node->results["yed_getbalance"][YellowbackRpc::Balance::CONFIRMED_CENTS] = 1234;
-        node->results["z_gettotalbalance"]["yugen"] = "5.00";
+        node->yugen("5.00");
         open();
         QTRY_COMPARE(QSettings().value(yedKey).toInt(), 1234);
         QTRY_COMPARE(QSettings().value(yugenKey).toDouble(), 5.0);
 
         node->results["getwalletinfo"]["restore_in_progress"] = true;
-        node->results["z_gettotalbalance"]["yugen"] = "0.00";
+        node->yugen("0.00");
         node->chain(161, heights);
         tick();
         QTRY_COMPARE(yb().confirmedCents(), 0);
@@ -570,6 +602,267 @@ private slots:
         tick();
         QTRY_COMPARE(done, 1);
         QCOMPARE(error, QString());
+    }
+
+    // The node's reply is a 0 without an error where it has no Yugen account to look in: after a restore from
+    // the phrase, until the wallet has a Yugen address again
+    void yugenAfterARestoreFromThePhrase() {
+        const QMap<QString, int> heights{ { "PQReady", 110 }, { "Yugen", 208 } };
+        node->chain(220, heights);
+        node->yugen("5.00");
+        open();
+        QTRY_COMPARE(yugenRecord("amount"), QString("5.00000000"));
+        QCOMPARE(total(), QString("8.5 YEC"));
+
+        node->yugen("0.00", false);
+        block(221, heights);
+        QCOMPARE(shielded(), QString("2 YEC  + Yugen last seen 5 YEC at height 220"));
+        QVERIFY2(shieldedTip().contains("no Yugen address of this wallet yet"), qPrintable(shieldedTip()));
+        QCOMPARE(total(), QString("3.5 YEC (without Yugen)"));
+        QCOMPARE(yugenRecord("amount"), QString("5.00000000"));
+        QCOMPARE(yugenRecord("height"), QString("220"));
+
+        // The node does not list its addresses: what the 0 means is not known
+        node->results.remove("z_listaddresses");
+        QTimer closer;                                                          // of the error's dialog
+        connect(&closer, &QTimer::timeout, []() { if (auto d = QApplication::activeModalWidget()) d->close(); });
+        closer.start(20);
+        block(222, heights);
+        closer.stop();
+        QCOMPARE(shielded(), QString("2 YEC  + Yugen last seen 5 YEC at height 220"));
+        QCOMPARE(yugenRecord("height"), QString("220"));
+
+        // The address is made again, and the account with it; then everything is spent
+        node->yugen("5.00");
+        block(223, heights);
+        QCOMPARE(shielded(), QString("2 YEC  + Yugen 5 YEC"));
+        QCOMPARE(yugenRecord("height"), QString("223"));
+        node->yugen("0.00");
+        block(224, heights);
+        QCOMPARE(shielded(), QString("2 YEC  + Yugen 0 YEC"));
+        QCOMPARE(total(), QString("3.5 YEC"));
+        QCOMPARE(yugenRecord("amount"), QString("0.00000000"));
+    }
+
+    // The same reply for the wallet that never used Yugen: no 0, no alarm, nothing on record
+    void yugenNeverUsed() {
+        const QMap<QString, int> heights{ { "PQReady", 110 }, { "Yugen", 208 } };
+        node->chain(220, heights);
+        node->yugen("0.00", false);
+        open();
+        QTRY_COMPARE(shielded(), QString("2 YEC  + Yugen (no address yet)"));
+        QTest::qWait(100);
+        QCOMPARE(total(), QString("3.5 YEC"));
+        QVERIFY2(shieldedTip().contains("restored from its phrase") && !shieldedTip().contains("unknown"), qPrintable(shieldedTip()));
+        QVERIFY(yugenRecord("height").isEmpty());
+
+        node->yugen("0.00");                                                    // the first address
+        block(221, heights);
+        QCOMPARE(shielded(), QString("2 YEC  + Yugen 0 YEC"));
+        QCOMPARE(yugenRecord("height"), QString("221"));
+    }
+
+    // 99.99% of a long chain leaves many blocks out
+    void nodeBehindItsHeaders_data() {
+        QTest::addColumn<json>("headers");
+        QTest::newRow("100 blocks behind") << json(400);
+        QTest::newRow("no headers given")  << json(nullptr);
+    }
+    void nodeBehindItsHeaders() {
+        QFETCH(json, headers);
+        const QMap<QString, int> heights{ { "PQReady", 110 }, { "Vault", 150 }, { "Yugen", 155 } };
+        auto behind = [&](int tip) {
+            node->chain(tip, heights);
+            node->results["getblockchaininfo"]["verificationprogress"] = 0.99995;
+            if (headers.is_null()) node->results["getblockchaininfo"].erase("headers");
+            else                   node->results["getblockchaininfo"]["headers"] = headers;
+        };
+        behind(300);
+        node->yugen("0.00");
+        open();
+        QTRY_COMPARE(gate().tipHeight(), 300);
+        QTest::qWait(100);
+        QCOMPARE(w->balYed->text(), QString("unknown (the node is still syncing)"));
+        QCOMPARE(w->balVaultCollateral->text(), QString("unknown (the node is still syncing)"));
+        QCOMPARE(shielded(), QString("2 YEC  + Yugen unknown"));
+        QCOMPARE(total(), QString("3.5 YEC (without Yugen)"));
+        QVERIFY(w->ui->lblSyncWarning->isVisible());
+        QVERIFY(yedRecord("height").isEmpty());
+        QVERIFY(yugenRecord("height").isEmpty());
+
+        // with a record
+        node->chain(400, heights);
+        node->results["yed_getbalance"][YellowbackRpc::Balance::CONFIRMED_CENTS] = 1234;
+        node->yugen("5.00");
+        tick();
+        QTRY_COMPARE(yedRecord("cents"), QString("1234"));
+        QTRY_COMPARE(yugenRecord("height"), QString("400"));
+        behind(300);
+        node->yugen("0.00");
+        tick();
+        QTRY_COMPARE(gate().tipHeight(), 300);
+        QTest::qWait(100);
+        QCOMPARE(w->balYed->text(), QString("last seen $12.34 YED at height 400"));
+        QCOMPARE(shielded(), QString("2 YEC  + Yugen last seen 5 YEC at height 400"));
+        QCOMPARE(yedRecord("cents"), QString("1234"));
+        QCOMPARE(yugenRecord("amount"), QString("5.00000000"));
+    }
+
+    // One block behind the newest header is shown as usual, but not recorded
+    void oneBlockBehind() {
+        const QMap<QString, int> heights{ { "PQReady", 110 }, { "Vault", 150 }, { "Yugen", 155 } };
+        node->chain(160, heights);
+        node->results["getblockchaininfo"]["headers"] = 161;
+        node->yugen("0.00");
+        open();
+        QTRY_COMPARE(w->balYed->text(), QString("$0.00 YED"));
+        QTRY_COMPARE(shielded(), QString("2 YEC  + Yugen 0 YEC"));
+        QTest::qWait(100);
+        QVERIFY(yedRecord("height").isEmpty());
+        QVERIFY(yugenRecord("height").isEmpty());
+    }
+
+    // A node that has part of the Yugen notes again: the record is shown, and that part is not in the total
+    void totalWithoutAPartOfYugen() {
+        const QMap<QString, int> heights{ { "PQReady", 110 }, { "Yugen", 155 } };
+        node->chain(160, heights);
+        node->yugen("5.00");
+        open();
+        QTRY_COMPARE(yugenRecord("height"), QString("160"));
+        node->chain(157, heights);
+        syncing(200);
+        node->yugen("2.00");
+        tick();
+        QTRY_COMPARE(shielded(), QString("2 YEC  + Yugen last seen 5 YEC at height 160"));
+        QCOMPARE(total(), QString("3.5 YEC (without Yugen)"));
+    }
+
+    // The node gives no time for a payment that only its Yugen account knows, and refuses to list the payments
+    // of a Yugen address while that account cannot answer
+    void yugenPaymentsAreListed() {
+        const QMap<QString, int> heights{ { "PQReady", 110 }, { "Yugen", 155 } };
+        const std::string addr = "yqrf1" + std::string(60, 'q');
+        const json row = { {"pool", "yugen"}, {"address", addr}, {"category", "receive"}, {"amount", 5.0}, {"txid", std::string(64, 'e')}, {"confirmations", 3} };
+        json note = row;
+        note["change"] = false;
+        note["memo"]   = "f600";
+        node->chain(160, heights);
+        node->yugen("5.00");
+        node->results["listtransactions"]        = json::array({ row });
+        node->results["z_listreceivedbyaddress"] = json::array({ note });
+        node->results["gettransaction"]          = { {"txid", std::string(64, 'e')}, {"pool", "yugen"}, {"confirmations", 3} };
+        open();
+        const auto* model = w->getRPC()->getTransactionsModel();
+        QTRY_COMPARE(model->rowCount(QModelIndex()), 1);
+        QCOMPARE(model->data(model->index(0, 2), Qt::DisplayRole).toString(), QString("not given by the node"));
+        QCOMPARE(model->data(model->index(0, 4), Qt::DisplayRole).toString(), QString("5 YEC"));
+
+        node->results.remove("z_listreceivedbyaddress");
+        block(161, heights);
+        QCOMPARE(shielded(), QString("2 YEC  + Yugen 5 YEC"));
+    }
+
+    // The wallet refreshes three times a minute; the settings file is written when a record changes
+    void recordsAreWrittenOnChangeOnly() {
+        const QMap<QString, int> heights{ { "PQReady", 110 }, { "Vault", 150 }, { "Yugen", 155 } };
+        const QDateTime old = QDateTime::currentDateTime().addDays(-1);
+        auto age = [&]() {
+            QSettings().sync();
+            QFile f(QSettings().fileName());
+            QVERIFY(f.open(QIODevice::ReadWrite) && f.setFileTime(old, QFileDevice::FileModificationTime));
+        };
+        auto written = [&]() { QSettings().sync(); return QFileInfo(QSettings().fileName()).lastModified() > old.addSecs(60); };
+        node->chain(160, heights);
+        node->yugen("5.00");
+        open();
+        QTRY_COMPARE(yugenRecord("height"), QString("160"));
+        QTRY_COMPARE(yedRecord("height"), QString("160"));
+        QTest::qWait(100);
+        age();
+        for (int i = 0; i < 3; i++) {
+            w->getRPC()->refresh(i == 2);       // the last one reads the balances again too
+            QTest::qWait(100);
+        }
+        QVERIFY(!written());
+        node->yugen("6.00");
+        block(161, heights);
+        QCOMPARE(yugenRecord("amount"), QString("6.00000000"));
+        QCOMPARE(yedRecord("height"), QString("161"));
+        QVERIFY(written());
+    }
+
+    // The reply to an earlier refresh comes after the newer one
+    void lateReplyOfAnEarlierRefresh() {
+        const QMap<QString, int> heights{ { "PQReady", 110 }, { "Vault", 150 }, { "Yugen", 155 } };
+        auto late = [&](const char* method, const std::function<void()>& change) {
+            const int before = gate().tipHeight();
+            node->holdMethod = method;
+            block(before + 1, heights);
+            QCOMPARE(node->held.size(), 1);
+            node->holdMethod.clear();
+            change();
+            block(before + 2, heights);
+            node->held.takeFirst()();
+            QTest::qWait(100);
+        };
+        node->chain(160, heights);
+        node->yugen("5.00");
+        node->results["yed_getbalance"][YellowbackRpc::Balance::CONFIRMED_CENTS] = 1234;
+        open();
+        QTRY_COMPARE(yugenRecord("height"), QString("160"));
+        QTRY_COMPARE(yedRecord("height"), QString("160"));
+
+        late("z_gettotalbalance", [&]() { node->yugen("7.00"); });
+        QCOMPARE(shielded(), QString("2 YEC  + Yugen 7 YEC"));
+        QCOMPARE(total(), QString("10.5 YEC"));
+        QCOMPARE(yugenRecord("amount"), QString("7.00000000"));
+        QCOMPARE(yugenRecord("height"), QString("162"));
+
+        late("yed_getbalance", [&]() { node->results["yed_getbalance"][YellowbackRpc::Balance::CONFIRMED_CENTS] = 99; });
+        QCOMPARE(w->balYed->text(), QString("$0.99 YED"));
+        QCOMPARE(yedRecord("cents"), QString("99"));
+        late("yed_listpositions", [&]() { holdVault(700000000); });
+        QVERIFY2(w->balVaultCollateral->text().startsWith("7 YEC in 1 active"), qPrintable(w->balVaultCollateral->text()));
+        QCOMPARE(yedRecord("collateral"), QString("700000000"));
+    }
+
+    // The node answers for a locked wallet with the Yugen account of the last unlock
+    void lockedWallet() {
+        const QMap<QString, int> heights{ { "PQReady", 110 }, { "Yugen", 155 } };
+        json& info = node->results["getwalletinfo"];
+        node->chain(160, heights);
+        node->yugen("0.00");
+        info["unlocked_until"] = 0;
+        open();
+        QTRY_COMPARE(shielded(), QString("2 YEC  + Yugen unknown"));            // nothing on record
+        QTRY_VERIFY2(shieldedTip().contains("wallet is locked"), qPrintable(shieldedTip()));
+
+        info["unlocked_until"] = 1900000000;
+        node->yugen("5.00");
+        block(161, heights);
+        QCOMPARE(shielded(), QString("2 YEC  + Yugen 5 YEC"));
+        QCOMPARE(yugenRecord("height"), QString("161"));
+
+        info["unlocked_until"] = 0;
+        block(162, heights);
+        QCOMPARE(shielded(), QString("2 YEC  + Yugen 5 YEC as of the last unlock"));
+        QCOMPARE(total(), QString("8.5 YEC (Yugen as of the last unlock)"));
+        QCOMPARE(yugenRecord("height"), QString("161"));
+        node->yugen("0.00");
+        block(163, heights);
+        QCOMPARE(shielded(), QString("2 YEC  + Yugen last seen 5 YEC at height 161"));
+        QCOMPARE(yugenRecord("amount"), QString("5.00000000"));
+
+        // Unlocked after the balance was read: read again, before anything is recorded
+        node->holdMethod = "getwalletinfo";
+        block(164, heights);
+        node->holdMethod.clear();
+        node->held.clear();
+        info["unlocked_until"] = 1900000000;
+        node->yugen("6.00");
+        w->getRPC()->getYellowback()->refresh();
+        QTRY_COMPARE(yugenRecord("amount"), QString("6.00000000"));
+        QCOMPARE(shielded(), QString("2 YEC  + Yugen 6 YEC"));
     }
 
     // One failed yed_getinfo is not the last word
@@ -635,7 +928,7 @@ private slots:
         syncing(400);
         open();
         QTRY_VERIFY2(banner().contains("height 150 (the network has probably passed it; this node is still syncing, at height 100)"), qPrintable(banner()));
-        QVERIFY(w->ui->balSheilded->toolTip().contains("height 500 (about 100 blocks"));
+        QTRY_VERIFY(w->ui->balSheilded->toolTip().contains("height 500 (about 100 blocks"));
         // the node answers 0, but the coins may come with a later block
         QTRY_VERIFY(yb().isAvailable());
         QTest::qWait(100);
@@ -651,7 +944,7 @@ private slots:
         // past both, and the account is reported empty
         node->chain(520, heights);
         syncing(900);
-        node->results["z_gettotalbalance"]["yugen"] = "0.00";
+        node->yugen("0.00");
         tick();
         QTRY_VERIFY2(shielded().endsWith("+ Yugen unknown"), qPrintable(shielded()));
         QTRY_COMPARE(w->balYed->text(), QString("unknown (the node is still syncing)"));
@@ -728,7 +1021,7 @@ private slots:
         QVERIFY(g.applyBlockchainInfo(node->results["getblockchaininfo"]));
         json reply = json::parse(fields.toStdString());
         reply["private"] = "2.00";
-        const auto t = Controller::shieldedText(reply, g, upcoming);
+        const auto t = Controller::shieldedText(reply, g, upcoming, std::nullopt, { true, false, false });
         QVERIFY(t.text.startsWith(Settings::getZECDisplayFormat(2.0)));
         QVERIFY2(text.isEmpty() ? !t.text.contains("Yugen") : t.text.contains(text), qPrintable(t.text));
         QVERIFY2(t.tip.contains(tip), qPrintable(t.tip));

@@ -84,13 +84,6 @@
       "reason": "Upstream YecWallet's manual connection (Edit -> Settings, used only when the wallet does not read ycash.conf): the rpcpassword of a node the user configured by hand, kept in the per-user QSettings beside host and user. It is the same credential ycash.conf holds in plain text, not a wallet key or seed; there is nowhere else to persist it without an OS keychain dependency. Risk taken knowingly; moving it to the OS keychain is a separate change.",
       "by": "semgrep CI setup",
       "date": "2026-10-23"
-    },
-    "8734fd1c87dad8da": {
-      "rule": "0xdea.rules.c.raptor-format-string-bugs",
-      "path": "src/yellowbackcontroller.cpp",
-      "reason": "The callee is the ErrFn / std::function<void(QString)> callback parameter named `err`, not BSD err(3): it takes one QString and formats nothing, so there is no format string (0xdea matches the name).",
-      "by": "beta7 review",
-      "date": "2026-12-23"
     }
   },
   "rule_paths": [

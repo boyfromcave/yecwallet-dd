@@ -76,12 +76,17 @@ public:
     // The chain, with the testnet's profile where the node names one: "main", "test-slow", "regtest"
     QString network() const { return profile.isEmpty() ? chainName : chainName + "-" + profile; }
     int     tipHeight() const { return tip; }
-    // How far the node has verified its chain, 0 to 1 (-1: not read), and whether it is still catching up
+    // How far the node has verified its chain, 0 to 1 (-1: not read)
     double  progress() const { return verified; }
-    bool    isSyncing() const { return tip >= 0 && verified >= 0 && verified < 0.9999; }     // 99.99%
+    // The node has every block that it knows a header of. The progress alone does not say so: 99.99% of a
+    // long chain leaves hours of blocks out. A node that gives no headers (both node lines and koganyd do)
+    // is never complete: its balances are shown as those of a node that is syncing, and none is recorded.
+    bool    isComplete() const { return verified >= 0.9999 && headers >= 0 && tip >= headers; }
+    // Still catching up. A block or two behind the newest header is a node at work between two blocks.
+    bool    isSyncing() const { return tip >= 0 && verified >= 0 && (verified < 0.9999 || headers < 0 || headers > tip + 2); }
     // The chain is known to be complete at `height`, the one a balance was read at. Not before this
     // refresh's reply is here: the last one may tell of a chain that the node is now building again.
-    bool    completeAt(int height) const { return verified >= 0.9999 && tip >= height && tip <= height + 2; }
+    bool    completeAt(int height) const { return isComplete() && tip >= height && tip <= height + 2; }
     // The node's estimate of the network's height while it is syncing; 0 when it gives none
     int     estimatedHeight() const { return estimated; }
 
@@ -130,6 +135,7 @@ private:
     QString                  chainName;
     QString                  profile;
     int                      tip     = -1;
+    int                      headers = -1;      // the height of the best header; -1: not read, or not given
     double                   verified  = -1;
     int                      countedTo = -1;    // networkTip() at the last set()
     int                      estimated = 0;

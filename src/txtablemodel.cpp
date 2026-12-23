@@ -2,6 +2,11 @@
 #include "settings.h"
 #include "controller.h"
 
+static QString timeText(qint64 seconds) {
+    if (seconds <= 0) return QObject::tr("not given by the node");
+    return QDateTime::fromMSecsSinceEpoch(seconds * (qint64)1000).toLocalTime().toString();
+}
+
 TxTableModel::TxTableModel(QObject *parent)
      : QAbstractTableModel(parent) {
     headers << QObject::tr("Type") << QObject::tr("Address") << QObject::tr("Date/Time") << QObject::tr("Confirmations") << QObject::tr("Amount") << QObject::tr("YED");
@@ -152,7 +157,7 @@ void TxTableModel::updateAllData() {
                     else 
                         return addr;
                 }
-        case Column::Time: return QDateTime::fromMSecsSinceEpoch(dat.datetime *  (qint64)1000).toLocalTime().toString();
+        case Column::Time: return timeText(dat.datetime);
         case Column::Confirmations: return QString::number(dat.confirmations);
         case Column::Amount: return Settings::getZECDisplayFormat(dat.amount);
         }
@@ -176,7 +181,7 @@ void TxTableModel::updateAllData() {
                     else 
                         return addr;
                 }
-        case Column::Time: return QDateTime::fromMSecsSinceEpoch(modeldata->at(index.row()).datetime * (qint64)1000).toLocalTime().toString();
+        case Column::Time: return timeText(modeldata->at(index.row()).datetime);
         case Column::Confirmations: return QString("%1 Network Confirmations").arg(QString::number(dat.confirmations));
         case Column::Amount: return Settings::getInstance()->getUSDFormat(modeldata->at(index.row()).amount);
         }    
