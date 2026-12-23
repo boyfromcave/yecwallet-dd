@@ -356,6 +356,10 @@ if(TARGET Qt6::Test AND NOT QT_STATIC)
         target_link_libraries(${test_name} PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::WebSockets Qt6::Test)
         add_test(NAME ${test_name} COMMAND ${test_name})
         set_tests_properties(${test_name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        # CI builds the suites by name; ctest runs every registered one, so the first brings the others
+        if(NOT test_name STREQUAL "yellowback_test")
+            add_dependencies(yellowback_test ${test_name})
+        endif()
     endforeach()
 endif()
 
