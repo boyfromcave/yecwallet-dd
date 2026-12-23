@@ -184,6 +184,7 @@ bool FeatureGate::applyBlockchainInfo(const json& reply) {
         noDeposit.reset();
 
     chainName = strOf(reply, "chain");
+    profile   = strOf(reply, "testnetprofile");
     ++replies;
     set(next, blocks);
     save();
@@ -225,6 +226,7 @@ void FeatureGate::set(const Entries& next, int newTip) {
 void FeatureGate::reset() {
     noDeposit.reset();
     chainName.clear();
+    profile.clear();
     Entries unknown;
     set(unknown, -1);
 }

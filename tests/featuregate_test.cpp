@@ -290,11 +290,14 @@ private slots:
 
     void refusalOfAnotherNetwork() {
         FeatureGate g;
+        QCOMPARE(g.network(), QString());
         g.applyBlockchainInfo(fixture("ycash6-mainnet-pqready-active"));
         QCOMPARE(g.refusalFor("yqtf1" + B32), QString("This address belongs to another network (test). The connected node is on main."));
         QVERIFY(g.refusalFor("rqf" + B58).contains("another network (regtest)"));
         QCOMPARE(g.refusalFor("sqf" + B58), QString(""));
+        QCOMPARE(g.network(), QString("main"));
         g.applyBlockchainInfo(fixture("ycash6-testnet-fast"));
+        QCOMPARE(g.network(), QString("test-fast"));
         QVERIFY(g.refusalFor("yqf1" + B32).contains("another network (main)"));
         QCOMPARE(g.refusalFor("yqtf1" + B32), QString(""));
         // koganyd names regtest "test"

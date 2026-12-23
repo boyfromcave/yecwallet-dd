@@ -69,6 +69,8 @@ public:
     std::optional<NoDeposit> saplingNoDeposit() const { return noDeposit; }
     // getblockchaininfo.chain: "main", "test" or "regtest" (koganyd says "test" on regtest); empty until read
     QString chain() const { return chainName; }
+    // The chain, with the testnet's profile where the node names one: "main", "test-slow", "regtest"
+    QString network() const { return profile.isEmpty() ? chainName : chainName + "-" + profile; }
     int     tipHeight() const { return tip; }
 
     // The feature an address belongs to, by its shape, and the network of its prefix ("main", "test",
@@ -109,6 +111,7 @@ private:
     Entries                  entries;
     std::optional<NoDeposit> noDeposit;
     QString                  chainName;
+    QString                  profile;
     int                      tip     = -1;
     int                      replies = 0;       // successful replies so far
 };
