@@ -19,6 +19,51 @@ checked against is `docs/yellowback-rpc-contract.json` (written by the workspace
 never edited here); `tests/check-rpc-contract.py` asserts that every field `src/yellowbackrpc.h`
 reads is in it (`// optional` marks fields the contract's example omits).
 
+## What appears when
+
+The wallet shows a feature only where the connected node's network has its upgrade. It reads this from
+`getblockchaininfo` at every refresh (`src/featuregate.h`), so a node that is started again with a new
+height is followed without a restart of the wallet.
+
+| The vault upgrade is | Yellowback tab, "Yellowback (YED)" and "YEC in vaults" rows |
+|---|---|
+| not set on this network | hidden, and the wallet sends no `yed_*`, `vault_*` or `set_*` call |
+| scheduled at a height | shown, with the height, the blocks left and an estimated date; every action is off |
+| active in the next block | shown in full, as far as the node's Yellowback is ready |
+
+- **Funds are never hidden, and an amount that is not known is never shown as 0.** What the wallet holds is
+  recorded with the height, per network and per wallet (the seed's fingerprint from `getwalletinfo`), once
+  the node has named its wallet and its chain is complete at that height. Where the node cannot answer, the
+  rows and the pages say "last seen ... at height ...", or "unknown". That is so on a node without the
+  upgrade, on one without Yellowback, and on one that builds its chain again and has not come to that height.
+  The same holds while a wallet is restored from its phrase (`getwalletinfo.restore_in_progress`).
+- **The chain is complete** when the node has every block it knows a header of (`blocks` >= `headers`) and a
+  verification progress of 99.99% or more. More than two blocks behind the newest header, or a node that gives
+  no `headers`, counts as still syncing.
+- **Yugen** follows the same rules on the Balance tab: hidden while not set, "(from height N)" while
+  scheduled, in full once active, and always shown when something is held, on its way or on record. Total says
+  "(without Yugen)" where the Yugen amount is unknown or an earlier one.
+- **A Yugen balance of 0** counts only for a wallet with a Yugen address in `z_listaddresses`. ycashd and yewd make
+  the Yugen account with the first address (`z_getnewaddress yugen`) and before that answer 0 without an error, also
+  for a wallet restored from its phrase that has money there. Then the last recorded amount is shown, or
+  "(no address yet)" where there is no record. The wallet has no button that makes the address.
+- **A Yugen amount below the record** can be the unfinished answer of a node that is still scanning, which the node does
+  not say. The record stays and both are shown ("the node reports 0 YEC; last seen 5 YEC at height 220") until the
+  node lists Yugen sends above the record's height that explain the whole difference, or has given the same amount at
+  100 different heights (about two hours) while complete and unlocked. A send without change, one that empties the
+  account for example, comes from the node without a height and explains nothing: then the 100 heights apply.
+- **A locked wallet**: the node answers with the Yugen account of the last unlock. The amount says so and is not
+  recorded.
+- **The blocks left** are counted from the network's height. While the node is syncing that is its own
+  estimate (`estimatedheight`); without one the text says that the node is syncing and gives no date.
+- **A node that did not answer `yed_getinfo`** is asked again when the upgrade's state changes, and with a new
+  block at most once a minute.
+- **Addresses.** The Send tab refuses a Yugen, YED or post-quantum address that this network cannot pay
+  yet, or that belongs to another network, and says why. The address book takes an address of a scheduled
+  upgrade, but not one of an upgrade that is not set.
+- **Settings, "Show upcoming features"** (off by default) shows the pages also where the upgrade has no
+  height. They are read-only and say so.
+
 ## The flow, screen by screen
 
 The wallet never talks to anything but the local node, and never holds key material: every
@@ -255,6 +300,9 @@ QT_QPA_PLATFORM=offscreen build/bin/yellowback_test        # offline cases; the 
 QT_QPA_PLATFORM=offscreen build/bin/nodecompat_test        # v4.5.0 / 6.20.0 call shapes (loopback mock ycashd)
 QT_QPA_PLATFORM=offscreen build/bin/nodedatacheck_test     # the data directory upgrade check
 QT_QPA_PLATFORM=offscreen build/bin/connection_test        # the generated ycash.conf rpcpassword (audit 06/W-1)
+QT_QPA_PLATFORM=offscreen build/bin/featuregate_test       # which upgrades the network has, from getblockchaininfo
+QT_QPA_PLATFORM=offscreen build/bin/hideinactive_test      # what the wallet shows of them (MainWindow, loopback mock ycashd)
+HIDEINACTIVE_CONF=<ycash.conf> HIDEINACTIVE_EXPECT=none QT_QPA_PLATFORM=offscreen build/bin/hideinactive_test realNode   # a node of your own; "vault" where it has a Vault height
 python3 tests/check-rpc-contract.py                        # yellowbackrpc.h vs docs/yellowback-rpc-contract.json
 python3 tests/check-rpc-contract.py --spec ../ycash-dd/doc/yellowback-spec.md   # in-term line: the disclosure is IT-8 verbatim
 grep -rn 'trustless' src/ | { ! grep .; }

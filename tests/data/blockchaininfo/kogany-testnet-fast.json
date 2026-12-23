@@ -1,0 +1,59 @@
+{
+  "_fixture": "In the form of koganyd (NetworkUpgradeInfo in crates/zakura-rpc/src/methods.rs, no \"info\"); PQREADY and Vault at one height, listed as Vault only",
+  "chain": "test",
+  "testnetprofile": "fast",
+  "blocks": 540000,
+  "headers": 540000,
+  "verificationprogress": 1.0,
+  "estimatedheight": 540000,
+  "upgrades": {
+    "5ba81b19": {
+      "name": "Overwinter",
+      "activationheight": 347500,
+      "status": "active"
+    },
+    "76b809bb": {
+      "name": "Sapling",
+      "activationheight": 419200,
+      "status": "active"
+    },
+    "374d694f": {
+      "name": "Ycash",
+      "activationheight": 570000,
+      "status": "pending"
+    },
+    "8e471bd6": {
+      "name": "Blossom",
+      "activationheight": 1100000,
+      "status": "pending"
+    },
+    "66314da3": {
+      "name": "Heartwood",
+      "activationheight": 1100003,
+      "status": "pending"
+    },
+    "19bd2d2f": {
+      "name": "Canopy",
+      "activationheight": 1100006,
+      "status": "pending"
+    },
+    "6d5b7a31": {
+      "name": "Vault",
+      "activationheight": 510400,
+      "status": "active"
+    },
+    "59474e30": {
+      "name": "Yugen",
+      "activationheight": 513488,
+      "status": "active"
+    }
+  },
+  "saplingWithdrawOnly": {
+    "height": 536224,
+    "nextblock": true
+  },
+  "consensus": {
+    "chaintip": "59474e30",
+    "nextblock": "59474e30"
+  }
+}

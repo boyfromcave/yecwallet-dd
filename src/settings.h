@@ -76,6 +76,10 @@ public:
     bool    getCheckForUpdates();
     void    setCheckForUpdates(bool allow);
 
+    // Show the pages of upgrades that have no height on this network, read-only
+    bool    getShowUpcoming();
+    void    setShowUpcoming(bool show);
+
     QString get_theme_name();
     void set_theme_name(QString theme_name);
 

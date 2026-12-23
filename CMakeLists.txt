@@ -87,6 +87,7 @@ set(APP_SOURCES
     src/rescanprogress.cpp
     src/datamodel.cpp
     src/controller.cpp
+    src/featuregate.cpp
     src/zcashdrpc.cpp
     # Yellowback
     src/yellowbackcontroller.cpp
@@ -122,6 +123,7 @@ set(APP_HEADERS
     src/rescanprogress.h
     src/datamodel.h
     src/controller.h
+    src/featuregate.h
     src/zcashdrpc.h
     src/nodecompat.h
     src/nodedatacheck.h
@@ -334,7 +336,11 @@ if(TARGET Qt6::Test AND NOT QT_STATIC)
     # nodedatacheck_test: the one-way data directory upgrade check (NodeDataCheck).
     # connection_test: randomPassword(), the generated ycash.conf rpcpassword (audit 06/W-1), and
     # yugenHelperArgs(), the -yugen* flags for the bundled Yugen helpers.
-    foreach(test_name yellowback_test nodecompat_test nodedatacheck_test connection_test)
+    # featuregate_test: FeatureGate against getblockchaininfo replies of ycashd and koganyd
+    # (tests/data/blockchaininfo) and, for its calls, a loopback mock ycashd.
+    # hideinactive_test: a MainWindow against a loopback mock ycashd: what is shown of an upgrade the
+    # network does not have, has scheduled or has active.
+    foreach(test_name yellowback_test nodecompat_test nodedatacheck_test connection_test featuregate_test hideinactive_test)
         if(test_name STREQUAL "yellowback_test")
             set(test_source tests/yellowbacktab_test.cpp)
         else()
@@ -352,6 +358,10 @@ if(TARGET Qt6::Test AND NOT QT_STATIC)
         target_link_libraries(${test_name} PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::WebSockets Qt6::Test)
         add_test(NAME ${test_name} COMMAND ${test_name})
         set_tests_properties(${test_name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        # CI builds the suites by name; ctest runs every registered one, so the first brings the others
+        if(NOT test_name STREQUAL "yellowback_test")
+            add_dependencies(yellowback_test ${test_name})
+        endif()
     endforeach()
 endif()
 

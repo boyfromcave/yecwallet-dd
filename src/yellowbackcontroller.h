@@ -8,6 +8,7 @@
 #include "precompiled.h"
 #include "yellowbackmodels.h"
 #include "datamodel.h"
+#include "featuregate.h"
 
 using json = nlohmann::json;
 
@@ -70,6 +71,32 @@ public:
 
     // ── Lifecycle hooks ───────────────────────────────────────────────────────────────────
     void onConnected();
+
+    // ── The vault upgrade on this network (FeatureGate) ───────────────────────────────────
+    // Without a gate (the offline QTest) the node's own answers decide alone.
+    void setFeatureGate(FeatureGate* g);
+    /** The upgrade has a height here. While it has none, no yed_*, vault_* or set_* call is made. */
+    bool vaultSet() const;
+    /** The next block is under the upgrade's rules: actions may be offered. */
+    bool vaultActive() const { return gate == nullptr || gate->isActive(FeatureGate::VAULT); }
+    /** Whether the wallet shows its Yellowback pages: the upgrade is set, or the wallet holds YED or
+     *  vaults, or the user asked for upcoming features. Empty until the network is known. */
+    std::optional<bool> shouldShow() const;
+    void chainRead();             // the gate has taken this refresh's getblockchaininfo
+    /** The seed's fingerprint of the wallet that the node has open (getwalletinfo). Empty while it is being
+     *  asked for, and on a node that names none: then nothing is saved. walletRead() follows the answer. */
+    QString walletId() const { return confirmedWallet; }
+    /** The YED balance and the vaults shown are this node's answers for the wallet it has open now. Not so
+     *  on a node that cannot answer, and on one that is still syncing and has not come to the height of the
+     *  last record. Then balanceSummary and collateralSummary give the record, or say "unknown". */
+    bool balanceIsLive() const;
+    bool isRestoring() const { return restoring; }   // getwalletinfo.restore_in_progress
+    bool isLocked() const { return locked; }         // getwalletinfo.unlocked_until is 0: encrypted, and not unlocked
+    bool positionsAreLive() const;
+    /** This wallet holds YED or vaults, as far as it knows without asking a node that has no Yellowback. */
+    bool holdsFunds() const { return heldCents > 0 || heldCollateral > 0 || (heldCents < 0 && yedHeld); }
+    /** "Show upcoming features" was changed */
+    void upcomingChanged() { emit infoUpdated(); }
     void refresh(bool force = false);
 
     // Offline feed (the QTest, N28): apply canned replies exactly as the RPC callbacks would,
@@ -342,6 +369,21 @@ public:
     std::optional<qint64> protocolPriceMicroUsd() const;
 private:
     void pushProtocolPrice();
+    void probe();                 // yed_getinfo: the availability decision
+    void onVaultState(FeatureGate::State from, FeatureGate::State to);
+    void refreshWallet();         // getwalletinfo: which wallet this is
+    void forgetWalletData();
+    bool behindRecord() const;
+    bool catchingUp() const;
+    QString whyCatchingUp() const;
+    bool nothingBeforeUpgrade() const;
+    QString lastSeen(const QString& amount) const;
+    QString unknownAmount() const;
+    void saveHeld();
+    void loadHeld();
+    qint64 activeCollateral(int* vaults = nullptr) const;
+    qint64 otherCollateral() const;     // in void vaults and in those being claimed
+    qint64 collateralWhere(int* vaults, bool (*wanted)(const QString& status)) const;
 public:
 
     // ── RPC calls. `ok` receives the "result"; `err` the node's error message verbatim ─────
@@ -349,6 +391,9 @@ public:
     typedef std::function<void(const QString&)> ErrFn;
 
     void call(const char* method, const json& params, OkFn ok, ErrFn err);
+    /** The same; `fail` is also told whether the node gave no answer (it is away, or starting). */
+    typedef std::function<void(const QString&, bool silent)> FailFn;
+    void callOrFail(const char* method, const json& params, OkFn ok, FailFn fail);
 
     // The fake Connection of the offline QTest (N28): when set, call() hands every request to
     // it instead of the Connection, so a dialog can be driven with canned result JSON or a
@@ -422,6 +467,7 @@ public:
     // which has no row, is followed through yed_getnotice `vaultTxid` (pass it for a notice).
     void awaitPending(const QString& type, const QString& carrierTxid, int refHeight, OkFn done, ErrFn err,
                       const QString& vaultTxid = QString());
+    void setProbeIntervalMs(int ms) { probeIntervalMs = ms; }
     void setPendingPollMs(int ms) { pendingPollMs = ms; }   // the QTest shortens it
     /** W7: the types of the two-step actions awaitPending is following now (one entry per action). */
     QStringList pendingActionTypes() const { return pendingTypes; }
@@ -471,6 +517,7 @@ signals:
     void statsUpdated();          // after yed_getstats and after yed_getactivation
     void balanceUpdated();
     void positionsUpdated();
+    void walletRead();            // walletId() is confirmed
     void claimableUpdated();
     void transactionsUpdated();
     void priceUpdated();          // v3
@@ -484,8 +531,8 @@ private:
     void applyInfo(const json& info);
     void applyStats(const json& s);
     void applyActivation(const json& a);
-    void applyBalance(const json& b);
-    void applyPositions(const json& arr);
+    void applyBalance(const json& b, bool thisRound = true);
+    void applyPositions(const json& arr, bool thisRound = true);
     void applyClaimable(const json& arr);
     void applyTransactions(const json& arr);
     void applyPrice(const json& p);
@@ -511,6 +558,7 @@ private:
     MainWindow*   main;
     Controller*   rpc;
     Transport     transport;
+    FeatureGate*  gate = nullptr;
 
     YellowbackPositionsModel* positions    = nullptr;
     YellowbackClaimableModel* claimable    = nullptr;
@@ -543,6 +591,29 @@ private:
     qint64  confirmed   = 0;
     qint64  unconfirmed = 0;
     qint64  spendable   = -1;      // yed_getbalance.spendableCents; -1 on a node that does not report it
+    // Each refreshWallet() starts a round: the balances asked for in it belong to the wallet it names
+    int     walletRound   = 0;
+    bool    walletAnswered = false; // getwalletinfo has answered since connecting
+    int     balanceCalls  = 0;      // only the reply to the last call counts: an earlier one may come after it
+    int     positionCalls = 0;
+    bool    balanceRead   = false;  // in this round: may be saved
+    bool    positionsRead = false;
+    bool    balanceKnown   = false; // `confirmed` and the positions are the node's last answers for this wallet
+    bool    positionsKnown = false;
+    QString confirmedWallet;       // see walletId()
+    QString shownWallet;           // the last confirmed one: what is shown belongs to it
+    // The holdings of this wallet on this network when Yellowback last answered, kept in QSettings
+    qint64  heldCents      = -1;   // -1: never recorded
+    qint64  heldCollateral = -1;   // zat, in every vault that is not closed or claimed
+    int     heldHeight     = -1;
+    QString heldNetwork;
+    bool    wasSyncing     = false;
+    bool    restoring      = false;
+    bool    locked         = false;
+    QElapsedTimer lastProbe;
+    int     probeIntervalMs = 60 * 1000;
+    bool    yedHeld     = false;   // getwalletinfo.yed_held: the wallet has held YED at some time
+    bool    yedUnlocked = false;   // getwalletinfo.yed_unlocked: the node does not lock its YED outputs
     int     pendingPollMs = 5000;
     QStringList pendingTypes;      // W7: the two-step actions in flight
     QHash<QString, YellowbackTxAnnotation> annotations;   // W3

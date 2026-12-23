@@ -25,6 +25,7 @@
 #include "requestdialog.h"
 #include "yellowbacktab.h"
 #include "yellowbackcontroller.h"
+#include "featuregate.h"
 #include <QRegularExpression>
 
 using json = nlohmann::json;
@@ -129,7 +130,7 @@ MainWindow::MainWindow(QWidget *parent) :
         QString version    = QString("Version ") % QString(APP_VERSION) % " (" % QString(__DATE__) % ")";
         about.versionLabel->setText(version);
         // Yellowback's trust statement, the one the Yellowback tab's info button shows
-        about.label->setText(about.label->text().replace("</body>",
+        if (ui->tabWidget->indexOf(yellowbackTab) != -1) about.label->setText(about.label->text().replace("</body>",
             "<p style=\" font-size:11pt;\">" % YellowbackTab::aboutText().toHtmlEscaped() % "</p></body>"));
         
         aboutDialog.exec();
@@ -156,6 +157,8 @@ MainWindow::MainWindow(QWidget *parent) :
         QObject::connect(yb, &YellowbackController::balanceUpdated,   this, &MainWindow::updateYellowbackBalanceLines);
         QObject::connect(yb, &YellowbackController::positionsUpdated, this, &MainWindow::updateYellowbackBalanceLines);
         QObject::connect(yb, &YellowbackController::statsUpdated,     this, &MainWindow::updateYellowbackBalanceLines);
+        // every change of the upgrade's state, its countdown and the wallet's holdings ends in this signal
+        QObject::connect(yb, &YellowbackController::infoUpdated,      this, &MainWindow::updateYellowbackShown);
     }
 
     restoreSavedStates();
@@ -309,6 +312,9 @@ void MainWindow::setupSettingsModal() {
         // Fetch prices
         settings.chkFetchPrices->setChecked(Settings::getInstance()->getAllowFetchPrices());
 
+        // Upcoming features
+        settings.chkShowUpcoming->setChecked(Settings::getInstance()->getShowUpcoming());
+
         // Use Tor
         bool isUsingTor = false;
         if (rpc->getConnection() != nullptr) {
@@ -376,6 +382,11 @@ void MainWindow::setupSettingsModal() {
 
             // Check for updates
             Settings::getInstance()->setCheckForUpdates(settings.chkCheckUpdates->isChecked());
+
+            // Upcoming features
+            Settings::getInstance()->setShowUpcoming(settings.chkShowUpcoming->isChecked());
+            rpc->getYellowback()->upcomingChanged();
+            rpc->showShieldedBalance();
 
             // Allow fetching prices
             Settings::getInstance()->setAllowFetchPrices(settings.chkFetchPrices->isChecked());
@@ -1354,10 +1365,11 @@ void MainWindow::setupBalancesTab() {
 }
 
 // The Yellowback tab sits after Transactions (index 4); the ycashd console tab, when the embedded
-// node is running, is appended after it (Controller::setEZcashd).
+// node is running, stays the last one (Controller::setEZcashd appends it). The tab is not there until
+// the node's network is known to have the vault upgrade (updateYellowbackShown).
 void MainWindow::setupYellowbackTab() {
     yellowbackTab = new YellowbackTab(this, this);
-    ui->tabWidget->addTab(yellowbackTab, tr("Yellowback"));
+    yellowbackTab->hide();
 
     // The Balance tab's summary gains two Yellowback rows under "Total (USD)": the YED balance and
     // the YEC locked as collateral in this wallet's active vaults (the owner's request, regtest
@@ -1374,12 +1386,30 @@ void MainWindow::setupYellowbackTab() {
         row->addWidget(label);
         row->addStretch();
         row->addWidget(*value);
+        for (QWidget* w : { static_cast<QWidget*>(label), static_cast<QWidget*>(*value) }) {
+            w->hide();
+            yellowbackRows << w;
+        }
         const int after = ui->verticalLayout->indexOf(ui->horizontalLayout_18);
         ui->verticalLayout->insertLayout(after < 0 ? ui->verticalLayout->count() : after + 1 + (balYed != nullptr && value != &balYed ? 1 : 0), row);
     };
     addRow(tr("Yellowback (YED)"), &balYed, tr("Your confirmed YED balance, from the Yellowback tab's own ledger. One YED is one US dollar."));
     addRow(tr("YEC in vaults"), &balVaultCollateral, tr("YEC locked as collateral in your active vaults. It returns to you when you redeem; it is not part of the spendable balance above."));
     updateYellowbackBalanceLines();
+}
+
+void MainWindow::updateYellowbackShown() {
+    if (rpc == nullptr || rpc->getYellowback() == nullptr) return;
+    updateYellowbackBalanceLines();
+    const auto show = rpc->getYellowback()->shouldShow();
+    if (!show) return;      // the network is not known yet: leave everything as it is
+
+    const int at = ui->tabWidget->indexOf(yellowbackTab);
+    if (*show && at == -1)
+        ui->tabWidget->insertTab(4, yellowbackTab, tr("Yellowback"));
+    else if (!*show && at != -1)
+        ui->tabWidget->removeTab(at);
+    for (QWidget* w : yellowbackRows) w->setVisible(*show);
 }
 
 void MainWindow::updateYellowbackBalanceLines() {

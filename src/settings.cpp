@@ -251,6 +251,14 @@ void Settings::setCheckForUpdates(bool allow) {
      QSettings().setValue("options/allowcheckupdates", allow);
 }
 
+bool Settings::getShowUpcoming() {
+    return QSettings().value("ui/showUpcoming", false).toBool();
+}
+
+void Settings::setShowUpcoming(bool show) {
+    QSettings().setValue("ui/showUpcoming", show);
+}
+
 bool Settings::getAllowFetchPrices() {
     return QSettings().value("options/allowfetchprices", true).toBool();
 }

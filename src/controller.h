@@ -15,6 +15,7 @@ using json = nlohmann::json;
 
 class RescanProgress;
 class YellowbackController;
+class FeatureGate;
 
 struct WatchedTx {
     QString opid;
@@ -47,7 +48,8 @@ public:
     const QProcess* getEZcashD() { return ezcashd; }
 
     void refresh(bool force = false);
-    void refreshAddresses();    
+    // `next` is told whether the wallet has a Yugen address; empty when the node did not list its addresses
+    void refreshAddresses(const std::function<void(std::optional<bool>)>& next = nullptr);
     
     void checkForUpdate(bool silent = true);
     void refreshZECPrice();
@@ -68,9 +70,29 @@ public:
 
     const TxTableModel*               getTransactionsModel() { return transactionsTableModel; }
     YellowbackController*                getYellowback() { return yellowback; }
+    FeatureGate*                      getFeatureGate() { return featureGate; }
 
     void shutdownZcashd();
     void noConnection();
+
+    // The Shielded and Total rows of the Balance tab, from the last balance reply and the state of the Yugen upgrade
+    void showShieldedBalance();
+    struct ShieldedText {
+        QString text, tip;
+        QString totalNote;              // what the total does not say by itself
+        bool    yugenLeftOut = false;   // the node's Yugen amount is not shown, and is not part of the total
+    };
+    // What the wallet held in Yugen when the node last reported it, with what was on its way
+    struct HeldYugen { double amount; int height; };
+    // A lower Yugen amount without a send that explains it is taken after this many blocks (updateHeldYugen)
+    static constexpr int YUGEN_LOWER_BLOCKS = 100;
+    struct YugenWallet {
+        std::optional<bool> hasAddress;     // the node lists a Yugen address of this wallet; empty: not known
+        bool restoring;                     // from its phrase
+        bool locked;                        // the node answers with the account as it was at the last unlock
+    };
+    static ShieldedText shieldedText(const json& reply, const FeatureGate& gate, bool showUpcoming,
+                                     const std::optional<HeldYugen>& held, const YugenWallet& wallet);
     bool isEmbedded() { return ezcashd != nullptr; }
 
     void createNewZaddr(bool sapling, const std::function<void(json)>& cb) { zrpc->createNewZaddr(sapling, cb); }
@@ -112,7 +134,22 @@ public:
     void  setMigrationStatus(bool status) { zrpc->setMigrationStatus(status); }
     
 private:
-    void refreshBalances();
+    void refreshBalances(int height);
+    void updateHeldYugen();
+    bool yugenSendsExplain(double lower) const;
+    json balanceReply = nullptr;        // the last z_gettotalbalance; null when not connected
+    int  balanceRound = 0;              // counts refreshBalances: a reply of an earlier round is dropped
+    int  balanceAsked = -1;             // the node's height when this round began
+    int  balanceHeight = -1;            // the node's height when that reply was asked for; -1: it is of an earlier round
+    std::optional<bool> yugenAddress;   // see YugenWallet::hasAddress; read just before that reply
+    bool wasRestoring = false;
+    bool wasLocked = false;
+    QString balanceWallet;              // whose balance it is; empty until the node has named the wallet
+    std::optional<HeldYugen> heldYugen;
+    struct YugenSend { double amount; int height; };    // with its fee
+    QList<YugenSend> yugenSends;        // in the last listtransactions
+    int  yugenSendsRound = -1;          // the balanceRound it was asked for in
+    bool refreshAll = false;            // the connection was lost: the next refresh is a full one
 
     void refreshTransactions();    
     void refreshMigration();
@@ -134,6 +171,7 @@ private:
     DataModel*                  model;
     ZcashdRPC*                  zrpc;
     YellowbackController*          yellowback                     = nullptr;
+    FeatureGate*                featureGate                 = nullptr;
 
     QTimer*                     timer;
     QTimer*                     txTimer;

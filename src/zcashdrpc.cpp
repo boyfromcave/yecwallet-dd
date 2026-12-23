@@ -52,7 +52,32 @@ void ZcashdRPC::fetchTAddresses(const std::function<void(json)>& cb) {
     conn->doRPCWithDefaultErrorHandling(payload, cb);
 }
 
-void ZcashdRPC::fetchZAddresses(const std::function<void(json)>& cb) {
+qint64 ZcashdRPC::timeOf(const json& tx) {
+    for (const char* key : { "time", "blocktime" }) {
+        auto it = tx.find(key);
+        if (it != tx.end() && it->is_number_integer()) return it->get<qint64>();
+    }
+    return 0;
+}
+
+QString ZcashdRPC::textOf(const json& o, const char* key) {
+    auto it = o.find(key);
+    return it != o.end() && it->is_string() ? QString::fromStdString(it->get<std::string>()) : QString();
+}
+
+std::optional<double> ZcashdRPC::numberOf(const json& o, const char* key) {
+    auto it = o.find(key);
+    if (it == o.end() || !it->is_number()) return std::nullopt;
+    return it->get<double>();
+}
+
+// A row that does not say is not left out
+static bool isChange(const json& row) {
+    auto it = row.find("change");
+    return it != row.end() && it->is_boolean() && it->get<bool>();
+}
+
+void ZcashdRPC::fetchZAddresses(const std::function<void(json)>& cb, const std::function<void()>& failed) {
     if (conn == nullptr)
         return;
 
@@ -62,7 +87,7 @@ void ZcashdRPC::fetchZAddresses(const std::function<void(json)>& cb) {
         {"method", "z_listaddresses"},
     };
 
-    conn->doRPCWithDefaultErrorHandling(payload, cb);
+    conn->doRPCWithDefaultErrorHandling(payload, cb, failed);
 }
 
 void ZcashdRPC::fetchTransparentUnspent(const std::function<void(json)>& cb) {
@@ -662,6 +687,33 @@ void ZcashdRPC::fetchReceivedTTrans(QList<QString> txids, QList<TransactionItem>
 }
 
 
+// ycashd and yewd list all the notes of the Yugen account for each Yugen address asked, with the account's
+// first address in every row. A row stays with the address it names. One that names an address that was not
+// asked for or gave no answer, or that names none, is kept too, once.
+static void eachYugenReceiptOnce(QMap<QString, json>& replies) {
+    QSet<QString> answered, seen;
+    for (auto it = replies.begin(); it != replies.end(); it++) {
+        if (it.value().is_array()) answered.insert(it.key());
+        else it.value() = json::array();        // refused: the Yugen account cannot answer now
+    }
+    for (auto it = replies.begin(); it != replies.end(); it++) {
+        if (!Settings::isYugenAddress(it.key())) continue;
+        json kept = json::array();
+        for (const json& row : it.value()) {
+            const QString owner = ZcashdRPC::textOf(row, "address");
+            if (owner != it.key()) {
+                if (answered.contains(owner)) continue;
+                const auto out = ZcashdRPC::numberOf(row, "outindex");
+                const QString id = ZcashdRPC::textOf(row, "txid") + "/" + QString::number(out.value_or(-1), 'f', 0);
+                if (out && seen.contains(id)) continue;
+                seen.insert(id);
+            }
+            kept.push_back(row);
+        }
+        it.value() = kept;
+    }
+}
+
 // Refresh received z txs by calling z_listreceivedbyaddress/gettransaction
 void ZcashdRPC::fetchReceivedZTrans(QList<QString> zaddrs, const std::function<void(QString)> usedAddrFn,
         const std::function<void(QList<TransactionItem>)> txdataFn) {
@@ -691,22 +743,22 @@ void ZcashdRPC::fetchReceivedZTrans(QList<QString> zaddrs, const std::function<v
             // appears multiple times in a single tx's outputs.
             QSet<QString> txids;
             QMap<QString, QString> memos;
+            // Before that: which Yugen address was paid is not in the rows, so none is called unused
+            for (auto it = zaddrTxids->constBegin(); it != zaddrTxids->constEnd(); it++)
+                if (it.value().is_array() && !it.value().empty()) usedAddrFn(it.key());
+            eachYugenReceiptOnce(*zaddrTxids);
             for (auto it = zaddrTxids->constBegin(); it != zaddrTxids->constEnd(); it++) {
                 auto zaddr = it.key();
                 for (auto& i : it.value().get<json::array_t>()) {   
-                    // Mark the address as used
-                    usedAddrFn(zaddr);
-
                     // Filter out change txs
-                    if (! i["change"].get<json::boolean_t>()) {
-                        auto txid = QString::fromStdString(i["txid"].get<json::string_t>());
+                    auto txid = textOf(i, "txid");
+                    if (!isChange(i) && !txid.isEmpty()) {
                         txids.insert(txid);    
 
                         // Check for Memos
-                        QString memoBytes = QString::fromStdString(i["memo"].get<json::string_t>());
-                        if (!memoBytes.startsWith("f600"))  {
-                            QString memo(QByteArray::fromHex(
-                                            QByteArray::fromStdString(i["memo"].get<json::string_t>())));
+                        QString memoBytes = textOf(i, "memo");
+                        if (!memoBytes.startsWith("f600") && memoBytes != "f6")  {     // f6: a Yugen note without a memo
+                            QString memo(QByteArray::fromHex(memoBytes.toUtf8()));
                             if (!memo.trimmed().isEmpty())
                                 memos[zaddr + txid] = memo;
                         }
@@ -733,26 +785,23 @@ void ZcashdRPC::fetchReceivedZTrans(QList<QString> zaddrs, const std::function<v
                     for (auto it = zaddrTxids->constBegin(); it != zaddrTxids->constEnd(); it++) {                        
                         for (auto& i : it.value().get<json::array_t>()) {   
                             // Filter out change txs
-                            if (i["change"].get<json::boolean_t>())
+                            if (isChange(i))
                                 continue;
                             
                             auto zaddr = it.key();
-                            auto txid  = QString::fromStdString(i["txid"].get<json::string_t>());
+                            auto txid  = textOf(i, "txid");
 
                             // Lookup txid in the map
                             auto txidInfo = txidDetails->value(txid);
 
-                            qint64 timestamp;
-                            if (txidInfo.find("time") != txidInfo.end()) {
-                                timestamp = txidInfo["time"].get<json::number_unsigned_t>();
-                            } else {
-                                timestamp = txidInfo["blocktime"].get<json::number_unsigned_t>();
-                            }
+                            if (txidInfo.find("confirmations") == txidInfo.end()) continue;    // the node gave no answer
+                            qint64 timestamp = timeOf(txidInfo);
                             
-                            auto amount        = i["amount"].get<json::number_float_t>();
-                            auto confirmations = static_cast<long>(txidInfo["confirmations"].get<json::number_integer_t>());
+                            auto amount        = numberOf(i, "amount");
+                            auto confirmations = static_cast<long>(numberOf(txidInfo, "confirmations").value_or(0));
+                            if (txid.isEmpty() || !amount) continue;
 
-                            TransactionItem tx{ QString("receive"), timestamp, zaddr, txid, amount, 
+                            TransactionItem tx{ QString("receive"), timestamp, zaddr, txid, *amount, 
                                                 confirmations, "", memos.value(zaddr + txid, "") };
                             txdata.push_front(tx);
                         }

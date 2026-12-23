@@ -1032,8 +1032,10 @@ void Connection::doRPCSafe(const json& payload, const std::function<void(json)>&
     );
 }
 
-void Connection::doRPCWithDefaultErrorHandling(const json& payload, const std::function<void(json)>& cb) {
+void Connection::doRPCWithDefaultErrorHandling(const json& payload, const std::function<void(json)>& cb,
+                                               const std::function<void()>& failed) {
     doRPCSafe(payload, cb, [=, this](auto reply, auto parsed) {
+        if (failed) failed();
         if (!parsed.is_discarded() && !parsed["error"]["message"].is_null()) {
             this->showTxError(QString::fromStdString(parsed["error"]["message"]));    
         } else {

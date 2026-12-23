@@ -71,7 +71,9 @@ public:
     YellowbackTab*         yellowbackTab = nullptr;    // the Yellowback tab, after Transactions
     QLabel* balYed = nullptr;                // Balance tab: the YED balance (regtest plan F-22)
     QLabel* balVaultCollateral = nullptr;    // Balance tab: YEC locked in this wallet's active vaults
+    QList<QWidget*> yellowbackRows;          // the widgets of those two rows
     void updateYellowbackBalanceLines();
+    void updateYellowbackShown();            // the tab and the rows, by YellowbackController::shouldShow
 
     Logger*      logger;
 

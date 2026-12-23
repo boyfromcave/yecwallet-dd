@@ -1,0 +1,74 @@
+{
+  "_fixture": "Written from the beta7 contract (pqfeatures, saplingNoDeposit): consensus height reached, first-use height not",
+  "chain": "regtest",
+  "blocks": 305,
+  "headers": 305,
+  "verificationprogress": 1.0,
+  "estimatedheight": 305,
+  "upgrades": {
+    "5ba81b19": {
+      "name": "Overwinter",
+      "activationheight": 1,
+      "status": "active",
+      "info": "See https://z.cash/upgrade/overwinter/ for details."
+    },
+    "76b809bb": {
+      "name": "Sapling",
+      "activationheight": 1,
+      "status": "active",
+      "info": "See https://z.cash/upgrade/sapling/ for details."
+    },
+    "374d694f": {
+      "name": "Ycash",
+      "activationheight": 1,
+      "status": "active",
+      "info": "Ycash fork from Zcash. See https://y.cash/ for details."
+    },
+    "50515231": {
+      "name": "PQReady",
+      "activationheight": 110,
+      "status": "active",
+      "info": "Ycash post-quantum transparent signatures and addresses"
+    },
+    "6d5b7a31": {
+      "name": "Vault",
+      "activationheight": 150,
+      "status": "active",
+      "info": "Ycash vault primitive (docs/plans/yellowback-upgrade-plan.md)"
+    },
+    "59474e30": {
+      "name": "Yugen",
+      "activationheight": 208,
+      "status": "active",
+      "info": "Ycash Yugen post-quantum shielded pool (devnet only)"
+    }
+  },
+  "consensus": {
+    "chaintip": "59474e30",
+    "nextblock": "59474e30"
+  },
+  "saplingNoDeposit": {
+    "height": 500,
+    "nextblock": false
+  },
+  "pqfeatures": {
+    "peerminimum": 270400,
+    "sharedsignatures": {
+      "height": 300,
+      "useheight": 310,
+      "nextblock": false
+    },
+    "multisig": {
+      "height": 300,
+      "useheight": 310,
+      "nextblock": false,
+      "maxk": 5,
+      "maxn": 16
+    },
+    "bonsai": {
+      "height": 300,
+      "useheight": 320,
+      "nextblock": false
+    }
+  }
+}

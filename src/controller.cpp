@@ -1,6 +1,7 @@
 #include "controller.h"
 
 #include "addressbook.h"
+#include "featuregate.h"
 #include "settings.h"
 #include "senttxstore.h"
 #include "turnstile.h"
@@ -57,8 +58,23 @@ Controller::Controller(MainWindow* main) {
     // Crate the ZcashdRPC 
     zrpc = new ZcashdRPC();
 
+    // Which upgrades the node's network has; fed by the getblockchaininfo of every refresh
+    featureGate = new FeatureGate();
+    QObject::connect(featureGate, &FeatureGate::featureStateChanged, featureGate, [=, this]() { showShieldedBalance(); });
+    QObject::connect(featureGate, &FeatureGate::countdownChanged,    featureGate, [=, this]() { showShieldedBalance(); });
+
     // Yellowback: every yed_* call goes through this, on the same Connection
     yellowback = new YellowbackController(main, this);
+    QObject::connect(yellowback, &YellowbackController::walletRead, yellowback, [=, this]() {
+        if (yellowback->walletId().isEmpty()) heldYugen.reset();
+        // Just restored or unlocked: the balance may have been read before that
+        const bool again = (wasRestoring && !yellowback->isRestoring()) || (wasLocked && !yellowback->isLocked());
+        wasRestoring = yellowback->isRestoring();
+        wasLocked    = yellowback->isLocked();
+        if (again && balanceAsked >= 0) refreshBalances(balanceAsked);
+        updateHeldYugen();
+        showShieldedBalance();
+    });
     // The ordinary Transactions tab labels Yellowback transactions from the Yellowback ledger (DigiByte v9.26.7 wave 5)
     QObject::connect(yellowback, &YellowbackController::transactionsUpdated, yellowback, [=, this]() {
         transactionsTableModel->setYellowbackAnnotations(yellowback->stockAnnotations());
@@ -78,6 +94,7 @@ Controller::~Controller() {
     delete model;
     delete zrpc;
     delete yellowback;
+    delete featureGate;
 }
 
 void Controller::setEZcashd(QProcess* p) {
@@ -97,6 +114,8 @@ void Controller::setConnection(Connection* c) {
     if (c == nullptr) return;
 
     this->zrpc->setConnection(c);
+    featureGate->reset();
+    heldYugen.reset();
 
     ui->statusBar->showMessage("Ready!");
 
@@ -178,7 +197,15 @@ void Controller::noConnection() {
     transactionsTableModel->addZRecvData(emptyTxs);
     transactionsTableModel->addZSentData(emptyTxs);
 
+    // The node may come back with another network, another wallet or a chain that it builds again
+    refreshAll = true;
+    featureGate->reset();
+    heldYugen.reset();
+
     // Clear balances
+    balanceReply  = nullptr;
+    balanceHeight = balanceAsked = -1;
+    balanceRound++;
     ui->balSheilded->setText("");
     ui->balTransparent->setText("");
     ui->balTotal->setText("");
@@ -304,13 +331,12 @@ void Controller::getInfoThenRefresh(bool force) {
         int version = reply["version"].get<json::number_integer_t>();
         Settings::getInstance()->setZcashdVersion(version);
 
-        if ( force || (curBlock != lastBlock) ) {
+        if ( force || refreshAll || (curBlock != lastBlock) ) {
             // Something changed, so refresh everything.
             lastBlock = curBlock;
+            refreshAll = false;
 
-            refreshBalances();        
-            refreshAddresses();     // This calls refreshZSentTransactions() and refreshReceivedZTrans()
-            refreshTransactions();
+            refreshBalances(curBlock);  // This calls refreshTransactions() and refreshAddresses(), and that refreshZSentTransactions() and refreshReceivedZTrans()
             refreshMigration();     // Sapling turnstile migration status.
             yellowback->refresh(force); // Yellowback index, balance, positions, transactions
         }
@@ -332,16 +358,17 @@ void Controller::getInfoThenRefresh(bool force) {
             });
         } 
 
-        // Call to see if the blockchain is syncing. 
-        zrpc->fetchBlockchainInfo([=, this](const json& reply) {
-            auto progress    = reply["verificationprogress"].get<double>();
-            bool isSyncing   = progress < 0.9999; // 99.99%
-            int  blockNumber = reply["blocks"].get<json::number_unsigned_t>();
+        // Call to see if the blockchain is syncing, and which upgrades the network has.
+        featureGate->poll(getConnection(), Settings::getInstance()->isTestnet(), curBlock, [=, this]() {
+            const double progress        = featureGate->progress();
+            const bool   isSyncing       = featureGate->isSyncing();
+            const int    blockNumber     = featureGate->tipHeight();
+            const int    estimatedheight = featureGate->estimatedHeight();
 
-            int estimatedheight = 0;
-            if (reply.find("estimatedheight") != reply.end()) {
-                estimatedheight = reply["estimatedheight"].get<json::number_unsigned_t>();
-            }
+            // Whether the balances of this refresh may be recorded is known only now
+            yellowback->chainRead();
+            updateHeldYugen();
+            showShieldedBalance();
 
             Settings::getInstance()->setSyncing(isSyncing);
             Settings::getInstance()->setBlockNumber(blockNumber);
@@ -420,24 +447,27 @@ void Controller::getInfoThenRefresh(bool force) {
     });
 }
 
-void Controller::refreshAddresses() {
+void Controller::refreshAddresses(const std::function<void(std::optional<bool>)>& next) {
     if (!zrpc->haveConnection()) 
         return noConnection();
     
     auto newzaddresses = new QList<QString>();
 
     zrpc->fetchZAddresses([=, this](json reply) {
+        bool yugen = false;
         for (auto& it : reply.get<json::array_t>()) {   
             auto addr = QString::fromStdString(it.get<json::string_t>());
             newzaddresses->push_back(addr);
+            yugen = yugen || Settings::isYugenAddress(addr);
         }
 
         model->replaceZaddresses(newzaddresses);
+        if (next) next(yugen);
 
         // Refresh the sent and received txs from all these y-addresses
         refreshSentZTrans();
         refreshReceivedZTrans(model->getAllZAddresses());
-    });
+    }, [=]() { if (next) next(std::nullopt); });
 
     
     auto newtaddresses = new QList<QString>();
@@ -507,46 +537,221 @@ void Controller::refreshMigration() {
     });
 }
 
-void Controller::refreshBalances() {    
+static double amountIn(const json& reply, const char* key) {
+    auto it = reply.find(key);
+    return it != reply.end() && it->is_string() ? QString::fromStdString(it->get<std::string>()).toDouble() : 0.0;
+}
+
+void Controller::showShieldedBalance() {
+    if (balanceReply.is_null()) return;
+    const ShieldedText t = shieldedText(balanceReply, *featureGate, Settings::getInstance()->getShowUpcoming(), heldYugen,
+                                        { yugenAddress, yellowback->isRestoring(), yellowback->isLocked() });
+    ui->balSheilded->setText(t.text);
+    ui->balSheilded->setToolTip(t.tip);
+
+    const double total = amountIn(balanceReply, "total") - (t.yugenLeftOut ? amountIn(balanceReply, "yugen") : 0);
+    ui->balTotal->setText(Settings::getZECDisplayFormat(total) % t.totalNote);
+    ui->balTotal->setToolTip(Settings::getZECDisplayFormat(total) % t.totalNote);
+    if (Settings::getInstance()->getZECPrice() > 0) {
+        ui->balTotalUsd->setText(Settings::getUSDFromZecAmount(total));
+        ui->balTotalUsd->setToolTip(Settings::getUSDFromZecAmount(total) % " (" % Settings::getInstance()->getZECPriceSource() % ")");
+    }
+}
+
+// The reply gives the amounts of the Yugen account. A node without a Yugen height or helper leaves the
+// field out, and one whose account has an error writes 0 beside "yugen_error".
+static bool reportsYugen(const json& reply) {
+    auto it = reply.find("yugen");
+    return it != reply.end() && it->is_string() && reply.find("yugen_error") == reply.end();
+}
+
+static bool anyYugen(const json& reply) {
+    return amountIn(reply, "yugen") > 0 || amountIn(reply, "yugen_pending") > 0 || amountIn(reply, "yugen_outgoing_pending") > 0;
+}
+
+static qint64 zat(double amount) { return qRound64(amount * 1e8); }
+
+// The node finds a Yugen send above the record's height only when it has scanned past that height, so it knows
+// every note of the record too. A send with no height (0: ycashd and yewd give one only to a send with change)
+// proves nothing: during a rescan it can be an old one, and the 0 left after it a false one.
+bool Controller::yugenSendsExplain(double lower) const {
+    if (!heldYugen || yugenSendsRound != balanceRound) return false;
+    qint64 sent = 0;
+    for (const YugenSend& t : yugenSends)
+        if (t.height > heldYugen->height) sent += zat(t.amount);
+    return sent > 0 && zat(lower) + sent >= zat(heldYugen->amount);
+}
+
+// Kept per network and per wallet, like the YED (YellowbackController::saveHeld), and only once the node
+// has named the wallet that the balance was asked of.
+//
+// While the node's Yugen engine scans the chain (a new address after a restore, -rescan), the node answers with
+// what it has found so far, and does not say so. An amount below the record therefore replaces it only
+//   - when the node lists Yugen sends above the record's height that explain the whole difference, or
+//   - when the node, complete and unlocked, has given that same amount at YUGEN_LOWER_BLOCKS different heights
+//     (about two hours; counted over restarts, from the start again when the amount changes).
+// Until then the record stays and both amounts are shown (shieldedText).
+void Controller::updateHeldYugen() {
+    const QString wallet = yellowback->walletId(), net = featureGate->network();
+    if (wallet.isEmpty() || net.isEmpty()) return;
+    const QString key = "yugen/held/" + net + "/" + wallet + "/";
+    QSettings s;
+    heldYugen.reset();
+    if (s.contains(key + "height"))
+        heldYugen = HeldYugen{ s.value(key + "amount").toString().toDouble(), s.value(key + "height").toInt() };
+
+    if (balanceHeight < 0) return;
+    if (balanceWallet.isEmpty()) balanceWallet = wallet;
+    if (balanceWallet != wallet) {      // the node has another wallet than when the balance was asked for
+        refreshBalances(balanceHeight);
+        return;
+    }
+    // While syncing the coins may come with a later block, and a locked wallet has not looked at the last ones
+    if (yellowback->isRestoring() || yellowback->isLocked() || !reportsYugen(balanceReply) || !featureGate->completeAt(balanceHeight)) return;
+    // The node answers 0 without a word also where it has no account to look in (see shieldedText)
+    if (!anyYugen(balanceReply) && !yugenAddress.value_or(false)) return;
+    const QString amount = QString::number(amountIn(balanceReply, "yugen") + amountIn(balanceReply, "yugen_pending")
+                                           + amountIn(balanceReply, "yugen_outgoing_pending"), 'f', 8);
+    if (heldYugen && zat(amount.toDouble()) < zat(heldYugen->amount) && !yugenSendsExplain(amount.toDouble())) {
+        int blocks = s.value(key + "lower").toString() == amount ? s.value(key + "lowerblocks").toInt() : 0;
+        if (blocks == 0 || s.value(key + "lowerheight").toInt() != balanceHeight) {
+            s.setValue(key + "lower", amount);
+            s.setValue(key + "lowerblocks", ++blocks);
+            s.setValue(key + "lowerheight", balanceHeight);
+        }
+        if (blocks < YUGEN_LOWER_BLOCKS) return;
+    }
+    for (const char* k : { "lower", "lowerblocks", "lowerheight" })
+        if (s.contains(key + k)) s.remove(key + k);
+    heldYugen = HeldYugen{ amount.toDouble(), balanceHeight };
+    if (s.value(key + "amount").toString() == amount && s.value(key + "height").toInt() == balanceHeight) return;
+    s.setValue(key + "amount", amount);
+    s.setValue(key + "height", balanceHeight);
+}
+
+// The Yugen account stands beside the Sapling balance, with what is in flight, so that a Yugen send
+// being bundled never reads as a 0 balance. It is shown where the network has the upgrade and wherever
+// the wallet holds something in it, by the node's word or by the last record. The mere presence of the
+// "yugen" field says nothing: it follows the node's -yugenprover. An amount that the node does not give
+// is the last one seen, or "unknown", never 0.
+//
+// ycashd and yewd make the account with the wallet's first Yugen address, and until then answer 0 without
+// an error: also for a wallet that was restored from its phrase and has money there. So a 0 counts only
+// from a wallet with a Yugen address. One that never used Yugen looks the same, and is not told of a loss.
+Controller::ShieldedText Controller::shieldedText(const json& reply, const FeatureGate& gate, bool showUpcoming,
+                                                  const std::optional<HeldYugen>& held, const YugenWallet& wallet) {
+    const double sapling = amountIn(reply, "private");
+    const double yugen = amountIn(reply, "yugen"), incoming = amountIn(reply, "yugen_pending"), outgoing = amountIn(reply, "yugen_outgoing_pending");
+    const QString error = reply.find("yugen_error") != reply.end() && reply["yugen_error"].is_string()
+                              ? QString::fromStdString(reply["yugen_error"].get<std::string>()) : QString();
+
+    ShieldedText out;
+    out.text = out.tip = Settings::getZECDisplayFormat(sapling);
+
+    const bool any       = anyYugen(reply);
+    const bool recorded  = held && (held->amount > 0 || wallet.locked);
+    const bool behind    = recorded && (wallet.restoring || (!gate.isComplete() && held->height > gate.tipHeight()));
+    const bool holds     = (held && held->amount > 0) || any || reply.find("yugen_error") != reply.end();
+    const bool scheduled = gate.state(FeatureGate::YUGEN) == FeatureGate::State::Scheduled;
+    const bool active    = gate.isActive(FeatureGate::YUGEN);
+    const bool catchingUp = gate.isSyncing() || wallet.restoring;
+    // The network has not come to the height: there is nothing to have
+    const bool before    = scheduled && gate.blocksLeft(FeatureGate::YUGEN) > 0;
+    // While the node is syncing, that it knows of no notes does not say that there are none
+    const bool reported  = reportsYugen(reply) && !behind
+                           && (any || (before && !recorded) || (wallet.hasAddress.value_or(false) && !wallet.locked && !catchingUp));
+    // Less than the record, and not accepted by updateHeldYugen
+    const bool lower     = held && zat(yugen + incoming + outgoing) < zat(held->amount);
+    const bool noAddress = reportsYugen(reply) && wallet.hasAddress == false && !catchingUp;
+    if (!holds && !scheduled && !active && !showUpcoming) return out;
+
+    const QString lastSeen = recorded ? QObject::tr("last seen %1 at height %2").arg(Settings::getZECDisplayFormat(held->amount)).arg(held->height) : QString();
+    if (reported && lower) {
+        const QString now = Settings::getZECDisplayFormat(yugen + incoming + outgoing);
+        out.text += QObject::tr("  + Yugen: the node reports %1; %2").arg(now, lastSeen);
+        out.tip = QObject::tr("Sapling: %1\nYugen: the node reports %2; %3. Both with what is on its way.\nThe node may still be looking for "
+                              "this wallet's Yugen payments. The lower amount is taken once the node lists a payment that explains it, or "
+                              "has reported it for %4 blocks.")
+                      .arg(Settings::getZECDisplayFormat(sapling), now, lastSeen).arg(YUGEN_LOWER_BLOCKS);
+        out.totalNote = QObject::tr(" (Yugen as the node reports it)");
+    } else if (reported) {
+        const QString asOf = any && wallet.locked ? QObject::tr(" as of the last unlock") : QString();
+        out.text += QObject::tr("  + Yugen %1").arg(Settings::getZECDisplayFormat(yugen));
+        if (outgoing > 0)
+            out.text += QObject::tr(" (outgoing pending %1)").arg(Settings::getZECDisplayFormat(outgoing));
+        out.text += asOf;
+        out.tip = QObject::tr("Sapling: %1\nYugen: %2\nYugen incoming, not yet spendable: %3\nYugen outgoing pending (a send being bundled or not yet mined): %4")
+                      .arg(Settings::getZECDisplayFormat(sapling), Settings::getZECDisplayFormat(yugen) + asOf,
+                           Settings::getZECDisplayFormat(incoming), Settings::getZECDisplayFormat(outgoing));
+        if (!asOf.isEmpty()) out.totalNote = QObject::tr(" (Yugen as of the last unlock)");
+    } else if (recorded) {
+        out.text += QObject::tr("  + Yugen %1").arg(lastSeen);
+        out.tip = QObject::tr("Sapling: %1\nYugen: %2, with what was on its way then")
+                      .arg(Settings::getZECDisplayFormat(sapling), lastSeen);
+        out.totalNote = QObject::tr(" (without Yugen)");
+    } else if (error.isEmpty() && !active && (before || !scheduled)) {
+        out.text += QObject::tr("  + Yugen");
+        out.tip = QObject::tr("Sapling: %1").arg(Settings::getZECDisplayFormat(sapling));
+    } else if (noAddress) {
+        out.text += QObject::tr("  + Yugen (no address yet)");
+        out.tip = QObject::tr("Sapling: %1\nYugen: this wallet has no address yet. One restored from its phrase shows what it holds in Yugen "
+                              "once it has its address again.").arg(Settings::getZECDisplayFormat(sapling));
+    } else {
+        out.text += QObject::tr("  + Yugen unknown");
+        out.tip = QObject::tr("Sapling: %1\nYugen: unknown").arg(Settings::getZECDisplayFormat(sapling));
+        out.totalNote = QObject::tr(" (without Yugen)");
+    }
+    out.yugenLeftOut = !reported;
+    if (scheduled) {
+        out.text += QObject::tr(" (from height %1)").arg(gate.height(FeatureGate::YUGEN));
+        out.tip  += QObject::tr("\nYugen starts at %1").arg(gate.countdown(FeatureGate::YUGEN));
+    } else if (gate.state(FeatureGate::YUGEN) == FeatureGate::State::NotSet) {
+        out.text += QObject::tr(" (not scheduled on this network)");
+        if (holds) out.tip += QObject::tr("\nYugen is not active on this network: the balance is shown read-only");
+    }
+    if (wallet.restoring && reportsYugen(reply))
+        out.tip += QObject::tr("\nThe wallet is still being restored");
+    else if (behind)
+        out.tip += QObject::tr("\nThis node is still syncing and has not come to that height yet");
+    else if (!reported && reportsYugen(reply) && gate.isSyncing())
+        out.tip += QObject::tr("\nThis node is still syncing");
+    else if (!reported && noAddress && recorded)
+        out.tip += QObject::tr("\nThis node has no Yugen address of this wallet yet. The balance is read again once it has one");
+    else if (wallet.locked && reportsYugen(reply) && !noAddress)
+        out.tip += QObject::tr("\nThe wallet is locked: the node looks for Yugen payments again once it is unlocked");
+    else if (!reported && error.isEmpty() && !reportsYugen(reply) && (active || recorded))
+        out.tip += QObject::tr("\nThis node reports no Yugen account");
+    if (!error.isEmpty())
+        out.tip += QObject::tr("\nYugen account: %1").arg(error);
+    return out;
+}
+
+void Controller::refreshBalances(int height) {
     if (!zrpc->haveConnection()) 
         return noConnection();
 
-    // 1. Get the Balances
-    zrpc->fetchBalance([=, this](json reply) {    
-        auto balT      = QString::fromStdString(reply["transparent"]).toDouble();
-        auto balZ      = QString::fromStdString(reply["private"]).toDouble();
-        auto balTotal  = QString::fromStdString(reply["total"]).toDouble();
+    // 1. Get the Balances, after the addresses: whether the wallet has a Yugen one tells what a Yugen balance of 0 means
+    balanceHeight = -1;
+    balanceAsked  = height;
+    balanceWallet.clear();
+    const int round = ++balanceRound;
+    refreshAddresses([=, this](std::optional<bool> hasYugenAddress) {
+        if (round != balanceRound) return;
+        zrpc->fetchBalance([=, this](json reply) {
+            if (round != balanceRound) return;      // a newer one is asked for, or here already
+            auto balT = QString::fromStdString(reply["transparent"]).toDouble();
 
-        // The Yugen account (ycashd 6.23.x, z_gettotalbalance "yugen"; beta6): shown beside the shielded
-        // balance, with what is in flight, so a Yugen send being bundled never reads as a 0 balance.
-        QString shieldedText = Settings::getZECDisplayFormat(balZ);
-        QString shieldedTip  = shieldedText;
-        if (reply.find("yugen") != reply.end()) {
-            auto yugen    = QString::fromStdString(reply["yugen"]).toDouble();
-            auto yPending = reply.find("yugen_pending") != reply.end() ? QString::fromStdString(reply["yugen_pending"]).toDouble() : 0;
-            auto yOut     = reply.find("yugen_outgoing_pending") != reply.end() ? QString::fromStdString(reply["yugen_outgoing_pending"]).toDouble() : 0;
-            shieldedText += QObject::tr("  + Yugen %1").arg(Settings::getZECDisplayFormat(yugen));
-            if (yOut > 0)
-                shieldedText += QObject::tr(" (outgoing pending %1)").arg(Settings::getZECDisplayFormat(yOut));
-            shieldedTip = QObject::tr("Sapling: %1\nYugen: %2\nYugen incoming, not yet spendable: %3\nYugen outgoing pending (a send being bundled or not yet mined): %4")
-                              .arg(Settings::getZECDisplayFormat(balZ), Settings::getZECDisplayFormat(yugen),
-                                   Settings::getZECDisplayFormat(yPending), Settings::getZECDisplayFormat(yOut));
-            if (reply.find("yugen_error") != reply.end())
-                shieldedTip += QObject::tr("\nYugen account: %1").arg(QString::fromStdString(reply["yugen_error"]));
-        }
-        ui->balSheilded   ->setText(shieldedText);
-        ui->balTransparent->setText(Settings::getZECDisplayFormat(balT));
-        ui->balTotal      ->setText(Settings::getZECDisplayFormat(balTotal));
-        if (Settings::getInstance()->getZECPrice() > 0)
-            ui->balTotalUsd   ->setText(Settings::getUSDFromZecAmount(balTotal));
-
-
-        ui->balSheilded   ->setToolTip(shieldedTip);
-        ui->balTransparent->setToolTip(Settings::getZECDisplayFormat(balT));
-        ui->balTotal      ->setToolTip(Settings::getZECDisplayFormat(balTotal));
-        if (Settings::getInstance()->getZECPrice() > 0)
-            ui->balTotalUsd   ->setToolTip(Settings::getUSDFromZecAmount(balTotal) % " (" % Settings::getInstance()->getZECPriceSource() % ")");
+            balanceReply  = reply;
+            balanceHeight = height;
+            yugenAddress  = hasYugenAddress;
+            updateHeldYugen();
+            showShieldedBalance();
+            ui->balTransparent->setText(Settings::getZECDisplayFormat(balT));
+            ui->balTransparent->setToolTip(Settings::getZECDisplayFormat(balT));
+        });
     });
+
+    refreshTransactions();      // its Yugen sends tell whether a lower Yugen balance is right
 
     // 2. Get the UTXOs
     // First, create a new UTXO list. It will be replacing the existing list when everything is processed.
@@ -559,6 +764,12 @@ void Controller::refreshBalances() {
 
         zrpc->fetchZUnspent([=, this](json reply) {
             auto anyZUnconfirmed = processUnspent(reply, newBalances, newUtxos);
+
+            if (round != balanceRound) {
+                delete newBalances;
+                delete newUtxos;
+                return;
+            }
 
             // Swap out the balances and UTXOs
             model->replaceBalances(newBalances);
@@ -575,24 +786,26 @@ void Controller::refreshTransactions() {
     if (!zrpc->haveConnection()) 
         return noConnection();
 
-    zrpc->fetchTransactions([=, this](json reply) {
+    zrpc->fetchTransactions([=, this, round = balanceRound](json reply) {
         QList<TransactionItem> txdata;
+        QList<YugenSend> sends;
 
         for (auto& it : reply.get<json::array_t>()) {  
-            double fee = 0;
-            if (!it["fee"].is_null()) {
-                fee = it["fee"].get<json::number_float_t>();
-            }
+            const QString category = ZcashdRPC::textOf(it, "category"), txid = ZcashdRPC::textOf(it, "txid");
+            const auto    amount   = ZcashdRPC::numberOf(it, "amount");
+            if (txid.isEmpty() || !amount) continue;        // not a row
+            const double  fee      = ZcashdRPC::numberOf(it, "fee").value_or(0);
+            const bool    yugen    = ZcashdRPC::textOf(it, "pool") == "yugen";
+            if (yugen && category == "send")
+                sends.push_back({ qAbs(*amount) + qAbs(fee), (int)ZcashdRPC::numberOf(it, "blockheight").value_or(0) });
 
-            QString address = (it["address"].is_null() ? "" : QString::fromStdString(it["address"]));
+            // A payment to the wallet's Yugen address comes with those to its Sapling addresses
+            if (yugen && category == "receive" && Settings::getInstance()->getSaveZtxs()) continue;
 
-            TransactionItem tx{
-                QString::fromStdString(it["category"]),
-                (qint64)it["time"].get<json::number_unsigned_t>(),
-                address,
-                QString::fromStdString(it["txid"]),
-                it["amount"].get<json::number_float_t>() + fee,
-                static_cast<long>(it["confirmations"].get<json::number_unsigned_t>()),
+            const QString address = ZcashdRPC::textOf(it, "address");
+
+            TransactionItem tx{ category, ZcashdRPC::timeOf(it), address, txid, *amount + fee,
+                static_cast<long>(ZcashdRPC::numberOf(it, "confirmations").value_or(0)),
                 "", "" };
 
             txdata.push_back(tx);
@@ -602,6 +815,12 @@ void Controller::refreshTransactions() {
 
         // Update model data, which updates the table view
         transactionsTableModel->addTData(txdata);        
+
+        if (round != balanceRound) return;
+        yugenSends      = sends;
+        yugenSendsRound = round;
+        updateHeldYugen();
+        showShieldedBalance();
     });
 }
 

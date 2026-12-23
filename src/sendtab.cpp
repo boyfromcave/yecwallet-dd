@@ -5,6 +5,7 @@
 #include "ui_memodialog.h"
 #include "settings.h"
 #include "controller.h"
+#include "featuregate.h"
 
 using json = nlohmann::json;
 
@@ -703,6 +704,12 @@ QString MainWindow::doSendTxValidations(Tx tx) {
     if (!Settings::isValidAddress(tx.fromAddr)) return QString(tr("From Address is Invalid"));    
 
     for (auto toAddr : tx.toAddrs) {
+        // An address of an upgrade that this network does not have yet, or of another network
+        const QString refusal = rpc->getFeatureGate()->refusalFor(toAddr.addr);
+        if (!refusal.isEmpty()) return refusal;
+        if (FeatureGate::featureOf(toAddr.addr) == FeatureGate::VAULT)
+            return tr("This is a YED address (Yellowback). YED is sent from the Yellowback tab.");
+
         if (!Settings::isValidAddress(toAddr.addr)) {
             QString addr = (toAddr.addr.length() > 100 ? toAddr.addr.left(100) + "..." : toAddr.addr);
             return QString(tr("Recipient Address ")) % addr % tr(" is Invalid");

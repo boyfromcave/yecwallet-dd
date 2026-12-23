@@ -31,7 +31,14 @@ public:
     void fetchTransparentUnspent  (const std::function<void(json)>& cb);
     void fetchZUnspent            (const std::function<void(json)>& cb);
     void fetchTransactions        (const std::function<void(json)>& cb);
-    void fetchZAddresses          (const std::function<void(json)>& cb);
+    // Of a gettransaction reply or a listtransactions row, in seconds; 0: not given. The node gives none for a
+    // transaction that only its Yugen account knows.
+    static qint64 timeOf(const json& tx);
+    // A field of another type counts as absent
+    static QString               textOf(const json& o, const char* key);
+    static std::optional<double> numberOf(const json& o, const char* key);
+
+    void fetchZAddresses          (const std::function<void(json)>& cb, const std::function<void()>& failed = nullptr);
     void fetchTAddresses          (const std::function<void(json)>& cb);
 
     void fetchReceivedZTrans(QList<QString> zaddrs, const std::function<void(QString)> usedAddrFn,

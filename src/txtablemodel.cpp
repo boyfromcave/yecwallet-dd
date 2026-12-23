@@ -2,6 +2,11 @@
 #include "settings.h"
 #include "controller.h"
 
+static QString timeText(qint64 seconds) {
+    if (seconds <= 0) return QObject::tr("date not given by the node");
+    return QDateTime::fromMSecsSinceEpoch(seconds * (qint64)1000).toLocalTime().toString();
+}
+
 TxTableModel::TxTableModel(QObject *parent)
      : QAbstractTableModel(parent) {
     headers << QObject::tr("Type") << QObject::tr("Address") << QObject::tr("Date/Time") << QObject::tr("Confirmations") << QObject::tr("Amount") << QObject::tr("YED");
@@ -89,10 +94,24 @@ void TxTableModel::updateAllData() {
     if (zsTrans != nullptr) std::copy(zsTrans->begin(), zsTrans->end(), std::back_inserter(*newmodeldata));
     if (zrTrans != nullptr) std::copy(zrTrans->begin(), zrTrans->end(), std::back_inserter(*newmodeldata));
 
-    // Sort by reverse time
-    std::sort(newmodeldata->begin(), newmodeldata->end(), [=, this](auto a, auto b) {
-        return a.datetime > b.datetime; // reverse sort
+    // Sort by reverse time. A row without a time stands above the newest one that has as many confirmations or more.
+    auto when = [rows = *newmodeldata](const TransactionItem& t) {
+        if (t.datetime > 0) return t.datetime;
+        qint64 before = 0, after = std::numeric_limits<qint64>::max();
+        for (const TransactionItem& r : rows) {
+            if (r.datetime <= 0 || r.confirmations < 0) continue;
+            if (r.confirmations >= t.confirmations) before = qMax(before, r.datetime);
+            else                                    after  = qMin(after, r.datetime - 1);
+        }
+        return before > 0 ? before : after;
+    };
+    QList<std::pair<qint64, TransactionItem>> keyed;
+    for (const TransactionItem& t : *newmodeldata) keyed.append({ when(t), t });
+    std::stable_sort(keyed.begin(), keyed.end(), [](const auto& a, const auto& b) {
+        return a.first != b.first ? a.first > b.first : a.second.confirmations < b.second.confirmations;
     });
+    newmodeldata->clear();
+    for (const auto& k : keyed) newmodeldata->append(k.second);
 
     // And then swap out the modeldata with the new one.
     delete modeldata;
@@ -152,7 +171,7 @@ void TxTableModel::updateAllData() {
                     else 
                         return addr;
                 }
-        case Column::Time: return QDateTime::fromMSecsSinceEpoch(dat.datetime *  (qint64)1000).toLocalTime().toString();
+        case Column::Time: return timeText(dat.datetime);
         case Column::Confirmations: return QString::number(dat.confirmations);
         case Column::Amount: return Settings::getZECDisplayFormat(dat.amount);
         }
@@ -176,7 +195,7 @@ void TxTableModel::updateAllData() {
                     else 
                         return addr;
                 }
-        case Column::Time: return QDateTime::fromMSecsSinceEpoch(modeldata->at(index.row()).datetime * (qint64)1000).toLocalTime().toString();
+        case Column::Time: return timeText(modeldata->at(index.row()).datetime);
         case Column::Confirmations: return QString("%1 Network Confirmations").arg(QString::number(dat.confirmations));
         case Column::Amount: return Settings::getInstance()->getUSDFormat(modeldata->at(index.row()).amount);
         }    
