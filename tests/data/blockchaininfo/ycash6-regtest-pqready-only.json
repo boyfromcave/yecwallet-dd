@@ -1,0 +1,38 @@
+{
+  "_fixture": "Recorded from ycashd 6.25.0-beta6, regtest -nuparams=50515231:110",
+  "chain": "regtest",
+  "blocks": 5,
+  "headers": 5,
+  "verificationprogress": 1,
+  "estimatedheight": 5,
+  "upgrades": {
+    "5ba81b19": {
+      "name": "Overwinter",
+      "activationheight": 1,
+      "status": "active",
+      "info": "See https://z.cash/upgrade/overwinter/ for details."
+    },
+    "76b809bb": {
+      "name": "Sapling",
+      "activationheight": 1,
+      "status": "active",
+      "info": "See https://z.cash/upgrade/sapling/ for details."
+    },
+    "374d694f": {
+      "name": "Ycash",
+      "activationheight": 1,
+      "status": "active",
+      "info": "Ycash fork from Zcash. See https://y.cash/ for details."
+    },
+    "50515231": {
+      "name": "PQReady",
+      "activationheight": 110,
+      "status": "pending",
+      "info": "Ycash post-quantum transparent signatures and addresses"
+    }
+  },
+  "consensus": {
+    "chaintip": "374d694f",
+    "nextblock": "374d694f"
+  }
+}

@@ -15,6 +15,7 @@ using json = nlohmann::json;
 
 class RescanProgress;
 class YellowbackController;
+class FeatureGate;
 
 struct WatchedTx {
     QString opid;
@@ -68,6 +69,7 @@ public:
 
     const TxTableModel*               getTransactionsModel() { return transactionsTableModel; }
     YellowbackController*                getYellowback() { return yellowback; }
+    FeatureGate*                      getFeatureGate() { return featureGate; }
 
     void shutdownZcashd();
     void noConnection();
@@ -134,6 +136,7 @@ private:
     DataModel*                  model;
     ZcashdRPC*                  zrpc;
     YellowbackController*          yellowback                     = nullptr;
+    FeatureGate*                featureGate                 = nullptr;
 
     QTimer*                     timer;
     QTimer*                     txTimer;

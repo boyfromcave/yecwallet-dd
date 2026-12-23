@@ -1,0 +1,49 @@
+{
+  "_fixture": "In the form of koganyd (NetworkUpgradeInfo in crates/zakura-rpc/src/methods.rs, no \"info\"); an example PQREADY height",
+  "chain": "main",
+  "blocks": 3140000,
+  "headers": 3140000,
+  "verificationprogress": 1.0,
+  "estimatedheight": 3140000,
+  "upgrades": {
+    "5ba81b19": {
+      "name": "Overwinter",
+      "activationheight": 347500,
+      "status": "active"
+    },
+    "76b809bb": {
+      "name": "Sapling",
+      "activationheight": 419200,
+      "status": "active"
+    },
+    "374d694f": {
+      "name": "Ycash",
+      "activationheight": 570000,
+      "status": "active"
+    },
+    "8e471bd6": {
+      "name": "Blossom",
+      "activationheight": 1100000,
+      "status": "active"
+    },
+    "66314da3": {
+      "name": "Heartwood",
+      "activationheight": 1100003,
+      "status": "active"
+    },
+    "19bd2d2f": {
+      "name": "Canopy",
+      "activationheight": 1100006,
+      "status": "active"
+    },
+    "50515231": {
+      "name": "PQReady",
+      "activationheight": 3150000,
+      "status": "pending"
+    }
+  },
+  "consensus": {
+    "chaintip": "19bd2d2f",
+    "nextblock": "19bd2d2f"
+  }
+}

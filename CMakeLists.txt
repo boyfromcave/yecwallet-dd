@@ -87,6 +87,7 @@ set(APP_SOURCES
     src/rescanprogress.cpp
     src/datamodel.cpp
     src/controller.cpp
+    src/featuregate.cpp
     src/zcashdrpc.cpp
     # Yellowback
     src/yellowbackcontroller.cpp
@@ -122,6 +123,7 @@ set(APP_HEADERS
     src/rescanprogress.h
     src/datamodel.h
     src/controller.h
+    src/featuregate.h
     src/zcashdrpc.h
     src/nodecompat.h
     src/nodedatacheck.h
@@ -334,7 +336,9 @@ if(TARGET Qt6::Test AND NOT QT_STATIC)
     # nodedatacheck_test: the one-way data directory upgrade check (NodeDataCheck).
     # connection_test: randomPassword(), the generated ycash.conf rpcpassword (audit 06/W-1), and
     # yugenHelperArgs(), the -yugen* flags for the bundled Yugen helpers.
-    foreach(test_name yellowback_test nodecompat_test nodedatacheck_test connection_test)
+    # featuregate_test: FeatureGate against getblockchaininfo replies of ycashd and koganyd
+    # (tests/data/blockchaininfo) and, for its calls, a loopback mock ycashd.
+    foreach(test_name yellowback_test nodecompat_test nodedatacheck_test connection_test featuregate_test)
         if(test_name STREQUAL "yellowback_test")
             set(test_source tests/yellowbacktab_test.cpp)
         else()

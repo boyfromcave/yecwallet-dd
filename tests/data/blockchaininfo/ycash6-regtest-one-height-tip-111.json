@@ -1,0 +1,50 @@
+{
+  "_fixture": "Recorded from ycashd 6.25.0-beta6, regtest, Vault and Yugen at 112: consensus.nextblock names Yugen only",
+  "chain": "regtest",
+  "blocks": 111,
+  "headers": 111,
+  "verificationprogress": 1,
+  "estimatedheight": 111,
+  "upgrades": {
+    "5ba81b19": {
+      "name": "Overwinter",
+      "activationheight": 1,
+      "status": "active",
+      "info": "See https://z.cash/upgrade/overwinter/ for details."
+    },
+    "76b809bb": {
+      "name": "Sapling",
+      "activationheight": 1,
+      "status": "active",
+      "info": "See https://z.cash/upgrade/sapling/ for details."
+    },
+    "374d694f": {
+      "name": "Ycash",
+      "activationheight": 1,
+      "status": "active",
+      "info": "Ycash fork from Zcash. See https://y.cash/ for details."
+    },
+    "50515231": {
+      "name": "PQReady",
+      "activationheight": 112,
+      "status": "pending",
+      "info": "Ycash post-quantum transparent signatures and addresses"
+    },
+    "6d5b7a31": {
+      "name": "Vault",
+      "activationheight": 112,
+      "status": "pending",
+      "info": "Ycash vault primitive (docs/plans/yellowback-upgrade-plan.md)"
+    },
+    "59474e30": {
+      "name": "Yugen",
+      "activationheight": 112,
+      "status": "pending",
+      "info": "Ycash Yugen post-quantum shielded pool (devnet only)"
+    }
+  },
+  "consensus": {
+    "chaintip": "374d694f",
+    "nextblock": "59474e30"
+  }
+}

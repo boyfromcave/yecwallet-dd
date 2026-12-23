@@ -1,6 +1,7 @@
 #include "controller.h"
 
 #include "addressbook.h"
+#include "featuregate.h"
 #include "settings.h"
 #include "senttxstore.h"
 #include "turnstile.h"
@@ -57,6 +58,9 @@ Controller::Controller(MainWindow* main) {
     // Crate the ZcashdRPC 
     zrpc = new ZcashdRPC();
 
+    // Which upgrades the node's network has; fed by the getblockchaininfo of every refresh
+    featureGate = new FeatureGate();
+
     // Yellowback: every yed_* call goes through this, on the same Connection
     yellowback = new YellowbackController(main, this);
     // The ordinary Transactions tab labels Yellowback transactions from the Yellowback ledger (DigiByte v9.26.7 wave 5)
@@ -78,6 +82,7 @@ Controller::~Controller() {
     delete model;
     delete zrpc;
     delete yellowback;
+    delete featureGate;
 }
 
 void Controller::setEZcashd(QProcess* p) {
@@ -97,6 +102,7 @@ void Controller::setConnection(Connection* c) {
     if (c == nullptr) return;
 
     this->zrpc->setConnection(c);
+    featureGate->reset();
 
     ui->statusBar->showMessage("Ready!");
 
@@ -332,8 +338,8 @@ void Controller::getInfoThenRefresh(bool force) {
             });
         } 
 
-        // Call to see if the blockchain is syncing. 
-        zrpc->fetchBlockchainInfo([=, this](const json& reply) {
+        // Call to see if the blockchain is syncing, and which upgrades the network has.
+        featureGate->poll(getConnection(), Settings::getInstance()->isTestnet(), curBlock, [=, this](const json& reply) {
             auto progress    = reply["verificationprogress"].get<double>();
             bool isSyncing   = progress < 0.9999; // 99.99%
             int  blockNumber = reply["blocks"].get<json::number_unsigned_t>();
