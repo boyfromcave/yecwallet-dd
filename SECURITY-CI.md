@@ -6,13 +6,13 @@ Every other result goes to the run's step summary and, as SARIF, to *Security â†
 
 | Leg | Workflow / job | Runs on | Gate | Results |
 |---|---|---|---|---|
-| Semgrep | `semgrep.yml` | PR (diff-aware), push, nightly 02:17 UTC | PR fails on a new **critical** finding | summary, code scanning `semgrep`, bucket PRs `semgrep/<bucket>` (`contrib/semgrep/README.md`) |
-| Semgrep local rules | `secops.yml` `rule-tests` | PR, push, nightly | fails when a rule misses or over-matches its test cases | job log |
-| CodeQL | `codeql.yml` | PR, push to `upgrade/vault`, weekly | report only (pre-existing alerts never block a PR) | code scanning `codeql-c-cpp`, `codeql-python`, `codeql-actions` |
-| Workflow security | `secops.yml` `zizmor` | PR, push, nightly 03:43 UTC | fails on any zizmor finding (default persona) | summary, code scanning `zizmor` |
-| Secrets | `secops.yml` `gitleaks` | PR (the PR's commits), push (pushed commits), nightly + dispatch (full history) | fails on a leak not in `.gitleaksignore` | summary (values redacted), code scanning `gitleaks` |
-| Dependency vulnerabilities | `secops.yml` `osv-scanner` | PR, push, nightly | fails on a known vulnerability not accepted in `osv-scanner.toml` | summary, code scanning `osv-scanner` |
-| Code-scanning triage | `code-scanning.yml` | push to `upgrade/vault` changing the dismissals file, nightly 03:53 UTC, dispatch (`dry_run`) | none; dismisses alerts listed in `contrib/secops/code-scanning-dismissals.json` | job log, artifact `code-scanning-alerts` |
+| Semgrep | `semgrep.yml` | PR (diff-aware), push to `upgrade/pqready` | PR fails on a new **critical** finding | summary, code scanning `semgrep`, bucket PRs `semgrep/<bucket>` (`contrib/semgrep/README.md`) |
+| Semgrep local rules | `secops.yml` `rule-tests` | PR, weekly | fails when a rule misses or over-matches its test cases | job log |
+| CodeQL | `codeql.yml` | PR, push to `upgrade/pqready`, monthly | report only (pre-existing alerts never block a PR) | code scanning `codeql-c-cpp`, `codeql-python`, `codeql-actions` |
+| Workflow security | `secops.yml` `zizmor` | PR, weekly | fails on any zizmor finding (default persona) | summary, code scanning `zizmor` |
+| Secrets | `secops.yml` `gitleaks` | PR (the PR's commits), weekly + dispatch (full history) | fails on a leak not in `.gitleaksignore` | summary (values redacted), code scanning `gitleaks` |
+| Dependency vulnerabilities | `secops.yml` `osv-scanner` | PR, weekly | fails on a known vulnerability not accepted in `osv-scanner.toml` | summary, code scanning `osv-scanner` |
+| Code-scanning triage | `code-scanning.yml` | push to `upgrade/pqready` changing the dismissals file, weekly, dispatch (`dry_run`) | none; dismisses alerts listed in `contrib/secops/code-scanning-dismissals.json` | job log, artifact `code-scanning-alerts` |
 | Dependency updates | `.github/dependabot.yml` | GitHub's schedule | security updates only, grouped per ecosystem | one PR per ecosystem |
 
 What each covers here:
