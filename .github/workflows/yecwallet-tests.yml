@@ -23,8 +23,11 @@ name: yecwallet-tests
 # CI changes before they merge. yecwallet-legacy (the pristine v4.5.0 baseline) is never pushed to.
 on:
   push:
-    branches: [ harden/yellowback, upgrade/vault, upgrade/yugen, upgrade/pqready, upgrade/vault-in-term, upgrade/quantum-vaults, main, feature/yellowback-price-attest, 'ci/**' ]
+    # The live line only (2026-12-23, compute); an earlier line runs by hand.
+    branches: [upgrade/pqready]
+    paths-ignore: &text ['*.md', 'docs/**/*.md']
   pull_request:
+    paths-ignore: *text
   workflow_dispatch:
     inputs:
       devnet:
