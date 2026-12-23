@@ -60,6 +60,23 @@ qint64 ZcashdRPC::timeOf(const json& tx) {
     return 0;
 }
 
+QString ZcashdRPC::textOf(const json& o, const char* key) {
+    auto it = o.find(key);
+    return it != o.end() && it->is_string() ? QString::fromStdString(it->get<std::string>()) : QString();
+}
+
+std::optional<double> ZcashdRPC::numberOf(const json& o, const char* key) {
+    auto it = o.find(key);
+    if (it == o.end() || !it->is_number()) return std::nullopt;
+    return it->get<double>();
+}
+
+// A row that does not say is not left out
+static bool isChange(const json& row) {
+    auto it = row.find("change");
+    return it != row.end() && it->is_boolean() && it->get<bool>();
+}
+
 void ZcashdRPC::fetchZAddresses(const std::function<void(json)>& cb, const std::function<void()>& failed) {
     if (conn == nullptr)
         return;
@@ -709,15 +726,14 @@ void ZcashdRPC::fetchReceivedZTrans(QList<QString> zaddrs, const std::function<v
                     usedAddrFn(zaddr);
 
                     // Filter out change txs
-                    if (! i["change"].get<json::boolean_t>()) {
-                        auto txid = QString::fromStdString(i["txid"].get<json::string_t>());
+                    auto txid = textOf(i, "txid");
+                    if (!isChange(i) && !txid.isEmpty()) {
                         txids.insert(txid);    
 
                         // Check for Memos
-                        QString memoBytes = QString::fromStdString(i["memo"].get<json::string_t>());
-                        if (!memoBytes.startsWith("f600"))  {
-                            QString memo(QByteArray::fromHex(
-                                            QByteArray::fromStdString(i["memo"].get<json::string_t>())));
+                        QString memoBytes = textOf(i, "memo");
+                        if (!memoBytes.startsWith("f600") && memoBytes != "f6")  {     // f6: a Yugen note without a memo
+                            QString memo(QByteArray::fromHex(memoBytes.toUtf8()));
                             if (!memo.trimmed().isEmpty())
                                 memos[zaddr + txid] = memo;
                         }
@@ -744,11 +760,11 @@ void ZcashdRPC::fetchReceivedZTrans(QList<QString> zaddrs, const std::function<v
                     for (auto it = zaddrTxids->constBegin(); it != zaddrTxids->constEnd(); it++) {                        
                         for (auto& i : it.value().get<json::array_t>()) {   
                             // Filter out change txs
-                            if (i["change"].get<json::boolean_t>())
+                            if (isChange(i))
                                 continue;
                             
                             auto zaddr = it.key();
-                            auto txid  = QString::fromStdString(i["txid"].get<json::string_t>());
+                            auto txid  = textOf(i, "txid");
 
                             // Lookup txid in the map
                             auto txidInfo = txidDetails->value(txid);
@@ -756,10 +772,11 @@ void ZcashdRPC::fetchReceivedZTrans(QList<QString> zaddrs, const std::function<v
                             if (txidInfo.find("confirmations") == txidInfo.end()) continue;    // the node gave no answer
                             qint64 timestamp = timeOf(txidInfo);
                             
-                            auto amount        = i["amount"].get<json::number_float_t>();
-                            auto confirmations = static_cast<long>(txidInfo["confirmations"].get<json::number_integer_t>());
+                            auto amount        = numberOf(i, "amount");
+                            auto confirmations = static_cast<long>(numberOf(txidInfo, "confirmations").value_or(0));
+                            if (txid.isEmpty() || !amount) continue;
 
-                            TransactionItem tx{ QString("receive"), timestamp, zaddr, txid, amount, 
+                            TransactionItem tx{ QString("receive"), timestamp, zaddr, txid, *amount, 
                                                 confirmations, "", memos.value(zaddr + txid, "") };
                             txdata.push_front(tx);
                         }

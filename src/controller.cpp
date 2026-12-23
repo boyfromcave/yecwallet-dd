@@ -336,8 +336,7 @@ void Controller::getInfoThenRefresh(bool force) {
             lastBlock = curBlock;
             refreshAll = false;
 
-            refreshBalances(curBlock);  // This calls refreshAddresses(), and that refreshZSentTransactions() and refreshReceivedZTrans()
-            refreshTransactions();
+            refreshBalances(curBlock);  // This calls refreshTransactions() and refreshAddresses(), and that refreshZSentTransactions() and refreshReceivedZTrans()
             refreshMigration();     // Sapling turnstile migration status.
             yellowback->refresh(force); // Yellowback index, balance, positions, transactions
         }
@@ -570,8 +569,27 @@ static bool anyYugen(const json& reply) {
     return amountIn(reply, "yugen") > 0 || amountIn(reply, "yugen_pending") > 0 || amountIn(reply, "yugen_outgoing_pending") > 0;
 }
 
+static qint64 zat(double amount) { return qRound64(amount * 1e8); }
+
+// The node finds a Yugen send above the record's height only when it has scanned past that height, so it knows
+// every note of the record too. A send that it gives no height for proves nothing.
+bool Controller::yugenSendsExplain(double lower) const {
+    if (!heldYugen || yugenSendsRound != balanceRound) return false;
+    qint64 sent = 0;
+    for (const YugenSend& t : yugenSends)
+        if (t.height > heldYugen->height) sent += zat(t.amount);
+    return sent > 0 && zat(lower) + sent >= zat(heldYugen->amount);
+}
+
 // Kept per network and per wallet, like the YED (YellowbackController::saveHeld), and only once the node
-// has named the wallet that the balance was asked of
+// has named the wallet that the balance was asked of.
+//
+// While the node's Yugen engine scans the chain (a new address after a restore, -rescan), the node answers with
+// what it has found so far, and does not say so. An amount below the record therefore replaces it only
+//   - when the node lists Yugen sends above the record's height that explain the whole difference, or
+//   - when the node, complete and unlocked, has given that same amount at YUGEN_LOWER_BLOCKS different heights
+//     (about two hours; counted over restarts, from the start again when the amount changes).
+// Until then the record stays and both amounts are shown (shieldedText).
 void Controller::updateHeldYugen() {
     const QString wallet = yellowback->walletId(), net = featureGate->network();
     if (wallet.isEmpty() || net.isEmpty()) return;
@@ -593,6 +611,17 @@ void Controller::updateHeldYugen() {
     if (!anyYugen(balanceReply) && !yugenAddress.value_or(false)) return;
     const QString amount = QString::number(amountIn(balanceReply, "yugen") + amountIn(balanceReply, "yugen_pending")
                                            + amountIn(balanceReply, "yugen_outgoing_pending"), 'f', 8);
+    if (heldYugen && zat(amount.toDouble()) < zat(heldYugen->amount) && !yugenSendsExplain(amount.toDouble())) {
+        int blocks = s.value(key + "lower").toString() == amount ? s.value(key + "lowerblocks").toInt() : 0;
+        if (blocks == 0 || s.value(key + "lowerheight").toInt() != balanceHeight) {
+            s.setValue(key + "lower", amount);
+            s.setValue(key + "lowerblocks", ++blocks);
+            s.setValue(key + "lowerheight", balanceHeight);
+        }
+        if (blocks < YUGEN_LOWER_BLOCKS) return;
+    }
+    for (const char* k : { "lower", "lowerblocks", "lowerheight" })
+        if (s.contains(key + k)) s.remove(key + k);
     heldYugen = HeldYugen{ amount.toDouble(), balanceHeight };
     if (s.value(key + "amount").toString() == amount && s.value(key + "height").toInt() == balanceHeight) return;
     s.setValue(key + "amount", amount);
@@ -630,11 +659,21 @@ Controller::ShieldedText Controller::shieldedText(const json& reply, const Featu
     // While the node is syncing, that it knows of no notes does not say that there are none
     const bool reported  = reportsYugen(reply) && !behind
                            && (any || (before && !recorded) || (wallet.hasAddress.value_or(false) && !wallet.locked && !catchingUp));
+    // Less than the record, and not accepted by updateHeldYugen
+    const bool lower     = held && zat(yugen + incoming + outgoing) < zat(held->amount);
     const bool noAddress = reportsYugen(reply) && wallet.hasAddress == false && !catchingUp;
     if (!holds && !scheduled && !active && !showUpcoming) return out;
 
     const QString lastSeen = recorded ? QObject::tr("last seen %1 at height %2").arg(Settings::getZECDisplayFormat(held->amount)).arg(held->height) : QString();
-    if (reported) {
+    if (reported && lower) {
+        const QString now = Settings::getZECDisplayFormat(yugen + incoming + outgoing);
+        out.text += QObject::tr("  + Yugen: the node reports %1; %2").arg(now, lastSeen);
+        out.tip = QObject::tr("Sapling: %1\nYugen: the node reports %2; %3. Both with what is on its way.\nThe node may still be looking for "
+                              "this wallet's Yugen payments. The lower amount is taken once the node lists a payment that explains it, or "
+                              "has reported it for %4 blocks.")
+                      .arg(Settings::getZECDisplayFormat(sapling), now, lastSeen).arg(YUGEN_LOWER_BLOCKS);
+        out.totalNote = QObject::tr(" (Yugen as the node reports it)");
+    } else if (reported) {
         const QString asOf = any && wallet.locked ? QObject::tr(" as of the last unlock") : QString();
         out.text += QObject::tr("  + Yugen %1").arg(Settings::getZECDisplayFormat(yugen));
         if (outgoing > 0)
@@ -655,8 +694,8 @@ Controller::ShieldedText Controller::shieldedText(const json& reply, const Featu
     } else if (noAddress) {
         out.text += QObject::tr("  + Yugen (no address yet)");
         out.tip = QObject::tr("Sapling: %1\nYugen: this wallet has no Yugen address on this node yet. If it had one before, on another "
-                              "computer or before it was restored from its phrase, what it holds there is shown once the node has made "
-                              "the address again (z_getnewaddress yugen).").arg(Settings::getZECDisplayFormat(sapling));
+                              "computer or before it was restored from its phrase, what it holds there is shown once the node has the "
+                              "address again. This version of the wallet has no button for that.").arg(Settings::getZECDisplayFormat(sapling));
     } else {
         out.text += QObject::tr("  + Yugen unknown");
         out.tip = QObject::tr("Sapling: %1\nYugen: unknown").arg(Settings::getZECDisplayFormat(sapling));
@@ -677,7 +716,7 @@ Controller::ShieldedText Controller::shieldedText(const json& reply, const Featu
     else if (!reported && reportsYugen(reply) && gate.isSyncing())
         out.tip += QObject::tr("\nThis node is still syncing");
     else if (!reported && noAddress && recorded)
-        out.tip += QObject::tr("\nThis node has no Yugen address of this wallet yet. The balance is read again once it has made one (z_getnewaddress yugen)");
+        out.tip += QObject::tr("\nThis node has no Yugen address of this wallet yet. The balance is read again once it has one; this version of the wallet has no button for that");
     else if (wallet.locked && reportsYugen(reply) && !noAddress)
         out.tip += QObject::tr("\nThe wallet is locked: the node looks for Yugen payments again once it is unlocked");
     else if (!reported && error.isEmpty() && !reportsYugen(reply) && (active || recorded))
@@ -712,6 +751,8 @@ void Controller::refreshBalances(int height) {
         });
     });
 
+    refreshTransactions();      // its Yugen sends tell whether a lower Yugen balance is right
+
     // 2. Get the UTXOs
     // First, create a new UTXO list. It will be replacing the existing list when everything is processed.
     auto newUtxos = new QList<UnspentOutput>();
@@ -745,28 +786,26 @@ void Controller::refreshTransactions() {
     if (!zrpc->haveConnection()) 
         return noConnection();
 
-    zrpc->fetchTransactions([=, this](json reply) {
+    zrpc->fetchTransactions([=, this, round = balanceRound](json reply) {
         QList<TransactionItem> txdata;
+        QList<YugenSend> sends;
 
         for (auto& it : reply.get<json::array_t>()) {  
+            const QString category = ZcashdRPC::textOf(it, "category"), txid = ZcashdRPC::textOf(it, "txid");
+            const auto    amount   = ZcashdRPC::numberOf(it, "amount");
+            if (txid.isEmpty() || !amount) continue;        // not a row
+            const double  fee      = ZcashdRPC::numberOf(it, "fee").value_or(0);
+            const bool    yugen    = ZcashdRPC::textOf(it, "pool") == "yugen";
+            if (yugen && category == "send")
+                sends.push_back({ qAbs(*amount) + qAbs(fee), (int)ZcashdRPC::numberOf(it, "blockheight").value_or(0) });
+
             // A payment to the wallet's Yugen address comes with those to its Sapling addresses
-            if (Settings::getInstance()->getSaveZtxs() && it.value("pool", std::string()) == "yugen" && it["category"] == "receive")
-                continue;
+            if (yugen && category == "receive" && Settings::getInstance()->getSaveZtxs()) continue;
 
-            double fee = 0;
-            if (!it["fee"].is_null()) {
-                fee = it["fee"].get<json::number_float_t>();
-            }
+            const QString address = ZcashdRPC::textOf(it, "address");
 
-            QString address = (it["address"].is_null() ? "" : QString::fromStdString(it["address"]));
-
-            TransactionItem tx{
-                QString::fromStdString(it["category"]),
-                ZcashdRPC::timeOf(it),
-                address,
-                QString::fromStdString(it["txid"]),
-                it["amount"].get<json::number_float_t>() + fee,
-                static_cast<long>(it["confirmations"].get<json::number_unsigned_t>()),
+            TransactionItem tx{ category, ZcashdRPC::timeOf(it), address, txid, *amount + fee,
+                static_cast<long>(ZcashdRPC::numberOf(it, "confirmations").value_or(0)),
                 "", "" };
 
             txdata.push_back(tx);
@@ -776,6 +815,12 @@ void Controller::refreshTransactions() {
 
         // Update model data, which updates the table view
         transactionsTableModel->addTData(txdata);        
+
+        if (round != balanceRound) return;
+        yugenSends      = sends;
+        yugenSendsRound = round;
+        updateHeldYugen();
+        showShieldedBalance();
     });
 }
 

@@ -528,7 +528,7 @@ private slots:
         const json info = node->results.take("getwalletinfo");
         answer(171, 99, "1.00");
         tick();
-        QTRY_VERIFY(shielded().contains("+ Yugen 1 YEC"));
+        QTRY_VERIFY2(shielded().contains("the node reports 1 YEC; last seen 5 YEC"), qPrintable(shielded()));
         QTRY_COMPARE(yb().confirmedCents(), 99);
         QTest::qWait(100);
         QCOMPARE(recorded('a'), first);
@@ -638,10 +638,86 @@ private slots:
         QCOMPARE(shielded(), QString("2 YEC  + Yugen 5 YEC"));
         QCOMPARE(yugenRecord("height"), QString("223"));
         node->yugen("0.00");
+        node->results["listtransactions"] = json::array({ yugenSend(4.99, 224) });
         block(224, heights);
         QCOMPARE(shielded(), QString("2 YEC  + Yugen 0 YEC"));
         QCOMPARE(total(), QString("3.5 YEC"));
         QCOMPARE(yugenRecord("amount"), QString("0.00000000"));
+    }
+
+    static json yugenSend(double amount, int height) {
+        return { {"pool", "yugen"}, {"address", "yqrf1x"}, {"category", "send"}, {"amount", -amount}, {"fee", -0.01},
+                 {"txid", std::string(64, 'd')}, {"confirmations", 1}, {"blockheight", height} };
+    }
+
+    // The node's Yugen engine is still scanning: what it has found so far does not replace the record
+    void lowerYugenThanTheRecord() {
+        const QMap<QString, int> heights{ { "PQReady", 110 }, { "Yugen", 208 } };
+        const QString both = "2 YEC  + Yugen: the node reports %1 YEC; last seen 5 YEC at height 220";
+        node->chain(220, heights);
+        node->yugen("5.00");
+        open();
+        QTRY_COMPARE(yugenRecord("height"), QString("220"));
+
+        node->yugen("0.00");
+        block(221, heights);
+        QCOMPARE(shielded(), both.arg(0));
+        QCOMPARE(total(), QString("3.5 YEC (Yugen as the node reports it)"));
+        QCOMPARE(yugenRecord("amount"), QString("5.00000000"));
+        node->yugen("2.00");
+        // Sends of before the record, one of no given height, and one that is too small explain nothing
+        for (const json& send : { yugenSend(3, 219), yugenSend(3, 0), yugenSend(2.5, 222) }) {
+            node->results["listtransactions"] = json::array({ send });
+            block(gate().tipHeight() + 1, heights);
+            QCOMPARE(shielded(), both.arg(2));
+            QCOMPARE(total(), QString("5.5 YEC (Yugen as the node reports it)"));
+            QCOMPARE(yugenRecord("amount"), QString("5.00000000"));
+        }
+        // found again
+        node->results["listtransactions"] = json::array();
+        node->yugen("5.00");
+        block(230, heights);
+        QCOMPARE(shielded(), QString("2 YEC  + Yugen 5 YEC"));
+        QCOMPARE(yugenRecord("height"), QString("230"));
+        // a send that explains it
+        node->yugen("2.00");
+        node->results["listtransactions"] = json::array({ yugenSend(2.99, 231) });
+        block(231, heights);
+        QCOMPARE(shielded(), QString("2 YEC  + Yugen 2 YEC"));
+        QCOMPARE(total(), QString("5.5 YEC"));
+        QCOMPARE(yugenRecord("amount"), QString("2.00000000"));
+        QCOMPARE(yugenRecord("height"), QString("231"));
+    }
+
+    // A lower amount without a send is taken in the end: at 100 heights, not at 100 refreshes
+    void lowerYugenIsTakenInTheEnd() {
+        const QMap<QString, int> heights{ { "PQReady", 110 }, { "Yugen", 208 } };
+        node->chain(220, heights);
+        node->yugen("5.00");
+        open();
+        QTRY_COMPARE(yugenRecord("height"), QString("220"));
+        auto next = [&](int tip) {
+            node->chain(tip, heights);
+            tick();
+            QTRY_COMPARE(yugenRecord("lowerheight"), QString::number(tip));
+        };
+        node->yugen("0.00");
+        for (int tip = 221; tip < 230; tip++) next(tip);
+        w->getRPC()->refresh(true);
+        QTest::qWait(100);
+        QCOMPARE(yugenRecord("lowerblocks"), QString("9"));
+        node->yugen("1.00");                                                    // another amount: from the start
+        next(230);
+        QCOMPARE(yugenRecord("lowerblocks"), QString("1"));
+        close();                                                                // counted over a restart
+        open();
+        for (int tip = 231; tip < 329; tip++) next(tip);
+        QCOMPARE(yugenRecord("lowerblocks"), QString("99"));
+        QCOMPARE(yugenRecord("amount"), QString("5.00000000"));
+        block(329, heights);
+        QCOMPARE(shielded(), QString("2 YEC  + Yugen 1 YEC"));
+        QCOMPARE(yugenRecord("amount"), QString("1.00000000"));
+        QVERIFY(yugenRecord("lower").isEmpty());
     }
 
     // The same reply for the wallet that never used Yugen: no 0, no alarm, nothing on record
@@ -754,11 +830,26 @@ private slots:
         open();
         const auto* model = w->getRPC()->getTransactionsModel();
         QTRY_COMPARE(model->rowCount(QModelIndex()), 1);
-        QCOMPARE(model->data(model->index(0, 2), Qt::DisplayRole).toString(), QString("not given by the node"));
+        QCOMPARE(model->data(model->index(0, 2), Qt::DisplayRole).toString(), QString("date not given by the node"));
         QCOMPARE(model->data(model->index(0, 4), Qt::DisplayRole).toString(), QString("5 YEC"));
 
-        node->results.remove("z_listreceivedbyaddress");
+        // by its confirmations it is between the two that have a time
+        auto dated = [](const char* id, int confirmations, qint64 time) {
+            return json{ {"category", "receive"}, {"address", "s1x"}, {"amount", 1.0}, {"txid", id}, {"confirmations", confirmations}, {"time", time} };
+        };
+        node->results["listtransactions"] = json::array({ dated("old", 900000, 1590000000), dated("new", 1, 1797000000), row,
+                                                          json{ {"category", 5}, {"txid", nullptr} } });
+        json odd = note;                                                        // fields that are missing or of another type
+        odd.erase("change"); odd["memo"] = nullptr; odd["amount"] = "x";
+        node->results["z_listreceivedbyaddress"] = json::array({ note, odd });
         block(161, heights);
+        QCOMPARE(model->rowCount(QModelIndex()), 3);
+        QCOMPARE(model->getTxId(0), QString("new"));
+        QCOMPARE(model->getTxId(1), QString(64, 'e'));
+        QCOMPARE(model->getTxId(2), QString("old"));
+
+        node->results.remove("z_listreceivedbyaddress");
+        block(162, heights);
         QCOMPARE(shielded(), QString("2 YEC  + Yugen 5 YEC"));
     }
 

@@ -3,7 +3,7 @@
 #include "controller.h"
 
 static QString timeText(qint64 seconds) {
-    if (seconds <= 0) return QObject::tr("not given by the node");
+    if (seconds <= 0) return QObject::tr("date not given by the node");
     return QDateTime::fromMSecsSinceEpoch(seconds * (qint64)1000).toLocalTime().toString();
 }
 
@@ -94,10 +94,24 @@ void TxTableModel::updateAllData() {
     if (zsTrans != nullptr) std::copy(zsTrans->begin(), zsTrans->end(), std::back_inserter(*newmodeldata));
     if (zrTrans != nullptr) std::copy(zrTrans->begin(), zrTrans->end(), std::back_inserter(*newmodeldata));
 
-    // Sort by reverse time
-    std::sort(newmodeldata->begin(), newmodeldata->end(), [=, this](auto a, auto b) {
-        return a.datetime > b.datetime; // reverse sort
+    // Sort by reverse time. A row without a time stands above the newest one that has as many confirmations or more.
+    auto when = [rows = *newmodeldata](const TransactionItem& t) {
+        if (t.datetime > 0) return t.datetime;
+        qint64 before = 0, after = std::numeric_limits<qint64>::max();
+        for (const TransactionItem& r : rows) {
+            if (r.datetime <= 0 || r.confirmations < 0) continue;
+            if (r.confirmations >= t.confirmations) before = qMax(before, r.datetime);
+            else                                    after  = qMin(after, r.datetime - 1);
+        }
+        return before > 0 ? before : after;
+    };
+    QList<std::pair<qint64, TransactionItem>> keyed;
+    for (const TransactionItem& t : *newmodeldata) keyed.append({ when(t), t });
+    std::stable_sort(keyed.begin(), keyed.end(), [](const auto& a, const auto& b) {
+        return a.first != b.first ? a.first > b.first : a.second.confirmations < b.second.confirmations;
     });
+    newmodeldata->clear();
+    for (const auto& k : keyed) newmodeldata->append(k.second);
 
     // And then swap out the modeldata with the new one.
     delete modeldata;

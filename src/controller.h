@@ -84,6 +84,8 @@ public:
     };
     // What the wallet held in Yugen when the node last reported it, with what was on its way
     struct HeldYugen { double amount; int height; };
+    // A lower Yugen amount without a send that explains it is taken after this many blocks (updateHeldYugen)
+    static constexpr int YUGEN_LOWER_BLOCKS = 100;
     struct YugenWallet {
         std::optional<bool> hasAddress;     // the node lists a Yugen address of this wallet; empty: not known
         bool restoring;                     // from its phrase
@@ -134,6 +136,7 @@ public:
 private:
     void refreshBalances(int height);
     void updateHeldYugen();
+    bool yugenSendsExplain(double lower) const;
     json balanceReply = nullptr;        // the last z_gettotalbalance; null when not connected
     int  balanceRound = 0;              // counts refreshBalances: a reply of an earlier round is dropped
     int  balanceAsked = -1;             // the node's height when this round began
@@ -143,6 +146,9 @@ private:
     bool wasLocked = false;
     QString balanceWallet;              // whose balance it is; empty until the node has named the wallet
     std::optional<HeldYugen> heldYugen;
+    struct YugenSend { double amount; int height; };    // with its fee
+    QList<YugenSend> yugenSends;        // in the last listtransactions
+    int  yugenSendsRound = -1;          // the balanceRound it was asked for in
     bool refreshAll = false;            // the connection was lost: the next refresh is a full one
 
     void refreshTransactions();    

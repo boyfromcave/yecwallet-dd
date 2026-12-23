@@ -34,6 +34,9 @@ public:
     // Of a gettransaction reply or a listtransactions row, in seconds; 0: not given. The node gives none for a
     // transaction that only its Yugen account knows.
     static qint64 timeOf(const json& tx);
+    // A field of another type counts as absent
+    static QString               textOf(const json& o, const char* key);
+    static std::optional<double> numberOf(const json& o, const char* key);
 
     void fetchZAddresses          (const std::function<void(json)>& cb, const std::function<void()>& failed = nullptr);
     void fetchTAddresses          (const std::function<void(json)>& cb);
