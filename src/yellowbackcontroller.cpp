@@ -397,7 +397,8 @@ void YellowbackController::refresh(bool force) {
     call(YellowbackRpc::GETINFO, json(nullptr),
         [=, this](const json& info) {
             applyInfo(info);
-            if (force || indexHeight != lastRefreshHeight) {
+            // Also at the same height, where an earlier call has read this block for the last round: saveHeld needs this one's
+            if (force || indexHeight != lastRefreshHeight || !balanceRead || !positionsRead) {
                 lastRefreshHeight = indexHeight;
                 refreshStats();
                 refreshActivation();

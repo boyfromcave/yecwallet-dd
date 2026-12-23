@@ -572,7 +572,8 @@ static bool anyYugen(const json& reply) {
 static qint64 zat(double amount) { return qRound64(amount * 1e8); }
 
 // The node finds a Yugen send above the record's height only when it has scanned past that height, so it knows
-// every note of the record too. A send that it gives no height for proves nothing.
+// every note of the record too. A send with no height (0: ycashd and yewd give one only to a send with change)
+// proves nothing: during a rescan it can be an old one, and the 0 left after it a false one.
 bool Controller::yugenSendsExplain(double lower) const {
     if (!heldYugen || yugenSendsRound != balanceRound) return false;
     qint64 sent = 0;
@@ -693,9 +694,8 @@ Controller::ShieldedText Controller::shieldedText(const json& reply, const Featu
         out.tip = QObject::tr("Sapling: %1").arg(Settings::getZECDisplayFormat(sapling));
     } else if (noAddress) {
         out.text += QObject::tr("  + Yugen (no address yet)");
-        out.tip = QObject::tr("Sapling: %1\nYugen: this wallet has no Yugen address on this node yet. If it had one before, on another "
-                              "computer or before it was restored from its phrase, what it holds there is shown once the node has the "
-                              "address again. This version of the wallet has no button for that.").arg(Settings::getZECDisplayFormat(sapling));
+        out.tip = QObject::tr("Sapling: %1\nYugen: this wallet has no address yet. One restored from its phrase shows what it holds in Yugen "
+                              "once it has its address again.").arg(Settings::getZECDisplayFormat(sapling));
     } else {
         out.text += QObject::tr("  + Yugen unknown");
         out.tip = QObject::tr("Sapling: %1\nYugen: unknown").arg(Settings::getZECDisplayFormat(sapling));
@@ -716,7 +716,7 @@ Controller::ShieldedText Controller::shieldedText(const json& reply, const Featu
     else if (!reported && reportsYugen(reply) && gate.isSyncing())
         out.tip += QObject::tr("\nThis node is still syncing");
     else if (!reported && noAddress && recorded)
-        out.tip += QObject::tr("\nThis node has no Yugen address of this wallet yet. The balance is read again once it has one; this version of the wallet has no button for that");
+        out.tip += QObject::tr("\nThis node has no Yugen address of this wallet yet. The balance is read again once it has one");
     else if (wallet.locked && reportsYugen(reply) && !noAddress)
         out.tip += QObject::tr("\nThe wallet is locked: the node looks for Yugen payments again once it is unlocked");
     else if (!reported && error.isEmpty() && !reportsYugen(reply) && (active || recorded))

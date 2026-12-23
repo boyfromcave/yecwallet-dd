@@ -687,6 +687,33 @@ void ZcashdRPC::fetchReceivedTTrans(QList<QString> txids, QList<TransactionItem>
 }
 
 
+// ycashd and yewd list all the notes of the Yugen account for each Yugen address asked, with the account's
+// first address in every row. A row stays with the address it names. One that names an address that was not
+// asked for or gave no answer, or that names none, is kept too, once.
+static void eachYugenReceiptOnce(QMap<QString, json>& replies) {
+    QSet<QString> answered, seen;
+    for (auto it = replies.begin(); it != replies.end(); it++) {
+        if (it.value().is_array()) answered.insert(it.key());
+        else it.value() = json::array();        // refused: the Yugen account cannot answer now
+    }
+    for (auto it = replies.begin(); it != replies.end(); it++) {
+        if (!Settings::isYugenAddress(it.key())) continue;
+        json kept = json::array();
+        for (const json& row : it.value()) {
+            const QString owner = ZcashdRPC::textOf(row, "address");
+            if (owner != it.key()) {
+                if (answered.contains(owner)) continue;
+                const auto out = ZcashdRPC::numberOf(row, "outindex");
+                const QString id = ZcashdRPC::textOf(row, "txid") + "/" + QString::number(out.value_or(-1), 'f', 0);
+                if (out && seen.contains(id)) continue;
+                seen.insert(id);
+            }
+            kept.push_back(row);
+        }
+        it.value() = kept;
+    }
+}
+
 // Refresh received z txs by calling z_listreceivedbyaddress/gettransaction
 void ZcashdRPC::fetchReceivedZTrans(QList<QString> zaddrs, const std::function<void(QString)> usedAddrFn,
         const std::function<void(QList<TransactionItem>)> txdataFn) {
@@ -716,15 +743,13 @@ void ZcashdRPC::fetchReceivedZTrans(QList<QString> zaddrs, const std::function<v
             // appears multiple times in a single tx's outputs.
             QSet<QString> txids;
             QMap<QString, QString> memos;
-            // The node refuses this for a Yugen address while its Yugen account cannot answer
-            for (auto it = zaddrTxids->begin(); it != zaddrTxids->end(); it++)
-                if (!it.value().is_array()) it.value() = json::array();
+            // Before that: which Yugen address was paid is not in the rows, so none is called unused
+            for (auto it = zaddrTxids->constBegin(); it != zaddrTxids->constEnd(); it++)
+                if (it.value().is_array() && !it.value().empty()) usedAddrFn(it.key());
+            eachYugenReceiptOnce(*zaddrTxids);
             for (auto it = zaddrTxids->constBegin(); it != zaddrTxids->constEnd(); it++) {
                 auto zaddr = it.key();
                 for (auto& i : it.value().get<json::array_t>()) {   
-                    // Mark the address as used
-                    usedAddrFn(zaddr);
-
                     // Filter out change txs
                     auto txid = textOf(i, "txid");
                     if (!isChange(i) && !txid.isEmpty()) {

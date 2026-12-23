@@ -398,8 +398,8 @@ private slots:
         hold();
         open();
         QTRY_COMPARE(QSettings().value("yellowback/held/regtest/aaaaaaaaaaaaaaaa/height").toInt(), 160);
-        QCOMPARE(w->balYed->text(), QString("$12.34 YED"));
-        QVERIFY(w->balVaultCollateral->text().startsWith("7 YEC in 1 active vault(s)"));
+        QTRY_COMPARE(w->balYed->text(), QString("$12.34 YED"));
+        QTRY_VERIFY(w->balVaultCollateral->text().startsWith("7 YEC in 1 active vault(s)"));
         close();
 
         // Below the upgrade: scheduled, as far as this node knows
@@ -408,17 +408,17 @@ private slots:
         syncing(400);
         open();
         QTRY_COMPARE(w->balYed->text(), yed);
-        QCOMPARE(w->balVaultCollateral->text(), vaults);
-        QCOMPARE(tabLabel("lblYedConfirmed"), yed);
-        QVERIFY2(tabLabel("lblVaultAction").contains(vaults), qPrintable(tabLabel("lblVaultAction")));
+        QTRY_COMPARE(w->balVaultCollateral->text(), vaults);
+        QTRY_COMPARE(tabLabel("lblYedConfirmed"), yed);
+        QTRY_VERIFY2(tabLabel("lblVaultAction").contains(vaults), qPrintable(tabLabel("lblVaultAction")));
         QVERIFY(hasRows());
 
         // Past the upgrade, but not yet at the blocks with the coins: the node answers 0
         node->chain(155, heights);
         syncing(400);
+        QSignalSpy balance(&yb(), &YellowbackController::balanceUpdated), positions(&yb(), &YellowbackController::positionsUpdated);
         tick();
-        QTRY_VERIFY(yb().isAvailable() && gate().tipHeight() == 155);
-        QTest::qWait(100);
+        QTRY_VERIFY(yb().isAvailable() && gate().tipHeight() == 155 && balance.count() > 0 && positions.count() > 0);
         QCOMPARE(w->balYed->text(), yed);
         QCOMPARE(w->balVaultCollateral->text(), vaults);
         QCOMPARE(tabLabel("lblYedConfirmed"), yed);
@@ -428,14 +428,15 @@ private slots:
         hold();
         tick();
         QTRY_COMPARE(w->balYed->text(), QString("$12.34 YED"));
-        QVERIFY(w->balVaultCollateral->text().startsWith("7 YEC in 1 active vault(s)"));
+        QTRY_VERIFY(w->balVaultCollateral->text().startsWith("7 YEC in 1 active vault(s)"));     // by a reply of its own
+        QTRY_COMPARE(yedRecord("height"), QString("400"));
 
         // Vault is active, Yellowback is not available
         node->chain(401, heights);
         node->results.remove("yed_getinfo");
         tick();
         QTRY_COMPARE(w->balYed->text(), QString("last seen $12.34 YED at height 400"));
-        QCOMPARE(w->balVaultCollateral->text(), QString("last seen 7 YEC at height 400"));
+        QTRY_COMPARE(w->balVaultCollateral->text(), QString("last seen 7 YEC at height 400"));
     }
 
     // YEC in a vault that is void is still the wallet's
@@ -853,6 +854,40 @@ private slots:
         QCOMPARE(shielded(), QString("2 YEC  + Yugen 5 YEC"));
     }
 
+    // A wallet with two Yugen addresses: the node lists every note for each of them, under the first one
+    void yugenPaymentsOfTwoAddresses_data() {
+        QTest::addColumn<QString>("owner");         // in the rows; "": no such field
+        QTest::addColumn<QStringList>("shown");
+        const QString first = "yqrf1" + QString(60, 'q'), second = "yqrf1" + QString(60, 'p');
+        QTest::newRow("first")     << first             << QStringList{ first, first };
+        QTest::newRow("second")    << second            << QStringList{ second, second };
+        QTest::newRow("not asked") << QString("yqrf1x") << QStringList{ second, second };
+        QTest::newRow("no field")  << QString()         << QStringList{ second, second };
+    }
+    void yugenPaymentsOfTwoAddresses() {
+        QFETCH(QString, owner);
+        QFETCH(QStringList, shown);
+        const QMap<QString, int> heights{ { "PQReady", 110 }, { "Yugen", 155 } };
+        json rows = json::array();
+        for (int pos : { 7, 8 }) {                  // two equal payments in one transaction
+            json row = { {"pool", "yugen"}, {"amount", 5.0}, {"txid", std::string(64, 'e')}, {"outindex", pos}, {"confirmations", 3}, {"change", false}, {"memo", "f6"} };
+            if (!owner.isEmpty()) row["address"] = owner.toStdString();
+            rows.push_back(row);
+        }
+        node->chain(160, heights);
+        node->yugen("10.00");
+        node->results["z_listaddresses"]         = json::array({ "yqrf1" + std::string(60, 'q'), "yqrf1" + std::string(60, 'p') });
+        node->results["z_listreceivedbyaddress"] = rows;
+        node->results["gettransaction"]          = { {"txid", std::string(64, 'e')}, {"pool", "yugen"}, {"confirmations", 3} };
+        open();
+        const auto* model = w->getRPC()->getTransactionsModel();
+        QTRY_VERIFY(model->rowCount(QModelIndex()) > 0);
+        QStringList addresses;
+        for (int i = 0; i < model->rowCount(QModelIndex()); i++) addresses << model->getAddr(i);
+        QCOMPARE(addresses, shown);
+        QCOMPARE(w->getRPC()->getModel()->getUsedAddresses().size(), 2);        // neither is called unused
+    }
+
     // The wallet refreshes three times a minute; the settings file is written when a record changes
     void recordsAreWrittenOnChangeOnly() {
         const QMap<QString, int> heights{ { "PQReady", 110 }, { "Vault", 150 }, { "Yugen", 155 } };
@@ -880,6 +915,23 @@ private slots:
         QCOMPARE(yugenRecord("amount"), QString("6.00000000"));
         QCOMPARE(yedRecord("height"), QString("161"));
         QVERIFY(written());
+    }
+
+    // An earlier call reads the new block before the refresh that finds it: it is recorded all the same
+    void blockReadBeforeItsRefresh() {
+        const QMap<QString, int> heights{ { "PQReady", 110 }, { "Vault", 150 } };
+        node->chain(160, heights);
+        open();
+        QTRY_COMPARE(yedRecord("height"), QString("160"));
+        node->chain(161, heights);
+        node->results["yed_getbalance"][YellowbackRpc::Balance::CONFIRMED_CENTS] = 1234;
+        QSignalSpy positions(&yb(), &YellowbackController::positionsUpdated);
+        yb().refresh();
+        QTRY_VERIFY(yb().confirmedCents() == 1234 && positions.count() > 0);
+        QCOMPARE(yedRecord("height"), QString("160"));                          // the chain is not read yet
+        tick();
+        QTRY_COMPARE(yedRecord("height"), QString("161"));
+        QCOMPARE(yedRecord("cents"), QString("1234"));
     }
 
     // The reply to an earlier refresh comes after the newer one

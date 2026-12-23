@@ -46,11 +46,12 @@ height is followed without a restart of the wallet.
 - **A Yugen balance of 0** counts only for a wallet with a Yugen address in `z_listaddresses`. ycashd and yewd make
   the Yugen account with the first address (`z_getnewaddress yugen`) and before that answer 0 without an error, also
   for a wallet restored from its phrase that has money there. Then the last recorded amount is shown, or
-  "(no address yet)" where there is no record.
+  "(no address yet)" where there is no record. The wallet has no button that makes the address.
 - **A Yugen amount below the record** can be the unfinished answer of a node that is still scanning, which the node does
   not say. The record stays and both are shown ("the node reports 0 YEC; last seen 5 YEC at height 220") until the
   node lists Yugen sends above the record's height that explain the whole difference, or has given the same amount at
-  100 different heights (about two hours) while complete and unlocked.
+  100 different heights (about two hours) while complete and unlocked. A send without change, one that empties the
+  account for example, comes from the node without a height and explains nothing: then the 100 heights apply.
 - **A locked wallet**: the node answers with the Yugen account of the last unlock. The amount says so and is not
   recorded.
 - **The blocks left** are counted from the network's height. While the node is syncing that is its own
