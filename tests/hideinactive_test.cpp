@@ -509,6 +509,69 @@ private slots:
         QCOMPARE(recorded('a'), first);
     }
 
+    // The chain is complete, but the wallet still looks for its coins in it
+    void walletBeingRestored() {
+        const QMap<QString, int> heights{ { "PQReady", 110 }, { "Vault", 150 }, { "Yugen", 155 } };
+        const QString yedKey = "yellowback/held/regtest/aaaaaaaaaaaaaaaa/cents", yugenKey = "yugen/held/regtest/aaaaaaaaaaaaaaaa/amount";
+        node->chain(160, heights);
+        node->results["yed_getbalance"][YellowbackRpc::Balance::CONFIRMED_CENTS] = 1234;
+        node->results["z_gettotalbalance"]["yugen"] = "5.00";
+        open();
+        QTRY_COMPARE(QSettings().value(yedKey).toInt(), 1234);
+        QTRY_COMPARE(QSettings().value(yugenKey).toDouble(), 5.0);
+
+        node->results["getwalletinfo"]["restore_in_progress"] = true;
+        node->results["z_gettotalbalance"]["yugen"] = "0.00";
+        node->chain(161, heights);
+        tick();
+        QTRY_COMPARE(yb().confirmedCents(), 0);
+        QTest::qWait(100);
+        QCOMPARE(QSettings().value(yedKey).toInt(), 1234);
+        QCOMPARE(QSettings().value(yugenKey).toDouble(), 5.0);
+        QCOMPARE(w->balYed->text(), QString("last seen $12.34 YED at height 160"));
+        QVERIFY2(shielded().contains("+ Yugen last seen 5 YEC at height 160"), qPrintable(shielded()));
+
+        // with nothing on record
+        node->results["getwalletinfo"]["mnemonic_seedfp"] = std::string(64, 'b');
+        node->chain(162, heights);
+        tick();
+        QTRY_COMPARE(w->balYed->text(), QString("unknown (the wallet is still being restored)"));
+        QTRY_VERIFY2(shielded().endsWith("+ Yugen unknown"), qPrintable(shielded()));
+
+        node->results["getwalletinfo"]["restore_in_progress"] = false;
+        node->chain(163, heights);
+        tick();
+        QTRY_COMPARE(w->balYed->text(), QString("$0.00 YED"));
+        QTRY_VERIFY2(shielded().endsWith("+ Yugen 0 YEC"), qPrintable(shielded()));
+    }
+
+    // A two-step action is followed until its transaction comes, also when the node is away meanwhile
+    void actionFollowedWhileTheNodeIsAway() {
+        node->chain(160, { { "PQReady", 110 }, { "Vault", 150 } });
+        node->results["yed_listtransactions"] = json::array();
+        open();
+        QTRY_VERIFY(yb().isAvailable());
+        QTest::qWait(100);
+        QString error;
+        int done = 0;
+        yb().setPendingPollMs(20);
+        yb().awaitPending("mint", QString(64, 'd'), 155, [&](const json&) { done++; }, [&](const QString& e) { error = e; });
+
+        const quint16 port = node->server.serverPort();
+        node->server.close();                                                   // refused connections
+        QTest::qWait(200);
+        QCOMPARE(error, QString());
+        w->getRPC()->noConnection();                                            // and what a failed getinfo does
+        QTest::qWait(200);
+        QCOMPARE(error, QString());
+
+        QVERIFY(node->server.listen(QHostAddress::LocalHost, port));
+        node->results["yed_listtransactions"] = json::array({ { {"txid", std::string(64, 'e')}, {"type", "mint"}, {"height", 158} } });
+        tick();
+        QTRY_COMPARE(done, 1);
+        QCOMPARE(error, QString());
+    }
+
     // One failed yed_getinfo is not the last word
     void yellowbackIsAskedAgain() {
         const QMap<QString, int> heights{ { "PQReady", 110 }, { "Vault", 150 } };
@@ -606,6 +669,7 @@ private slots:
         QTRY_VERIFY(hasTab());
         QVERIFY(w->balYed->text().contains("unknown (this wallet has held YED)"));
         QCOMPARE(w->balVaultCollateral->text(), w->balYed->text());
+        QTRY_VERIFY2(banner().contains("This wallet has held YED") && !banner().contains("holds YED"), qPrintable(banner()));
     }
 
     void showUpcoming() {

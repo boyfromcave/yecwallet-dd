@@ -67,6 +67,10 @@ Controller::Controller(MainWindow* main) {
     yellowback = new YellowbackController(main, this);
     QObject::connect(yellowback, &YellowbackController::walletRead, yellowback, [=, this]() {
         if (yellowback->walletId().isEmpty()) heldYugen.reset();
+        // Just restored: the balance may have been read before the end of the scan
+        const bool restored = wasRestoring && !yellowback->isRestoring();
+        wasRestoring = yellowback->isRestoring();
+        if (restored && balanceHeight >= 0) refreshBalances(balanceHeight);
         updateHeldYugen();
         showShieldedBalance();
     });
@@ -532,7 +536,7 @@ void Controller::refreshMigration() {
 
 void Controller::showShieldedBalance() {
     if (balanceReply.is_null()) return;
-    const ShieldedText t = shieldedText(balanceReply, *featureGate, Settings::getInstance()->getShowUpcoming(), heldYugen);
+    const ShieldedText t = shieldedText(balanceReply, *featureGate, Settings::getInstance()->getShowUpcoming(), heldYugen, yellowback->isRestoring());
     ui->balSheilded->setText(t.text);
     ui->balSheilded->setToolTip(t.tip);
 }
@@ -567,7 +571,7 @@ void Controller::updateHeldYugen() {
         return;
     }
     // While syncing the coins may come with a later block
-    if (!reportsYugen(balanceReply) || !featureGate->completeAt(balanceHeight)) return;
+    if (yellowback->isRestoring() || !reportsYugen(balanceReply) || !featureGate->completeAt(balanceHeight)) return;
     heldYugen = HeldYugen{ amountIn(balanceReply, "yugen") + amountIn(balanceReply, "yugen_pending")
                            + amountIn(balanceReply, "yugen_outgoing_pending"), balanceHeight };
     s.setValue(key + "amount", QString::number(heldYugen->amount, 'f', 8));
@@ -580,7 +584,7 @@ void Controller::updateHeldYugen() {
 // "yugen" field says nothing: it follows the node's -yugenprover. An amount that the node does not give
 // is the last one seen, or "unknown", never 0.
 Controller::ShieldedText Controller::shieldedText(const json& reply, const FeatureGate& gate, bool showUpcoming,
-                                                  const std::optional<HeldYugen>& held) {
+                                                  const std::optional<HeldYugen>& held, bool restoring) {
     const double sapling = amountIn(reply, "private");
     const double yugen = amountIn(reply, "yugen"), incoming = amountIn(reply, "yugen_pending"), outgoing = amountIn(reply, "yugen_outgoing_pending");
     const QString error = reply.find("yugen_error") != reply.end() && reply["yugen_error"].is_string()
@@ -590,7 +594,7 @@ Controller::ShieldedText Controller::shieldedText(const json& reply, const Featu
     out.text = out.tip = Settings::getZECDisplayFormat(sapling);
 
     const bool recorded  = held && held->amount > 0;
-    const bool behind    = recorded && gate.isSyncing() && held->height > gate.tipHeight();
+    const bool behind    = recorded && (restoring || (gate.isSyncing() && held->height > gate.tipHeight()));
     const bool holds     = recorded || yugen > 0 || incoming > 0 || outgoing > 0 || reply.find("yugen_error") != reply.end();
     const bool scheduled = gate.state(FeatureGate::YUGEN) == FeatureGate::State::Scheduled;
     const bool active    = gate.isActive(FeatureGate::YUGEN);
@@ -598,7 +602,7 @@ Controller::ShieldedText Controller::shieldedText(const json& reply, const Featu
     const bool before    = scheduled && gate.blocksLeft(FeatureGate::YUGEN) > 0;
     // While the node is syncing, that it knows of no notes does not say that there are none
     const bool reported  = reportsYugen(reply) && !behind
-                           && (yugen > 0 || incoming > 0 || outgoing > 0 || before || !gate.isSyncing());
+                           && (yugen > 0 || incoming > 0 || outgoing > 0 || before || !(gate.isSyncing() || restoring));
     if (!holds && !scheduled && !active && !showUpcoming) return out;
 
     const QString lastSeen = recorded ? QObject::tr("last seen %1 at height %2").arg(Settings::getZECDisplayFormat(held->amount)).arg(held->height) : QString();
@@ -627,7 +631,9 @@ Controller::ShieldedText Controller::shieldedText(const json& reply, const Featu
         out.text += QObject::tr(" (not scheduled on this network)");
         if (holds) out.tip += QObject::tr("\nYugen is not active on this network: the balance is shown read-only");
     }
-    if (behind)
+    if (restoring && reportsYugen(reply))
+        out.tip += QObject::tr("\nThe wallet is still being restored");
+    else if (behind)
         out.tip += QObject::tr("\nThis node is still syncing and has not come to that height yet");
     else if (!reported && reportsYugen(reply))
         out.tip += QObject::tr("\nThis node is still syncing");

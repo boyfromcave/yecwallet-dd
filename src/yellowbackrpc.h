@@ -936,6 +936,7 @@ namespace RpcErrors {
     // the wallet probes yed_getinfo, never getexperimentalfeatures, which no longer lists yellowback)
     constexpr const char* METHOD_NOT_FOUND  = "Method not found";
     constexpr int         METHOD_NOT_FOUND_CODE = -32601;
+    constexpr int IN_WARMUP_CODE = -28;
     // yed_mint / yed_send / yed_redeem on an encrypted, locked wallet
     constexpr const char* WALLET_LOCKED     = "walletpassphrase";
     // yed_registerattestor since P4-b (the doc names them; the contract's error table does not)

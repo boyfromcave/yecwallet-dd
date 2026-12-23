@@ -90,6 +90,7 @@ public:
      *  on a node that cannot answer, and on one that is still syncing and has not come to the height of the
      *  last record. Then balanceSummary and collateralSummary give the record, or say "unknown". */
     bool balanceIsLive() const;
+    bool isRestoring() const { return restoring; }   // getwalletinfo.restore_in_progress
     bool positionsAreLive() const;
     /** This wallet holds YED or vaults, as far as it knows without asking a node that has no Yellowback. */
     bool holdsFunds() const { return heldCents > 0 || heldCollateral > 0 || (heldCents < 0 && yedHeld); }
@@ -372,6 +373,8 @@ private:
     void refreshWallet();         // getwalletinfo: which wallet this is
     void forgetWalletData();
     bool behindRecord() const;
+    bool catchingUp() const;
+    QString whyCatchingUp() const;
     bool nothingBeforeUpgrade() const;
     QString lastSeen(const QString& amount) const;
     QString unknownAmount() const;
@@ -599,6 +602,8 @@ private:
     int     heldHeight     = -1;
     QString heldNetwork;
     bool    wasSyncing     = false;
+    bool    restoring      = false;
+    bool    silent         = false;    // the last failed call had no answer from the node
     QElapsedTimer lastProbe;
     int     probeIntervalMs = 60 * 1000;
     bool    yedHeld     = false;   // getwalletinfo.yed_held: the wallet has held YED at some time

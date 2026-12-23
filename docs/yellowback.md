@@ -36,6 +36,7 @@ height is followed without a restart of the wallet.
   the node has named its wallet and its chain is complete at that height. Where the node cannot answer, the
   rows and the pages say "last seen ... at height ...", or "unknown". That is so on a node without the
   upgrade, on one without Yellowback, and on one that builds its chain again and has not come to that height.
+  The same holds while a wallet is restored from its phrase (`getwalletinfo.restore_in_progress`).
 - **Yugen** follows the same rules on the Balance tab: hidden while not set, "(from height N)" while
   scheduled, in full once active, and always shown when something is held, on its way or on record.
 - **The blocks left** are counted from the network's height. While the node is syncing that is its own

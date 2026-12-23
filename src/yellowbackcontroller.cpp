@@ -57,12 +57,14 @@ void YellowbackController::call(const char* method, const json& params, OkFn ok,
     // A node of a network without the vault upgrade has none of these commands
     const QString m(method);
     if (!vaultSet() && (m.startsWith("yed_") || m.startsWith("vault_") || m.startsWith("set_"))) {
-        if (err) err(tr("Yellowback is not active on this network."));
+        silent = gate->state(FeatureGate::VAULT) == FeatureGate::State::Unknown;
+        if (err) err(silent ? tr("Waiting for the node.") : tr("Yellowback is not active on this network."));
         return;
     }
     if (transport) {
         transport(QString(method), params, ok,
             [=, this](const QString& msg) {
+                silent = false;
                 if (isIndexUnhealthy(msg)) {
                     healthy = false;
                     setAvailability(false, tr("the index reports it is unhealthy (%1). Fix: restart ycashd with -reindex-yellowback.").arg(msg));
@@ -73,6 +75,7 @@ void YellowbackController::call(const char* method, const json& params, OkFn ok,
     }
     auto conn = connection();
     if (conn == nullptr) {
+        silent = true;
         if (err) err(tr("Not connected to ycashd."));
         return;
     }
@@ -83,13 +86,16 @@ void YellowbackController::call(const char* method, const json& params, OkFn ok,
         },
         [=, this](QNetworkReply* reply, const json& parsed) {
             QString msg;
+            silent = true;      // unless it answered with an error, and not with that it is starting
             if (!parsed.is_discarded() && parsed.is_object() &&
                 parsed.find("error") != parsed.end() && parsed["error"].is_object() &&
                 parsed["error"].find("message") != parsed["error"].end() && parsed["error"]["message"].is_string()) {
                 msg = QString::fromStdString(parsed["error"]["message"].get<json::string_t>());
+                silent = false;
                 if (parsed["error"].find("code") != parsed["error"].end() && parsed["error"]["code"].is_number_integer()) {
                     // Keep the identifier: the code is what makes "Method not found" unambiguous
                     int code = parsed["error"]["code"].get<json::number_integer_t>();
+                    silent = code == YellowbackRpc::RpcErrors::IN_WARMUP_CODE;
                     if (code == YellowbackRpc::RpcErrors::METHOD_NOT_FOUND_CODE && !msg.contains(YellowbackRpc::RpcErrors::METHOD_NOT_FOUND))
                         msg = QString(YellowbackRpc::RpcErrors::METHOD_NOT_FOUND) % " (" % msg % ")";
                 }
@@ -230,6 +236,8 @@ void YellowbackController::refreshWallet() {
             walletAnswered = true;
             yedHeld     = YellowbackJson::toBool(w, "yed_held", false);
             yedUnlocked = YellowbackJson::toBool(w, "yed_unlocked", false);
+            // A wallet restored from its phrase is still looking for its coins in a chain that is complete
+            restoring   = YellowbackJson::toBool(w, "restore_in_progress", false);
             loadHeld();
             saveHeld();
             emit walletRead();
@@ -257,7 +265,7 @@ void YellowbackController::forgetWalletData() {
 
 void YellowbackController::saveHeld() {
     if (gate == nullptr || confirmedWallet.isEmpty() || gate->network().isEmpty() || !available || !balanceRead || !positionsRead) return;
-    if (!gate->completeAt(indexHeight)) return;     // the coins may come with a later block
+    if (restoring || !gate->completeAt(indexHeight)) return;     // the coins may come with a later block
     heldCents      = confirmed + unconfirmed;
     heldCollateral = activeCollateral() + otherCollateral();
     heldHeight     = indexHeight;
@@ -285,18 +293,22 @@ void YellowbackController::loadHeld() {
 
 // A node that builds its chain again answers for a height at which the coins may not have been there yet
 bool YellowbackController::behindRecord() const {
-    return gate != nullptr && gate->isSyncing() && holdsFunds() && heldHeight > indexHeight;
+    return holdsFunds() && (restoring || (gate != nullptr && gate->isSyncing() && heldHeight > indexHeight));
 }
 
-// While the node is syncing, that it knows of no coins does not say that there are none
+bool YellowbackController::catchingUp() const { return restoring || (gate != nullptr && gate->isSyncing()); }
+
+QString YellowbackController::whyCatchingUp() const {
+    return restoring ? tr("the wallet is still being restored") : tr("the node is still syncing");
+}
+
+// While the node is syncing or the wallet is being restored, that it knows of no coins does not say that there are none
 bool YellowbackController::balanceIsLive() const {
-    const bool syncing = gate != nullptr && gate->isSyncing();
-    return available && balanceKnown && !behindRecord() && !(syncing && confirmed + unconfirmed == 0);
+    return available && balanceKnown && !behindRecord() && !(catchingUp() && confirmed + unconfirmed == 0);
 }
 
 bool YellowbackController::positionsAreLive() const {
-    const bool syncing = gate != nullptr && gate->isSyncing();
-    return available && positionsKnown && !behindRecord() && !(syncing && positions->positionAt(0) == nullptr);
+    return available && positionsKnown && !behindRecord() && !(catchingUp() && positions->positionAt(0) == nullptr);
 }
 
 void YellowbackController::probe() {
@@ -884,7 +896,9 @@ YellowbackStatus YellowbackController::status() const {
         case FeatureGate::State::NotSet:
             st.available = false;
             st.headline  = holdsFunds()
-                ? tr("This wallet holds YED or vaults, but the vault upgrade is not active on this network: they are shown read-only. YED: %1. YEC in vaults: %2.").arg(balanceSummary(), collateralSummary())
+                ? (heldCents > 0 || heldCollateral > 0
+                       ? tr("This wallet holds YED or vaults, but the vault upgrade is not active on this network: they are shown read-only. YED: %1. YEC in vaults: %2.")
+                       : tr("This wallet has held YED, but the vault upgrade is not active on this network, so what it holds now is not known here. YED: %1. YEC in vaults: %2.")).arg(balanceSummary(), collateralSummary())
                 : tr("The vault upgrade is not scheduled on this network. This page is shown because \"Show upcoming features\" is on in the settings.");
             if (yedUnlocked)
                 st.headline += "\n" + tr("This node does not lock the outputs that carry your YED, so an ordinary YEC send could spend one and burn the YED it carries.");
@@ -1202,7 +1216,7 @@ QString YellowbackController::unknownAmount() const {
     if (yedHeld) return tr("unknown (this wallet has held YED)");
     if (gate != nullptr && gate->state(FeatureGate::VAULT) == FeatureGate::State::NotSet && walletAnswered && !holdsFunds())
         return tr("not scheduled on this network");
-    if (gate != nullptr && gate->isSyncing()) return tr("unknown (the node is still syncing)");
+    if (catchingUp()) return tr("unknown (%1)").arg(whyCatchingUp());
     return tr("unknown");
 }
 
@@ -1213,7 +1227,7 @@ QString YellowbackController::balanceSummary() const {
     QString line = YellowbackFormat::cents(live ? confirmed : 0) % tr(" YED");
     if (live && unconfirmed != 0) line += tr(" (%1 unconfirmed)").arg(YellowbackFormat::cents(unconfirmed));
     if (!vaultActive())           line += tr(" (from height %1)").arg(gate->height(FeatureGate::VAULT));
-    if (gate != nullptr && gate->isSyncing()) line += tr(" (so far: the node is still syncing)");
+    if (catchingUp()) line += tr(" (so far: %1)").arg(whyCatchingUp());
     return line;
 }
 
@@ -1245,7 +1259,7 @@ QString YellowbackController::collateralSummary() const {
     const qint64 zat   = live ? activeCollateral(&vaults) : 0;
     const qint64 other = live ? otherCollateral() : 0;
     const QString also = (other > 0 ? tr(" (+ %1 in vaults that are void or being claimed)").arg(YellowbackFormat::zec(other)) : QString())
-                         % (gate != nullptr && gate->isSyncing() ? tr(" (so far: the node is still syncing)") : QString());
+                         % (catchingUp() ? tr(" (so far: %1)").arg(whyCatchingUp()) : QString());
     if (vaults == 0) return tr("none (no active vault)") % also;
     QString line = tr("%1 in %2 active vault(s)").arg(YellowbackFormat::zec(zat)).arg(vaults);   // zec() carries the unit
     // its dollar value at the mint price, when the node has one
@@ -1708,7 +1722,8 @@ void YellowbackController::awaitPending(const QString& type, const QString& carr
         return true;
     };
     auto failedPoll = [=, this](const QString& what, const QString& e) {
-        if (*finished) return;
+        // The node is away: the transaction may still follow, so go on asking
+        if (*finished || silent) return;
         stop();
         if (err) err(tr("%1 failed while waiting for the %2 transaction: %3").arg(what).arg(type).arg(e));
     };
