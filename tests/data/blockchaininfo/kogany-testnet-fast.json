@@ -1,6 +1,7 @@
 {
   "_fixture": "In the form of koganyd (NetworkUpgradeInfo in crates/zakura-rpc/src/methods.rs, no \"info\"); PQREADY and Vault at one height, listed as Vault only",
   "chain": "test",
+  "testnetprofile": "fast",
   "blocks": 540000,
   "headers": 540000,
   "verificationprogress": 1.0,

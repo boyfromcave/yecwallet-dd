@@ -342,15 +342,11 @@ void Controller::getInfoThenRefresh(bool force) {
         } 
 
         // Call to see if the blockchain is syncing, and which upgrades the network has.
-        featureGate->poll(getConnection(), Settings::getInstance()->isTestnet(), curBlock, [=, this](const json& reply) {
-            auto progress    = reply["verificationprogress"].get<double>();
-            bool isSyncing   = progress < 0.9999; // 99.99%
-            int  blockNumber = reply["blocks"].get<json::number_unsigned_t>();
-
-            int estimatedheight = 0;
-            if (reply.find("estimatedheight") != reply.end()) {
-                estimatedheight = reply["estimatedheight"].get<json::number_unsigned_t>();
-            }
+        featureGate->poll(getConnection(), Settings::getInstance()->isTestnet(), curBlock, [=, this]() {
+            const double progress        = featureGate->progress();
+            const bool   isSyncing       = featureGate->isSyncing();
+            const int    blockNumber     = featureGate->tipHeight();
+            const int    estimatedheight = featureGate->estimatedHeight();
 
             Settings::getInstance()->setSyncing(isSyncing);
             Settings::getInstance()->setBlockNumber(blockNumber);

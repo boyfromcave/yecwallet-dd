@@ -84,8 +84,7 @@ std::optional<FeatureGate::Feature> FeatureGate::featureOf(const QString& addres
 bool FeatureGate::isForeign(const QString& address) const {
     QString net;
     if (chainName.isEmpty() || !featureOf(address, &net)) return false;
-    // koganyd reports "test" on regtest too
-    return net != chainName && !(net == "regtest" && chainName == "test");
+    return net != chainName;
 }
 
 QString FeatureGate::refusalFor(const QString& address) const {
@@ -140,8 +139,9 @@ void FeatureGate::implyPqReady(Entries& e) {
 }
 
 bool FeatureGate::applyBlockchainInfo(const json& reply) {
-    const int blocks = intOf(reply, "blocks");
-    if (blocks < 0) return false;
+    const int  blocks   = intOf(reply, "blocks");
+    const json progress = member(reply, "verificationprogress");
+    if (blocks < 0 || !progress.is_number()) return false;
 
     Entries next;
     next.fill({ State::NotSet, -1 });
@@ -190,6 +190,8 @@ bool FeatureGate::applyBlockchainInfo(const json& reply) {
 
     chainName = strOf(reply, "chain");
     profile   = strOf(reply, "testnetprofile");
+    verified  = progress.get<double>();
+    estimated = qMax(0, intOf(reply, "estimatedheight"));
     ++replies;
     set(next, blocks);
     save();
@@ -232,35 +234,44 @@ void FeatureGate::reset() {
     noDeposit.reset();
     chainName.clear();
     profile.clear();
+    verified  = 0;
+    estimated = 0;
     Entries unknown;
     set(unknown, -1);
 }
 
-// ── The last known state, per chain ───────────────────────────────────────────────────────
+// ── The last known state, per network ─────────────────────────────────────────────────────
 // Only the height is saved (-1: not set): the state follows from it and the current tip.
 
-static QString savedKey(const QString& chain, int feature) {
-    return "upgrades/" + chain + "/" + NAMES[feature];
+static QString savedKey(const QString& network, int feature) {
+    return "upgrades/" + network + "/" + NAMES[feature];
 }
 
 void FeatureGate::save() const {
     if (chainName.isEmpty()) return;
     QSettings s;
     for (int i = 0; i < FEATURE_COUNT; i++) {
-        const QString key = savedKey(chainName, i);
+        const QString key = savedKey(network(), i);
         bool ok = false;
         if (s.value(key).toInt(&ok) != entries[i].height || !ok) s.setValue(key, entries[i].height);
     }
+    // Once saved under the chain alone, whatever the profile: that may be another testnet's
+    if (!profile.isEmpty()) s.remove("upgrades/" + chainName);
 }
 
 void FeatureGate::restoreSaved(const QString& chain, int blocks) {
     QSettings s;
+    s.beginGroup("upgrades");
+    const QStringList saved = s.childGroups().filter(QRegularExpression("^" + QRegularExpression::escape(chain) + "(-|$)"));
+    s.endGroup();
+    if (saved.size() != 1) return;
+
     Entries next = entries;
     bool any = false;
     for (int i = 0; i < FEATURE_COUNT; i++) {
         if (next[i].state != State::Unknown) continue;
         bool ok = false;
-        const int at = s.value(savedKey(chain, i)).toInt(&ok);
+        const int at = s.value(savedKey(saved.first(), i)).toInt(&ok);
         if (!ok) continue;
         next[i] = at < 0 ? Entry{ State::NotSet, -1 } : Entry{ at <= blocks + 1 ? State::Active : State::Scheduled, at };
         any = true;
@@ -268,24 +279,22 @@ void FeatureGate::restoreSaved(const QString& chain, int blocks) {
     if (any) set(next, blocks);
 }
 
-void FeatureGate::poll(Connection* conn, bool testnet, int blocks, const std::function<void(json)>& cb) {
+void FeatureGate::poll(Connection* conn, bool testnet, int blocks, const std::function<void()>& cb) {
     if (conn == nullptr) return;
     auto payload = [](const char* method) {
         return json{ {"jsonrpc", "1.0"}, {"id", "someid"}, {"method", method} };
     };
     const int before = replies;
+    auto failed = [=, this]() {
+        // getinfo does not name regtest: there the saved state is mainnet's, and the node refuses
+        // what it does not know
+        restoreSaved(testnet ? "test" : "main", blocks);
+        conn->doRPCSafe(payload(YellowbackRpc::GETACTIVATION),
+            [=, this](const json& reply) { if (replies == before) applyActivation(reply); },
+            // "Method not found" says that Yellowback is not available, not that VAULT is not set
+            [](QNetworkReply*, const json&) {});
+    };
     conn->doRPCSafe(payload("getblockchaininfo"),
-        [=, this](const json& reply) {
-            applyBlockchainInfo(reply);
-            cb(reply);
-        },
-        [=, this](QNetworkReply*, const json&) {
-            // getinfo does not name regtest: there the saved state is mainnet's, and the node refuses
-            // what it does not know
-            restoreSaved(testnet ? "test" : "main", blocks);
-            conn->doRPCSafe(payload(YellowbackRpc::GETACTIVATION),
-                [=, this](const json& reply) { if (replies == before) applyActivation(reply); },
-                // "Method not found" says that Yellowback is not available, not that VAULT is not set
-                [](QNetworkReply*, const json&) {});
-        });
+        [=, this](const json& reply) { if (applyBlockchainInfo(reply)) cb(); else failed(); },
+        [=](QNetworkReply*, const json&) { failed(); });
 }
