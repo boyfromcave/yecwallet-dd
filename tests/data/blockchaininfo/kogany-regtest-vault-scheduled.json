@@ -1,6 +1,6 @@
 {
-  "_fixture": "In the form of koganyd (NetworkUpgradeInfo in crates/zakura-rpc/src/methods.rs, no \"info\"); Vault without a PQREADY entry; koganyd names regtest \"test\"",
-  "chain": "test",
+  "_fixture": "In the form of koganyd (NetworkUpgradeInfo in crates/zakura-rpc/src/methods.rs, no \"info\"); Vault without a PQREADY entry",
+  "chain": "regtest",
   "blocks": 140,
   "headers": 140,
   "verificationprogress": 1,

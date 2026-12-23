@@ -67,26 +67,35 @@ public:
     QString refusalFor(const QString& address) const;
     // Empty when the network has no such height
     std::optional<NoDeposit> saplingNoDeposit() const { return noDeposit; }
-    // getblockchaininfo.chain: "main", "test" or "regtest" (koganyd says "test" on regtest); empty until read
+    // getblockchaininfo.chain: "main", "test" or "regtest"; empty until read
     QString chain() const { return chainName; }
     // The chain, with the testnet's profile where the node names one: "main", "test-slow", "regtest"
     QString network() const { return profile.isEmpty() ? chainName : chainName + "-" + profile; }
     int     tipHeight() const { return tip; }
+    // How far the node has verified its chain, 0 to 1, and whether it is still catching up
+    double  progress() const { return verified; }
+    bool    isSyncing() const { return tip >= 0 && verified < 0.9999; }     // 99.99%
+    // The node's estimate of the network's height while it is syncing; 0 when it gives none
+    int     estimatedHeight() const { return estimated; }
 
     // The feature an address belongs to, by its shape, and the network of its prefix ("main", "test",
     // "regtest"). Empty for every other string.
     static std::optional<Feature> featureOf(const QString& address, QString* network = nullptr);
 
     // ── Feeding it ────────────────────────────────────────────────────────────────────────
-    // One getblockchaininfo on `conn`. The reply goes into the gate, then to `cb`. When the call fails
-    // the gate keeps what it knew, or takes the last state saved for this network, and asks
-    // yed_getactivation for VAULT. `testnet` and `blocks` are getinfo's, needed only for that case.
-    void    poll(Connection* conn, bool testnet, int blocks, const std::function<void(nlohmann::json)>& cb);
-    // One getblockchaininfo result; false (and nothing changed) when it is not one
+    // One getblockchaininfo on `conn`. `cb` is called once the gate has taken the reply, so its answers
+    // are the reply's. When the call fails, or the reply is not one, `cb` is not called: the gate keeps
+    // what it knew, or takes the last state saved for this network, and asks yed_getactivation for
+    // VAULT. `testnet` and `blocks` are getinfo's, needed only for that case.
+    void    poll(Connection* conn, bool testnet, int blocks, const std::function<void()>& cb);
+    // One getblockchaininfo result; false (and nothing changed) when it is not one: "blocks" and
+    // "verificationprogress" have to be there and of their type
     bool    applyBlockchainInfo(const nlohmann::json& reply);
     // One yed_getactivation result: VAULT only
     void    applyActivation(const nlohmann::json& reply);
-    // Replaces every Unknown by the state saved for this chain, judged at the height `blocks`
+    // Replaces every Unknown by the state saved for this chain, judged at the height `blocks`. The
+    // testnets are saved apart; when more than one of them is saved, which one this is cannot be told
+    // from the chain alone, and Unknown stays.
     void    restoreSaved(const QString& chain, int blocks);
     // A new connection: the node may be on another network
     void    reset();
@@ -113,6 +122,8 @@ private:
     QString                  chainName;
     QString                  profile;
     int                      tip     = -1;
+    double                   verified  = 0;
+    int                      estimated = 0;
     int                      replies = 0;       // successful replies so far
 };
 

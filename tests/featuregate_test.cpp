@@ -72,7 +72,7 @@ struct Wire {
         conn->nodeVersion = 6250000;
     }
     void poll(FeatureGate& g, bool testnet, int blocks) {
-        g.poll(conn.get(), testnet, blocks, [this](const json&) { replies++; });
+        g.poll(conn.get(), testnet, blocks, [this]() { replies++; });
     }
 };
 
@@ -163,7 +163,9 @@ private slots:
             j["upgrades"]["6d5b7a31"] = "x"; j["upgrades"]["59474e30"]["activationheight"] = "208";
             j["pqfeatures"] = json::array({1}); j["consensus"] = nullptr; j["saplingNoDeposit"] = 5; j["chain"] = 1; })));
         QCOMPARE(show(g), QString("A110 N S N N N"));
-        for (const json& bad : { json(nullptr), json::array(), json("x"), json::object(), json{ {"blocks", "7"} } })
+        for (const json& bad : { json(nullptr), json::array(), json("x"), json::object(), json{ {"blocks", "7"} },
+                                json{ {"blocks", 7} }, json{ {"blocks", 7}, {"verificationprogress", "1.0"} },
+                                json{ {"blocks", 7}, {"verificationprogress", nullptr} } })
             QVERIFY(!g.applyBlockchainInfo(bad));
         QCOMPARE(show(g), QString("A110 N S N N N"));
     }
@@ -300,12 +302,15 @@ private slots:
         QCOMPARE(g.network(), QString("test-fast"));
         QVERIFY(g.refusalFor("yqf1" + B32).contains("another network (main)"));
         QCOMPARE(g.refusalFor("yqtf1" + B32), QString(""));
-        // koganyd names regtest "test"
+        // koganyd names its networks as ycashd does: a regtest address is foreign on its testnet
         g.applyBlockchainInfo(fixture("kogany-testnet-fast"));
-        QCOMPARE(g.refusalFor("yqrf1" + B32), QString(""));
-        // but ycashd names it, and there a testnet address is foreign
-        g.applyBlockchainInfo(fixture("beta7-regtest-in-use"));
-        QVERIFY(g.refusalFor("tqf" + B58).contains("another network (test)"));
+        QCOMPARE(g.network(), QString("test-fast"));
+        QVERIFY(g.refusalFor("yqrf1" + B32).contains("another network (regtest)"));
+        for (const char* regtest : { "beta7-regtest-in-use", "kogany-regtest-vault-scheduled" }) {
+            g.applyBlockchainInfo(fixture(regtest));
+            QCOMPARE(g.network(), QString("regtest"));
+            QVERIFY(g.refusalFor("tqf" + B58).contains("another network (test)"));
+        }
     }
 
     // ── The call, and what happens when it fails ──────────────────────────────────────────
@@ -335,6 +340,46 @@ private slots:
         QCOMPARE(show(g), QString("A110 S150 S208 N N N"));
     }
 
+    // A reply that is no getblockchaininfo counts as a failed call: the caller, which would read it, is not called
+    void rejectedReplyIsNotPassedOn_data() {
+        QTest::addColumn<QString>("reply");
+        QTest::newRow("null")              << "null";
+        QTest::newRow("no blocks")         << R"({"verificationprogress":1.0})";
+        QTest::newRow("no progress")       << R"({"blocks":140})";
+        QTest::newRow("progress is null")  << R"({"blocks":140,"verificationprogress":null})";
+        QTest::newRow("progress is text")  << R"({"blocks":140,"verificationprogress":"1.0"})";
+        QTest::newRow("blocks is text")    << R"({"blocks":"140","verificationprogress":1.0})";
+    }
+    void rejectedReplyIsNotPassedOn() {
+        QFETCH(QString, reply);
+        Wire w;
+        FeatureGate g;
+        g.applyBlockchainInfo(fixture("ycash6-regtest-vault-tip-140"));
+        w.node.results["getblockchaininfo"] = json::parse(reply.toStdString());
+        w.poll(g, false, 140);
+        QTRY_COMPARE(w.node.methods, QStringList({ "getblockchaininfo", "yed_getactivation" }));
+        QTest::qWait(50);
+        QCOMPARE(w.replies, 0);
+        QCOMPARE(show(g), QString("A110 S150 S208 N N N"));
+        QCOMPARE(g.tipHeight(), 140);
+        w.node.results["getblockchaininfo"] = fixture("ycash6-regtest-vault-tip-149");
+        w.poll(g, false, 149);
+        QTRY_COMPARE(w.replies, 1);
+        QCOMPARE(show(g), QString("A110 A150 S208 N N N"));
+    }
+
+    void syncing() {
+        FeatureGate g;
+        QVERIFY(!g.isSyncing());                                                // nothing read
+        g.applyBlockchainInfo(edited("ycash6-testnet-slow", [](json& j) { j["verificationprogress"] = 0.5; j["estimatedheight"] = 3200000; }));
+        QVERIFY(g.isSyncing());
+        QCOMPARE(g.progress(), 0.5);
+        QCOMPARE(g.estimatedHeight(), 3200000);
+        g.applyBlockchainInfo(edited("ycash6-testnet-slow", [](json& j) { j["estimatedheight"] = "x"; }));
+        QVERIFY(!g.isSyncing());
+        QCOMPARE(g.estimatedHeight(), 0);
+    }
+
     void activationFallback() {
         Wire w;
         FeatureGate g;
@@ -351,13 +396,13 @@ private slots:
         QCOMPARE(show(g), QString("A150 A150 ? ? ? ?"));
     }
 
-    // The state of an earlier session stands in until the first good reply, per chain
+    // The state of an earlier session stands in until the first good reply, per network
     void savedState() {
         { FeatureGate g; g.applyBlockchainInfo(fixture("ycash6-testnet-slow")); }
         { FeatureGate g; g.applyBlockchainInfo(fixture("ycash6-mainnet-pqready-scheduled")); }
         QCOMPARE(QSettings().value("upgrades/main/PQReady").toInt(), 3150000);
         QCOMPARE(QSettings().value("upgrades/main/Vault").toInt(), -1);
-        QCOMPARE(QSettings().value("upgrades/test/Vault").toInt(), 3110000);
+        QCOMPARE(QSettings().value("upgrades/test-slow/Vault").toInt(), 3110000);
 
         Wire w;
         FeatureGate g;
@@ -376,6 +421,31 @@ private slots:
         FeatureGate other;
         other.restoreSaved("regtest", 5);
         QCOMPARE(show(other), QString("? ? ? ? ? ?"));
+    }
+
+    // Two testnets have their own heights: neither replaces the other's, and neither stands in for the other
+    void savedStatePerTestnet() {
+        { FeatureGate g; g.applyBlockchainInfo(fixture("ycash6-testnet-slow")); }
+        { FeatureGate g; g.applyBlockchainInfo(fixture("ycash6-testnet-fast")); }
+        QCOMPARE(QSettings().value("upgrades/test-slow/Vault").toInt(), 3110000);
+        QCOMPARE(QSettings().value("upgrades/test-fast/Vault").toInt(), 510400);
+        FeatureGate g;
+        g.restoreSaved("test", 540000);
+        QCOMPARE(show(g), QString("? ? ? ? ? ?"));
+    }
+
+    // Saved by a build that kept every testnet under "test"
+    void savedStateOfAnOlderBuild() {
+        QSettings().setValue("upgrades/test/PQReady", 510400);
+        QSettings().setValue("upgrades/test/Vault", "x");
+        FeatureGate g;
+        g.restoreSaved("test", 540000);
+        QCOMPARE(show(g), QString("A510400 ? ? ? ? ?"));                        // all there is; what is no height is left out
+        g.applyBlockchainInfo(fixture("ycash6-testnet-slow"));
+        QVERIFY(!QSettings().contains("upgrades/test/PQReady"));                // and gone with the first good reply
+        FeatureGate later;
+        later.restoreSaved("test", 3109998);
+        QCOMPARE(show(later), QString("A3090000 S3110000 N N N N"));
     }
 };
 
