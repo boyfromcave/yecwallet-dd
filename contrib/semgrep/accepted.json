@@ -85,7 +85,7 @@
       "by": "semgrep CI setup",
       "date": "2026-10-23"
     },
-    "87fabdb9f116487e": {
+    "8734fd1c87dad8da": {
       "rule": "0xdea.rules.c.raptor-format-string-bugs",
       "path": "src/yellowbackcontroller.cpp",
       "reason": "The callee is the ErrFn / std::function<void(QString)> callback parameter named `err`, not BSD err(3): it takes one QString and formats nothing, so there is no format string (0xdea matches the name).",
