@@ -2,7 +2,7 @@
 
 YecWallet's Yellowback tab drives Ycash Yellowback (YED) on a node built from `upgrade/vault`: the
 Ycash vault upgrade (`UPGRADE_VAULT`, branch ID `6d5b7a31`), with YED as the rule module of the
-upgrade's vault primitive. The wallet accepts `rpcversion` 9 (beta2), 10 (beta3) and 11 (beta4)
+upgrade's vault primitive. The wallet accepts `rpcversion` 9 (beta2) to 15 (6.25.0-beta7)
 (`Settings::getYellowbackMinRpcVersion` to `getYellowbackRpcVersion`); a node at any other version
 disables the tab, which names the accepted range and the node's number. The sections on rpcversion
 7 and 8 below are the history of those steps. Yellowback's rules are
