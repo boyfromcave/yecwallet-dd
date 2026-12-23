@@ -705,11 +705,11 @@ private slots:
         QVERIFY(banner != nullptr && !banner->isHidden());
     }
 
-    void contractVersionIsFourteen() {
-        // PQREADY (14, no yed_* shape change) is the newest contract; 9 to 13 still accepted
-        QCOMPARE(YellowbackRpc::RPC_VERSION, 14);
+    void contractVersionIsFifteen() {
+        // 6.25.0-beta7 (15, no yed_* shape change) is the newest contract; 9 to 14 still accepted
+        QCOMPARE(YellowbackRpc::RPC_VERSION, 15);
         QCOMPARE(YellowbackRpc::MIN_RPC_VERSION, 9);
-        QCOMPARE(Settings::getYellowbackRpcVersion(), 14);
+        QCOMPARE(Settings::getYellowbackRpcVersion(), 15);
         QCOMPARE(Settings::getYellowbackMinRpcVersion(), 9);
     }
 
@@ -724,11 +724,11 @@ private slots:
         QCOMPARE(YellowbackController::describePayee("yrf" + QString(50, 'A')), "yrf" + QString(50, 'A'));   // a YED owner form is no payee
     }
 
-    // The PQREADY handshake: 9 (a beta2 node), 10 (beta3), 11 (beta4), 12 (Yugen), 13 (Yugen free movement) and 14
-    // (PQREADY) are accepted, 8 (the pre-D-9 post-quantum address form) and 15 are refused with the numbers named, and
+    // The handshake: 9 (a beta2 node), 10 (beta3), 11 (beta4), 12 (Yugen), 13 (Yugen free movement), 14 (PQREADY) and 15
+    // (6.25.0-beta7) are accepted, 8 (the pre-D-9 post-quantum address form) and 16 are refused with the numbers named, and
     // nothing is enabled outside the window.
-    void handshakeAcceptsRpcVersionNineToFourteen() {
-        for (int v : { 9, 10, 11, 12, 13, 14 }) {
+    void handshakeAcceptsRpcVersionNineToFifteen() {
+        for (int v : { 9, 10, 11, 12, 13, 14, 15 }) {
             Harness h;
             json info = infoActive();
             info["rpcversion"] = v;
@@ -736,14 +736,14 @@ private slots:
             QVERIFY(h.ctl.isVersionOk());
             QVERIFY(h.ctl.isAvailable());
         }
-        for (int v : { 8, 15 }) {
+        for (int v : { 8, 16 }) {
             Harness h;
             json info = infoActive();
             info["rpcversion"] = v;
             h.feed(info, statsOpen(), activationActive());
             QVERIFY(!h.ctl.isAvailable());
             QVERIFY(!h.ctl.isVersionOk());
-            QVERIFY(h.label("lblBanner").contains("versions 9 to 14"));
+            QVERIFY(h.label("lblBanner").contains("versions 9 to 15"));
             QVERIFY(h.label("lblBanner").contains(QString("version %1").arg(v)));
             QVERIFY(!h.button("btnMint")->isEnabled());
         }
@@ -890,7 +890,7 @@ private slots:
         info["rpcversion"] = 2;
         h.feed(info);
         QVERIFY(!h.ctl.isAvailable());
-        QVERIFY(h.label("lblBanner").contains("versions 9 to 14"));
+        QVERIFY(h.label("lblBanner").contains("versions 9 to 15"));
         QVERIFY(h.label("lblBanner").contains("version 2"));
     }
 

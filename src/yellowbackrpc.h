@@ -59,7 +59,8 @@ namespace YellowbackRpc {
 // shape change): 9 to 12 are accepted. 13 is the free-movement Yugen node (6.23.0-beta5; no yed_* shape change): 9 to 13.
 // 14 is the PQREADY node (6.25.0; the PQREADY slot and its post-quantum coinbase rule, getblocktemplate.pqcoinbase;
 // no yed_*, vault_* or set_* shape change): 9 to 14.
-constexpr int RPC_VERSION = 14;
+// 15 is 6.25.0-beta7 (its post-quantum features; no yed_*, vault_* or set_* shape change): 9 to 15.
+constexpr int RPC_VERSION = 15;
 constexpr int MIN_RPC_VERSION = 9;   // 8 prints the pre-D-9 post-quantum address form this wallet refuses
 
 // ── Methods (node context) ────────────────────────────────────────────────────────────────

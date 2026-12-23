@@ -79,7 +79,7 @@ jobs:
         # is not on GitHub yet. A pull request whose head branch exists on the node repo compares that
         # branch's copy (the wallet and node copies move together, e.g. vaults/kogany-compat).
         # The Yugen line (rpcversion 12) is ycash6's only: ycash-dd has no upgrade/yugen, so that
-        # branch compares with ycash6 upgrade/yugen's copy, and the PQREADY line (rpcversion 14) with
+        # branch compares with ycash6 upgrade/yugen's copy, and the PQREADY line (rpcversion 15) with
         # ycash6 upgrade/pqready's; every other branch with ycash-dd's.
         env:
           BRANCH: ${{ github.base_ref || github.ref_name }}
@@ -94,7 +94,7 @@ jobs:
             ci/q*|upgrade/quantum-vaults|q/*) node=upgrade/quantum-vaults ;;
             ci/upgrade*|upgrade/vault)    node=upgrade/vault ;;
             ci/yugen*|upgrade/yugen)      node=upgrade/yugen; repo=$NODE_REPO_YCASH6 ;;   # rpcversion 12 contract
-            upgrade/pqready)              node=upgrade/pqready; repo=$NODE_REPO_YCASH6 ;;   # rpcversion 14 contract
+            upgrade/pqready)              node=upgrade/pqready; repo=$NODE_REPO_YCASH6 ;;   # rpcversion 15 contract
             *)                            node=feature/yellowback-price-attest ;;
           esac
           if [ -n "${HEAD_REF:-}" ] \

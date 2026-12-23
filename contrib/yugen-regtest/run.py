@@ -90,7 +90,7 @@ def main():
             except Exception:
                 time.sleep(1)
         info = rpc('yugen_getinfo')
-        check(info.get('rpcversion') in (12, 13, 14) or rpc('yed_getinfo').get('rpcversion') in (12, 13, 14), 'node rpcversion 12 to 14')
+        check(info.get('rpcversion') in (12, 13, 14, 15) or rpc('yed_getinfo').get('rpcversion') in (12, 13, 14, 15), 'node rpcversion 12 to 15')
         mine(140)
         t = rpc('getnewaddress'); z = rpc('z_getnewaddress', 'sapling')
         pqs = rpc('getnewaddress', '', 'pqslh'); pqf = rpc('getnewaddress', '', 'pq')
