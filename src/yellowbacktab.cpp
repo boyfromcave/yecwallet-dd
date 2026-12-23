@@ -223,7 +223,7 @@ void YellowbackTab::setController(YellowbackController* controller) {
         updateBanner();
         updateMintGate();
     });
-    QObject::connect(ctl, &YellowbackController::infoUpdated,         this, [=, this]() { updateBanner(); updateOverview(); updateMintClasses(); updateVaultButtons(); updateAttestors(); });
+    QObject::connect(ctl, &YellowbackController::infoUpdated,         this, [=, this]() { updateBanner(); updateOverview(); updateBalances(); updateMintClasses(); updateVaultButtons(); updateAttestors(); });
     QObject::connect(ctl, &YellowbackController::priceUpdated,        this, [=, this]() { updateOverview(); });
     QObject::connect(ctl, &YellowbackController::attestorsUpdated,    this, [=, this]() { updateAttestors(); });
     QObject::connect(ctl, &YellowbackController::selectionUpdated,    this, [=, this]() { updateMintAttest(); });
@@ -440,7 +440,7 @@ void YellowbackTab::updateOverview() {
     const json& up   = ctl->upgrade();
 
     uiOverview->lblNetwork->setText(ctl->network().isEmpty() ? "-" : ctl->network());
-    uiOverview->lblIndexHeight->setText(QString::number(ctl->height()) %
+    uiOverview->lblIndexHeight->setText(info.empty() ? QString("-") : QString::number(ctl->height()) %
         (ctl->isSynced() ? tr(" (at the chain tip)") : tr(" (chain at %1)").arg(ctl->chainHeight())));
     uiOverview->lblYecBalance->setText(Settings::getZECUSDDisplayFormat(ctl->yecBalance()));
 
@@ -468,14 +468,14 @@ void YellowbackTab::updateOverview() {
     }
 
     // Prices: P_mid headline, P_mint / P_claim, σ (§4.8 Overview row); null renders "undefined"
-    uiOverview->lblYecPrice->setText(YellowbackJson::isNull(s, Stats::P_MID)
+    uiOverview->lblYecPrice->setText(s.empty() ? QString("-") : YellowbackJson::isNull(s, Stats::P_MID)
         ? tr("undefined (too few quoted blocks)")
         : YellowbackFormat::price(YellowbackJson::toInt(s, Stats::P_MID)) % tr(" per YEC"));
-    uiOverview->lblMintClaimPrice->setText(YellowbackFormat::priceOrUndefined(s, Stats::P_MINT) % " / " %
+    uiOverview->lblMintClaimPrice->setText(s.empty() ? QString("-") : YellowbackFormat::priceOrUndefined(s, Stats::P_MINT) % " / " %
                                            YellowbackFormat::priceOrUndefined(s, Stats::P_CLAIM));
     uiOverview->lblSigma->setText(s.empty() ? "-" : YellowbackFormat::bpsAsMultiplier(YellowbackJson::toInt(s, Stats::SIGMA_MULT_BPS, 10000)));
 
-    uiOverview->lblGlobalRatio->setText(YellowbackJson::isNull(s, Stats::GLOBAL_RATIO_BPS)
+    uiOverview->lblGlobalRatio->setText(s.empty() ? QString("-") : YellowbackJson::isNull(s, Stats::GLOBAL_RATIO_BPS)
         ? tr("undefined (no supply or no mint price)")
         : YellowbackFormat::bpsAsPercent(YellowbackJson::toInt(s, Stats::GLOBAL_RATIO_BPS)));
 
@@ -502,20 +502,21 @@ void YellowbackTab::updateOverview() {
         const QString limit = ctl->mintLimit();
         const QStringList halts = YellowbackJson::strings(ctl->stats(), Stats::HALT_MASK);
         QString shortStatus;
-        if (!blocker.isEmpty())      shortStatus = halts.isEmpty() ? tr("paused (supply cap)") : tr("paused: %1").arg(halts.join(", "));
+        if (s.empty())               shortStatus = "-";
+        else if (!blocker.isEmpty()) shortStatus = halts.isEmpty() ? tr("paused (supply cap)") : tr("paused: %1").arg(halts.join(", "));
         else if (!limit.isEmpty())   shortStatus = tr("limited to class %1").arg(ctl->mintableClasses().join(tr(" or ")));
         else                         shortStatus = tr("open");
         uiOverview->lblMintStatus->setText(shortStatus);
         uiOverview->lblMintStatus->setToolTip(!blocker.isEmpty() ? blocker : !limit.isEmpty() ? limit : tr("Every term class can mint now."));
     }
 
-    uiOverview->lblSupply->setText(YellowbackFormat::cents(YellowbackJson::toInt(s, Stats::SUPPLY_CENTS)) % " / " %
+    uiOverview->lblSupply->setText(s.empty() ? QString("-") : YellowbackFormat::cents(YellowbackJson::toInt(s, Stats::SUPPLY_CENTS)) % " / " %
                                    YellowbackFormat::zec(YellowbackJson::toInt(s, Stats::COLLATERAL_ZAT)));
-    uiOverview->lblVaults->setText(QString::number(YellowbackJson::toInt(s, Stats::ACTIVE_VAULTS)) % " / " %
+    uiOverview->lblVaults->setText(s.empty() ? QString("-") : QString::number(YellowbackJson::toInt(s, Stats::ACTIVE_VAULTS)) % " / " %
                                    QString::number(YellowbackJson::toInt(s, Stats::VOID_VAULTS)) % " / " %
                                    QString::number(YellowbackJson::toInt(s, Stats::CLOSED_VAULTS)) % " / " %
                                    QString::number(YellowbackJson::toInt(s, Stats::CLAIMED_VAULTS)));
-    uiOverview->lblUnbacked->setText(YellowbackFormat::cents(YellowbackJson::toInt(s, Stats::UNBACKED_CENTS)));
+    uiOverview->lblUnbacked->setText(s.empty() ? QString("-") : YellowbackFormat::cents(YellowbackJson::toInt(s, Stats::UNBACKED_CENTS)));
 
     // v3: the two pool cross-section prices and the arming state at the tip, from yed_getprice
     const json& pr = ctl->price();
@@ -545,6 +546,14 @@ void YellowbackTab::updateOverview() {
 
 void YellowbackTab::updateBalances() {
     if (ctl == nullptr) return;
+    if (!ctl->balanceIsLive()) {
+        // The amount of an earlier time, with its height, or that it is not known: never the 0 of a node that
+        // cannot answer
+        uiOverview->lblYedConfirmed->setText(ctl->balanceSummary());
+        uiOverview->lblYedUnconfirmed->setText("-");
+        uiSend->lblAvailable->setText(ctl->balanceSummary());
+        return;
+    }
     uiOverview->lblYedConfirmed->setText(YellowbackFormat::cents(ctl->confirmedCents()));
     uiOverview->lblYedUnconfirmed->setText(YellowbackFormat::cents(ctl->unconfirmedCents()));
     // W1 (DigiByte v9.26.7 639542cb): Send offers what the node can spend now, not the confirmed total, which
@@ -790,6 +799,10 @@ void YellowbackTab::doSend() {
     const qint64 minOut = ctl->minOutputCents();
     if (cents < minOut) {
         uiSend->lblSendHint->setText(tr("The smallest YED payment is %1.").arg(YellowbackFormat::cents(minOut)));
+        return;
+    }
+    if (!ctl->balanceIsLive()) {
+        uiSend->lblSendHint->setText(tr("What can be spent is not known now."));
         return;
     }
     if (cents > ctl->spendableCents()) {
@@ -1590,7 +1603,8 @@ void YellowbackTab::updateVaultButtons() {
     if (p == nullptr) {
         const int shown = uiPositions->tblPositions->model() ? uiPositions->tblPositions->model()->rowCount(QModelIndex()) : 0;
         const int owned = ctl->positionsModel()->rowCount(QModelIndex());
-        uiPositions->lblVaultAction->setText(owned == 0 ? tr("You own no vaults.")
+        uiPositions->lblVaultAction->setText(!ctl->positionsAreLive() && ctl->positionsModel()->positionAt(0) == nullptr ? tr("This node does not list your vaults now. YEC in vaults: %1.").arg(ctl->collateralSummary())
+                                           : owned == 0 ? tr("You own no vaults.")
                                            : shown == 0 ? tr("No vault matches the filter; %1 in all (\"Show: All\").").arg(owned)
                                            : tr("Select a vault to see what can be done with it."));
         uiPositions->btnWhyVoid->setEnabled(false);
@@ -2636,7 +2650,8 @@ void YellowbackTab::updateRedeemPage() {
     if (sel == nullptr) {
         uiRedeem->lblBurn->setText("-");
         uiRedeem->lblCollateral->setText("-");
-        uiRedeem->lblRedeemHint->setText(list.isEmpty() ? tr("No vault of yours is redeemable right now.") : QString());
+        uiRedeem->lblRedeemHint->setText(!ctl->positionsAreLive() ? tr("This node does not list your vaults now.")
+                                           : list.isEmpty() ? tr("No vault of yours is redeemable right now.") : QString());
         uiRedeem->btnStart->setEnabled(false);
     } else {
         bool isVoid = sel->status == YellowbackRpc::Position::STATUS_VOID;

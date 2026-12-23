@@ -233,6 +233,30 @@ private slots:
         QCOMPARE(g.blocksLeft(FeatureGate::PQREADY), 0);
     }
 
+    void countdownWhileSyncing() {
+        FeatureGate g;
+        const QDateTime now(QDate(2026, 12, 23), QTime(10, 0));
+        auto at = [&](int blocks, double progress, int estimated) {
+            g.applyBlockchainInfo(edited("ycash6-regtest-vault-tip-140", [=](json& j) {
+                j["blocks"] = blocks; j["verificationprogress"] = progress; j["estimatedheight"] = estimated; }));
+        };
+        at(100, 0.5, 180);
+        QCOMPARE(g.countdown(FeatureGate::VAULT, now), QString("height 150 (the network has probably passed it; this node is still syncing, at height 100)"));
+        QCOMPARE(g.countdown(FeatureGate::YUGEN, now), QString("height 208 (about 28 blocks, around 2026-12-23 10:35)"));
+        QCOMPARE(g.blocksLeft(FeatureGate::VAULT), 0);
+        QSignalSpy countdown(&g, &FeatureGate::countdownChanged);
+        at(100, 0.5, 190);                                                      // the same tip
+        QCOMPARE(countdown.count(), 1);
+        QCOMPARE(g.blocksLeft(FeatureGate::YUGEN), 18);
+        at(100, 0.5, 100);                                                      // no estimate
+        QCOMPARE(g.countdown(FeatureGate::VAULT, now), QString("height 150 (this node is still syncing, at height 100)"));
+        QCOMPARE(g.blocksLeft(FeatureGate::VAULT), -1);
+        // From the saved heights alone it is not known whether the node is syncing
+        FeatureGate saved;
+        saved.restoreSaved("regtest", 120);
+        QCOMPARE(saved.countdown(FeatureGate::VAULT, now), QString("height 150 (this node is at height 120)"));
+    }
+
     // ── Addresses ─────────────────────────────────────────────────────────────────────────
     void addressShapes() {
         // The address versions of the beta7 contract give the prefixes the gate looks for

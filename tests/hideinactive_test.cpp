@@ -157,6 +157,7 @@ class HideInactiveTest : public QObject {
         auto label = w->yellowbackTab->findChild<QLabel*>("lblBanner"), status = w->yellowbackTab->findChild<QLabel*>("lblStatus");
         return (label->isHidden() ? QString() : label->text()) + "|" + (status->isHidden() ? QString() : status->text());
     }
+    QString tabLabel(const char* name) { return w->yellowbackTab->findChild<QLabel*>(name)->text(); }
     bool canSendYed() { return w->yellowbackTab->findChild<QPushButton*>("btnSend")->isEnabled(); }
 
 private slots:
@@ -323,7 +324,13 @@ private slots:
         node->methods.clear();
         open();
         QTRY_VERIFY(hasTab());
-        QVERIFY(w->balYed->text().contains("12.34"));
+        QTRY_COMPARE(w->balYed->text(), QString("last seen $12.34 YED at height 160; read-only"));
+        // and on the pages: the node has no answer, so no 0 stands there
+        QCOMPARE(tabLabel("lblYedConfirmed"), w->balYed->text());
+        QCOMPARE(tabLabel("lblAvailable"), w->balYed->text());
+        for (const char* l : { "lblYedUnconfirmed", "lblSupply", "lblVaults", "lblUnbacked", "lblIndexHeight", "lblMintStatus" })
+            QCOMPARE(tabLabel(l), QString("-"));
+        QVERIFY2(banner().contains("$12.34 YED"), qPrintable(banner()));
         QCOMPARE(node->yedCalls(), 0);
 
         // The node is started again with another wallet while this one stays open
@@ -343,13 +350,262 @@ private slots:
         QVERIFY(!hasRows());
     }
 
+    void holdVault(qint64 zat, const char* status = "ACTIVE") {
+        using namespace YellowbackRpc;
+        node->results[LISTPOSITIONS] = json::array({ { {Position::TXID, std::string(64, 'e')}, {Position::STATUS, status},
+                                                       {Position::COLLATERAL_ZAT, zat}, {Position::LOCK_HEIGHT, 900} } });
+    }
+    void syncing(int estimated) {
+        node->results["getblockchaininfo"]["verificationprogress"] = 0.5;
+        if (estimated > 0) node->results["getblockchaininfo"]["estimatedheight"] = estimated;
+    }
+
+    // A node that builds its chain again, and one that has the upgrade but no Yellowback
+    void heldFundsWhereTheNodeCannotAnswer() {
+        const QMap<QString, int> heights{ { "PQReady", 110 }, { "Vault", 150 } };
+        const QString yed = "last seen $12.34 YED at height 160", vaults = "last seen 7 YEC at height 160";
+        auto hold = [&]() { node->results["yed_getbalance"][YellowbackRpc::Balance::CONFIRMED_CENTS] = 1234; holdVault(700000000); };
+        node->chain(160, heights);
+        hold();
+        open();
+        QTRY_COMPARE(QSettings().value("yellowback/held/regtest/aaaaaaaaaaaaaaaa/height").toInt(), 160);
+        QCOMPARE(w->balYed->text(), QString("$12.34 YED"));
+        QVERIFY(w->balVaultCollateral->text().startsWith("7 YEC in 1 active vault(s)"));
+        close();
+
+        // Below the upgrade: scheduled, as far as this node knows
+        node->chain(100, heights);
+        node->results["yed_getinfo"][YellowbackRpc::Info::HEIGHT] = -1;
+        syncing(400);
+        open();
+        QTRY_COMPARE(w->balYed->text(), yed);
+        QCOMPARE(w->balVaultCollateral->text(), vaults);
+        QCOMPARE(tabLabel("lblYedConfirmed"), yed);
+        QVERIFY2(tabLabel("lblVaultAction").contains(vaults), qPrintable(tabLabel("lblVaultAction")));
+        QVERIFY(hasRows());
+
+        // Past the upgrade, but not yet at the blocks with the coins: the node answers 0
+        node->chain(155, heights);
+        syncing(400);
+        tick();
+        QTRY_VERIFY(yb().isAvailable() && gate().tipHeight() == 155);
+        QTest::qWait(100);
+        QCOMPARE(w->balYed->text(), yed);
+        QCOMPARE(w->balVaultCollateral->text(), vaults);
+        QCOMPARE(tabLabel("lblYedConfirmed"), yed);
+        QCOMPARE(QSettings().value("yellowback/held/regtest/aaaaaaaaaaaaaaaa/cents").toInt(), 1234);
+
+        node->chain(400, heights);
+        hold();
+        tick();
+        QTRY_COMPARE(w->balYed->text(), QString("$12.34 YED"));
+        QVERIFY(w->balVaultCollateral->text().startsWith("7 YEC in 1 active vault(s)"));
+
+        // Vault is active, Yellowback is not available
+        node->chain(401, heights);
+        node->results.remove("yed_getinfo");
+        tick();
+        QTRY_COMPARE(w->balYed->text(), QString("last seen $12.34 YED at height 400"));
+        QCOMPARE(w->balVaultCollateral->text(), QString("last seen 7 YEC at height 400"));
+    }
+
+    // YEC in a vault that is void is still the wallet's
+    void heldVoidVault() {
+        node->chain(160, { { "PQReady", 110 }, { "Vault", 150 } });
+        holdVault(700000000, "VOID");
+        open();
+        QTRY_VERIFY(QSettings().contains("yellowback/held/regtest/aaaaaaaaaaaaaaaa/collateral"));
+        node->chain(161, { { "PQReady", 110 } });
+        tick();
+        QTRY_COMPARE(w->balVaultCollateral->text(), QString("last seen 7 YEC at height 160; read-only"));
+        QTest::qWait(100);
+        QVERIFY(hasTab());
+    }
+
+    // The Yugen balance is recorded too: many nodes do not report it at all
+    void heldYugenStaysVisible() {
+        const json none = node->results["z_gettotalbalance"];
+        const QString seen = "+ Yugen last seen 5.1 YEC at height 220";
+        auto yugen = [&](const char* amount) { node->results["z_gettotalbalance"]["yugen"] = amount; };
+        node->chain(220, { { "PQReady", 110 }, { "Yugen", 208 } });
+        yugen("5.00");
+        node->results["z_gettotalbalance"]["yugen_pending"] = "0.10";
+        open();
+        QTRY_VERIFY(shielded().contains("+ Yugen 5 YEC"));
+        QTRY_VERIFY(QSettings().contains("yugen/held/regtest/aaaaaaaaaaaaaaaa/height"));
+
+        // a node without the height, with it, and one that has not come to it: none reports the account
+        node->results["z_gettotalbalance"] = none;
+        int tip = 221;
+        for (const QMap<QString, int>& heights : { QMap<QString, int>{}, { { "Yugen", 208 } }, { { "Yugen", 500 } } }) {
+            node->chain(tip++, heights);
+            tick();
+            QTRY_VERIFY2(shielded().contains(seen), qPrintable(shielded()));
+            QTRY_COMPARE(gate().height(FeatureGate::YUGEN), heights.value("Yugen", -1));
+            QTRY_VERIFY2(shielded().contains(seen), qPrintable(shielded()));
+            QVERIFY(w->ui->balSheilded->toolTip().contains("reports no Yugen account"));
+        }
+
+        // after a start, on a node whose account has an error, and on one that builds its chain again
+        close();
+        node->chain(224, { { "Yugen", 208 } });
+        yugen("0.00");
+        node->results["z_gettotalbalance"]["yugen_error"] = "boom";
+        open();
+        QTRY_VERIFY2(shielded().contains(seen), qPrintable(shielded()));
+        QVERIFY(w->ui->balSheilded->toolTip().contains("boom"));
+        node->results["z_gettotalbalance"].erase("yugen_error");
+        node->chain(210, { { "Yugen", 208 } });
+        syncing(0);
+        tick();
+        QTRY_VERIFY(w->ui->balSheilded->toolTip().contains("still syncing"));
+        QVERIFY2(shielded().contains(seen), qPrintable(shielded()));
+
+        // another wallet has its own
+        node->chain(225, { { "Yugen", 208 } });
+        node->results["z_gettotalbalance"] = none;
+        node->results["getwalletinfo"]["mnemonic_seedfp"] = std::string(64, 'c');
+        tick();
+        QTRY_VERIFY2(shielded().contains("+ Yugen unknown"), qPrintable(shielded()));
+        QCOMPARE(QSettings().value("yugen/held/regtest/aaaaaaaaaaaaaaaa/amount").toString(), QString("5.10000000"));
+        QVERIFY(!QSettings().contains("yugen/held/regtest/cccccccccccccccc/amount"));
+    }
+
+    // The node has another wallet while this one stays open, and is slow to name it
+    void nothingIsSavedForAWalletNotYetNamed_data() {
+        QTest::addColumn<QString>("record");
+        QTest::addColumn<double>("first");
+        QTest::addColumn<double>("second");
+        QTest::newRow("YED")   << "yellowback/held/regtest/%1/cents" << 1234.0 << 99.0;
+        QTest::newRow("Yugen") << "yugen/held/regtest/%1/amount"     << 5.0    << 1.0;
+    }
+    void nothingIsSavedForAWalletNotYetNamed() {
+        QFETCH(QString, record);
+        QFETCH(double, first);
+        QFETCH(double, second);
+        auto recorded = [&](char wallet) { return QSettings().value(record.arg(QString(16, wallet)), -1).toDouble(); };
+        auto answer = [&](int tip, int cents, const char* yugen) {
+            node->chain(tip, { { "PQReady", 110 }, { "Vault", 150 }, { "Yugen", 160 } });
+            node->results["yed_getbalance"][YellowbackRpc::Balance::CONFIRMED_CENTS] = cents;
+            node->results["z_gettotalbalance"]["yugen"] = yugen;
+        };
+        answer(170, 1234, "5.00");
+        open();
+        QTRY_COMPARE(recorded('a'), first);
+
+        const json info = node->results.take("getwalletinfo");
+        answer(171, 99, "1.00");
+        tick();
+        QTRY_VERIFY(shielded().contains("+ Yugen 1 YEC"));
+        QTRY_COMPARE(yb().confirmedCents(), 99);
+        QTest::qWait(100);
+        QCOMPARE(recorded('a'), first);
+
+        node->results["getwalletinfo"] = info;
+        node->results["getwalletinfo"]["mnemonic_seedfp"] = std::string(64, 'b');
+        answer(172, 99, "1.00");
+        tick();
+        QTRY_COMPARE(recorded('b'), second);
+        QCOMPARE(recorded('a'), first);
+    }
+
+    // One failed yed_getinfo is not the last word
+    void yellowbackIsAskedAgain() {
+        const QMap<QString, int> heights{ { "PQReady", 110 }, { "Vault", 150 } };
+        auto asked = [&]() { return node->methods.count("yed_getinfo"); };
+        node->chain(140, heights);
+        const json good = node->results.take("yed_getinfo");
+        open();
+        QTRY_COMPARE(gate().state(FeatureGate::VAULT), State::Scheduled);
+        QTRY_COMPARE(asked(), 1);
+        // at every block, but not more than once a minute
+        for (int tip = 141; tip < 145; tip++) {
+            node->chain(tip, heights);
+            node->results.remove("yed_getinfo");
+            tick();
+            QTRY_COMPARE(gate().tipHeight(), tip);
+        }
+        QCOMPARE(asked(), 1);
+        QVERIFY(!yb().isAvailable());
+
+        // the upgrade becomes active: asked at once
+        node->chain(150, heights);
+        tick();
+        QTRY_VERIFY(yb().isAvailable());
+        QVERIFY(canSendYed());
+
+        // and after a minute with no change of the upgrade
+        close();
+        node->chain(160, heights);
+        node->results.remove("yed_getinfo");
+        open();
+        QTRY_VERIFY2(banner().contains("has no Yellowback RPCs"), qPrintable(banner()));
+        yb().setProbeIntervalMs(0);
+        node->chain(161, heights);
+        tick();
+        QTRY_VERIFY(yb().isAvailable());
+        QVERIFY(canSendYed());
+    }
+
+    // The node was away: what it says of its chain and wallet before does not count any more
+    void connectionLostAndBack() {
+        const QMap<QString, int> heights{ { "PQReady", 110 }, { "Vault", 150 } };
+        node->chain(160, heights);
+        node->results["yed_getbalance"][YellowbackRpc::Balance::CONFIRMED_CENTS] = 1234;
+        open();
+        QTRY_VERIFY(QSettings().contains("yellowback/held/regtest/aaaaaaaaaaaaaaaa/cents"));
+        w->getRPC()->noConnection();
+        QCOMPARE(gate().state(FeatureGate::VAULT), State::Unknown);
+        QCOMPARE(w->balYed->text(), QString("last seen $12.34 YED at height 160"));
+        QVERIFY(hasTab());
+        QVERIFY(!canSendYed());
+        tick();                                                                 // the same height
+        QTRY_COMPARE(w->balYed->text(), QString("$12.34 YED"));
+        QTRY_VERIFY(canSendYed());
+        QTRY_VERIFY(!shielded().isEmpty());
+    }
+
+    // While the node syncs, the blocks left are counted from the network's height
+    void countdownWhileSyncing() {
+        const QMap<QString, int> heights{ { "PQReady", 110 }, { "Vault", 150 }, { "Yugen", 500 } };
+        node->chain(100, heights);
+        syncing(400);
+        open();
+        QTRY_VERIFY2(banner().contains("height 150 (the network has probably passed it; this node is still syncing, at height 100)"), qPrintable(banner()));
+        QVERIFY(w->ui->balSheilded->toolTip().contains("height 500 (about 100 blocks"));
+        // the node answers 0, but the coins may come with a later block
+        QTRY_VERIFY(yb().isAvailable());
+        QTest::qWait(100);
+        for (const QString& t : { w->balYed->text(), w->balVaultCollateral->text(), tabLabel("lblYedConfirmed") })
+            QCOMPARE(t, QString("unknown (the node is still syncing)"));
+        QVERIFY2(shielded().endsWith("+ Yugen (from height 500)"), qPrintable(shielded()));      // the network is at 400
+        node->chain(101, heights);
+        syncing(0);
+        tick();
+        QTRY_VERIFY2(banner().contains("height 150 (this node is still syncing, at height 101)"), qPrintable(banner()));
+        QTRY_VERIFY2(shielded().endsWith("+ Yugen unknown (from height 500)"), qPrintable(shielded()));
+
+        // past both, and the account is reported empty
+        node->chain(520, heights);
+        syncing(900);
+        node->results["z_gettotalbalance"]["yugen"] = "0.00";
+        tick();
+        QTRY_VERIFY2(shielded().endsWith("+ Yugen unknown"), qPrintable(shielded()));
+        QTRY_COMPARE(w->balYed->text(), QString("unknown (the node is still syncing)"));
+        node->results["getblockchaininfo"]["verificationprogress"] = 1.0;
+        tick();
+        QTRY_VERIFY2(shielded().endsWith("+ Yugen 0 YEC"), qPrintable(shielded()));
+        QTRY_COMPARE(w->balYed->text(), QString("$0.00 YED"));
+    }
+
     // The node says that the wallet held YED, and nothing is recorded here
     void heldYedOfUnknownAmount() {
         node->chain(5, { { "PQReady", 110 } });
         node->results["getwalletinfo"]["yed_held"] = true;
         open();
         QTRY_VERIFY(hasTab());
-        QVERIFY(w->balYed->text().contains("amount is not known"));
+        QVERIFY(w->balYed->text().contains("unknown (this wallet has held YED)"));
+        QCOMPARE(w->balVaultCollateral->text(), w->balYed->text());
     }
 
     void showUpcoming() {
@@ -394,7 +650,8 @@ private slots:
         QTest::newRow("not set, upcoming")  << 0   << "{}"                            << true  << "not scheduled" << "";
         QTest::newRow("scheduled")          << 208 << "{}"                            << false << "(from height 208)" << "starts at height 208 (about 108 blocks";
         QTest::newRow("active")             << 96  << R"({"yugen":"0.00"})"         << false << "+ Yugen" << "Yugen incoming";
-        QTest::newRow("active, no account") << 96  << "{}"                            << false << "" << "";
+        QTest::newRow("active, no account") << 96  << "{}"                            << false << "+ Yugen unknown" << "reports no Yugen account";
+        QTest::newRow("active, error")      << 96  << R"({"yugen":"0.00","yugen_error":"boom"})" << false << "+ Yugen unknown" << "Yugen account: boom";
     }
     void yugenText() {
         QFETCH(int, height);

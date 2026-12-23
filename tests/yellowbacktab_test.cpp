@@ -1384,7 +1384,7 @@ private slots:
     // and the total amount of YEC collateral in vaults" (F-22): the two lines the main window shows
     void balanceTabSummaryLines() {
         Harness h;
-        QCOMPARE(h.ctl.balanceSummary(), QString("-"));                // nothing known yet
+        QCOMPARE(h.ctl.balanceSummary(), QString("unknown"));              // nothing known yet
         json p2 = positionActive(); p2["txid"] = QString(64, 'e').toStdString(); p2["collateralZat"] = 10000000000; // 100 YEC
         json closed = positionActive(); closed["txid"] = QString(64, 'f').toStdString(); closed["status"] = "CLOSED";
         h.feedActive(331, json::array({positionActive(), p2, closed}), json(nullptr), 512345);
@@ -1396,6 +1396,10 @@ private slots:
         h.ctl.feed(infoActive(), statsOpen(), activationActive(), bal, json::array(), json(nullptr), json(nullptr));
         QCOMPARE(h.ctl.balanceSummary(), QString("$5,123.45 YED ($1.00 unconfirmed)"));
         QCOMPARE(h.ctl.collateralSummary(), QString("none (no active vault)"));
+        // YEC in a vault that is no longer active is not left out in silence
+        json voided = p2; voided["status"] = "VOID";
+        h.ctl.feed(json(nullptr), json(nullptr), json(nullptr), json(nullptr), json::array({voided}), json(nullptr), json(nullptr));
+        QCOMPARE(h.ctl.collateralSummary(), QString("none (no active vault) (+ 100 YEC in vaults that are void or being claimed)"));
     }
 
     // "sending to a regtest ys shielded address triggers 'Recipient Address ... is Invalid'" (F-24)

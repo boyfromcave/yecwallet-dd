@@ -42,14 +42,24 @@ static QString strOf(const json& o, const char* key) {
 
 // ── Questions ─────────────────────────────────────────────────────────────────────────────
 
+int FeatureGate::networkTip() const {
+    if (verified < 0) return -1;
+    if (!isSyncing()) return tip;
+    return estimated > tip ? estimated : -1;
+}
+
 int FeatureGate::blocksLeft(Feature f) const {
     if (state(f) != State::Scheduled) return 0;
-    return qMax(0, height(f) - tip);
+    const int from = networkTip();
+    return from < 0 ? -1 : qMax(0, height(f) - from);
 }
 
 QString FeatureGate::countdown(Feature f, const QDateTime& now) const {
     if (state(f) != State::Scheduled) return QString();
     const int left = blocksLeft(f);
+    if (verified < 0) return tr("height %1 (this node is at height %2)").arg(height(f)).arg(tip);
+    if (left < 0)     return tr("height %1 (this node is still syncing, at height %2)").arg(height(f)).arg(tip);
+    if (left == 0)    return tr("height %1 (the network has probably passed it; this node is still syncing, at height %2)").arg(height(f)).arg(tip);
     return tr("height %1 (about %2 blocks, around %3)").arg(height(f)).arg(left)
         .arg(now.addSecs(qint64(left) * SECONDS_PER_BLOCK).toString("yyyy-MM-dd hh:mm"));
 }
@@ -217,14 +227,15 @@ void FeatureGate::applyActivation(const json& reply) {
 
 void FeatureGate::set(const Entries& next, int newTip) {
     const Entries old    = entries;
-    const int     oldTip = tip;
-    entries = next;
-    tip     = newTip;
+    const int     oldTip = tip, oldCount = countedTo;
+    entries   = next;
+    tip       = newTip;
+    countedTo = networkTip();
 
     // Only after every state is in place: a slot may ask about another feature
     bool countdowns = false;
     for (int i = 0; i < FEATURE_COUNT; i++) {
-        if (next[i].state == State::Scheduled && (next[i] != old[i] || newTip != oldTip)) countdowns = true;
+        if (next[i].state == State::Scheduled && (next[i] != old[i] || newTip != oldTip || countedTo != oldCount)) countdowns = true;
         if (next[i].state != old[i].state) emit featureStateChanged(Feature(i), old[i].state, next[i].state);
     }
     if (countdowns) emit countdownChanged();
@@ -234,7 +245,7 @@ void FeatureGate::reset() {
     noDeposit.reset();
     chainName.clear();
     profile.clear();
-    verified  = 0;
+    verified  = -1;
     estimated = 0;
     Entries unknown;
     set(unknown, -1);

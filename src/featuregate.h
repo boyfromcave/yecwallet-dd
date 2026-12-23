@@ -56,10 +56,12 @@ public:
     bool    isActive(Feature f) const { return state(f) == State::Active; }
     // The activation height (pqfeatures: the first-use height); -1 when not set or unknown
     int     height(Feature f) const { return entries[f].height; }
-    // Blocks from the tip to the height while scheduled, else 0
+    // Blocks from the network's height to the feature's while scheduled, else 0; -1 when the node is
+    // still syncing and gives no estimate of the network's height
     int     blocksLeft(Feature f) const;
     // While scheduled: "height 150 (about 41 blocks, around 2026-12-24 10:30)"; else empty.
-    // An estimate at 75 seconds per block.
+    // An estimate at 75 seconds per block, from the network's height and not from the node's own while
+    // the node is syncing. Where that is not known, or is past the height, the text says so.
     QString countdown(Feature f, const QDateTime& now = QDateTime::currentDateTime()) const;
     // Why `address` cannot be paid on this network now, or an empty string: also for an address this
     // gate has no opinion about (transparent, Sapling, not an address). A YED address is refused only
@@ -74,9 +76,12 @@ public:
     // The chain, with the testnet's profile where the node names one: "main", "test-slow", "regtest"
     QString network() const { return profile.isEmpty() ? chainName : chainName + "-" + profile; }
     int     tipHeight() const { return tip; }
-    // How far the node has verified its chain, 0 to 1, and whether it is still catching up
+    // How far the node has verified its chain, 0 to 1 (-1: not read), and whether it is still catching up
     double  progress() const { return verified; }
-    bool    isSyncing() const { return tip >= 0 && verified < 0.9999; }     // 99.99%
+    bool    isSyncing() const { return tip >= 0 && verified >= 0 && verified < 0.9999; }     // 99.99%
+    // The chain is known to be complete at `height`, the one a balance was read at. Not before this
+    // refresh's reply is here: the last one may tell of a chain that the node is now building again.
+    bool    completeAt(int height) const { return verified >= 0.9999 && tip >= height && tip <= height + 2; }
     // The node's estimate of the network's height while it is syncing; 0 when it gives none
     int     estimatedHeight() const { return estimated; }
 
@@ -117,6 +122,7 @@ private:
 
     static void implyPqReady(Entries& e);
     void        set(const Entries& next, int newTip);
+    int         networkTip() const;     // -1: not known
     void        save() const;
 
     Entries                  entries;
@@ -124,7 +130,8 @@ private:
     QString                  chainName;
     QString                  profile;
     int                      tip     = -1;
-    double                   verified  = 0;
+    double                   verified  = -1;
+    int                      countedTo = -1;    // networkTip() at the last set()
     int                      estimated = 0;
     int                      replies = 0;       // successful replies so far
 };

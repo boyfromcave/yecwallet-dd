@@ -77,7 +77,10 @@ public:
     // The Shielded row of the Balance tab, from the last balance reply and the state of the Yugen upgrade
     void showShieldedBalance();
     struct ShieldedText { QString text; QString tip; };
-    static ShieldedText shieldedText(const json& reply, const FeatureGate& gate, bool showUpcoming);
+    // What the wallet held in Yugen when the node last reported it, with what was on its way
+    struct HeldYugen { double amount; int height; };
+    static ShieldedText shieldedText(const json& reply, const FeatureGate& gate, bool showUpcoming,
+                                     const std::optional<HeldYugen>& held = std::nullopt);
     bool isEmbedded() { return ezcashd != nullptr; }
 
     void createNewZaddr(bool sapling, const std::function<void(json)>& cb) { zrpc->createNewZaddr(sapling, cb); }
@@ -119,8 +122,14 @@ public:
     void  setMigrationStatus(bool status) { zrpc->setMigrationStatus(status); }
     
 private:
-    void refreshBalances();
+    void refreshBalances(int height);
+    void updateHeldYugen();
     json balanceReply = nullptr;        // the last z_gettotalbalance; null when not connected
+    int  balanceRound = 0;              // counts refreshBalances
+    int  balanceHeight = -1;            // the node's height when that reply was asked for; -1: it is of an earlier round
+    QString balanceWallet;              // whose balance it is; empty until the node has named the wallet
+    std::optional<HeldYugen> heldYugen;
+    bool refreshAll = false;            // the connection was lost: the next refresh is a full one
 
     void refreshTransactions();    
     void refreshMigration();

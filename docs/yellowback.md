@@ -31,12 +31,17 @@ height is followed without a restart of the wallet.
 | scheduled at a height | shown, with the height, the blocks left and an estimated date; every action is off |
 | active in the next block | shown in full, as far as the node's Yellowback is ready |
 
-- **Funds are never hidden.** A wallet that holds YED or vaults keeps the tab and the rows, read-only, on a
-  node without the upgrade. The amounts are those of the last time Yellowback answered. They are saved per
-  network and per wallet (the seed's fingerprint from `getwalletinfo`). If nothing was saved and the node
-  says that the wallet has held YED (`yed_held`), the rows say that the amount is not known.
-- **Yugen** follows the same rule on the Balance tab: hidden while not set, "(from height N)" while
-  scheduled, in full once active, and always shown when something is held or on its way.
+- **Funds are never hidden, and an amount that is not known is never shown as 0.** What the wallet holds is
+  recorded with the height, per network and per wallet (the seed's fingerprint from `getwalletinfo`), once
+  the node has named its wallet and its chain is complete at that height. Where the node cannot answer, the
+  rows and the pages say "last seen ... at height ...", or "unknown". That is so on a node without the
+  upgrade, on one without Yellowback, and on one that builds its chain again and has not come to that height.
+- **Yugen** follows the same rules on the Balance tab: hidden while not set, "(from height N)" while
+  scheduled, in full once active, and always shown when something is held, on its way or on record.
+- **The blocks left** are counted from the network's height. While the node is syncing that is its own
+  estimate (`estimatedheight`); without one the text says that the node is syncing and gives no date.
+- **A node that did not answer `yed_getinfo`** is asked again when the upgrade's state changes, and with a new
+  block at most once a minute.
 - **Addresses.** The Send tab refuses a Yugen, YED or post-quantum address that this network cannot pay
   yet, or that belongs to another network, and says why. The address book takes an address of a scheduled
   upgrade, but not one of an upgrade that is not set.
