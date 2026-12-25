@@ -856,32 +856,33 @@ private slots:
         QCOMPARE(dialogs.size(), 1);
     }
 
-    // What is typed while a confirmed Max waits stays in the form
+    // What is typed while a confirmed Max waits stays in the form; one that was not touched is emptied
+    void typedDuringTheWait_data() {
+        QTest::addColumn<QString>("typed");
+        for (const char* t : { "nothing", "source", "recipient", "memo", "amount", "second recipient" }) QTest::newRow(t) << t;
+    }
     void typedDuringTheWait() {
+        QFETCH(QString, typed);
         node->coin(RQF, 5);
-        node->coin(SADDR, 3);
+        node->coin(RQS, 7);
         open();
         onDialog = [&](int) { node->late["listunspent"] = 400; };
-        prepare("Max");
+        form(RQF, SAPLING, "");
+        ui()->Max1->setChecked(true);
+        send();
         QTRY_COMPARE(dialogs.size(), 1);
-        ui()->Max1->setChecked(false);
-        form(SADDR, SAPLING, "0.5");
-        ui()->MemoTxt1->setText("hi");
-        QTRY_COMPARE(node->moves().size(), 1);
+        if (typed == "source") ui()->inputsCombo->setCurrentText(RQS);
+        if (typed == "recipient") ui()->Address1->setText(SAPLING2);
+        if (typed == "memo") ui()->MemoTxt1->setText("hi");
+        if (typed == "amount") { ui()->Max1->setChecked(false); ui()->Amount1->setText("0.25"); }
+        if (typed == "second recipient") ui()->addAddressButton->click();
+        const QString amount = ui()->Amount1->text(), to = ui()->Address1->text();
+        QVERIFY(node->moves().isEmpty());
+        QTRY_COMPARE(node->moves(), QStringList{ QString("z_mergetoaddress [[\"%1\"],\"%2\",null]").arg(RQF, SAPLING) });
         QTest::qWait(100);
-        QCOMPARE(ui()->Address1->text(), SAPLING);
-        QCOMPARE(ui()->Amount1->text(), QString("0.5"));
-        QCOMPARE(ui()->MemoTxt1->text(), QString("hi"));
-
-        // An amount alone is enough
-        node->late.clear();
-        ui()->cancelSendButton->click();
-        prepare("Max");
-        QTRY_COMPARE(dialogs.size(), 2);
-        ui()->Max1->setChecked(false);
-        ui()->Amount1->setText("0.25");
-        QTRY_COMPARE(node->moves().size(), 2);
-        QCOMPARE(ui()->Amount1->text(), QString("0.25"));
+        QCOMPARE(ui()->Address1->text(), typed == "nothing" ? QString() : to);
+        QCOMPARE(ui()->Amount1->text(), typed == "nothing" ? QString() : amount);
+        QCOMPARE(ui()->MemoTxt1->text(), typed == "memo" ? QString("hi") : QString());
     }
 
     // Between two steps of a Shield another send is made: the second step is still asked

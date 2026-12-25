@@ -755,13 +755,13 @@ struct MainWindow::SendRun {
     int       left = 0;         // coins that did not fit into the call before, by the node's answer
 };
 
-// What the user has put into the Send tab. The amount of Max is not theirs: a refresh changes it.
+// What a Max of the Send tab was asked with. Its amount is not in it: a refresh changes that, and to type one the user
+// unticks Max.
 QString MainWindow::sendFormState() {
-    QStringList state{ ui->inputsCombo->currentText() };
+    QStringList state{ ui->inputsCombo->currentText(), ui->Max1->isChecked() ? "Max" : "" };
     for (int i = 1; i <= ui->sendToWidgets->children().size() - 2; i++) {      // the last one is a spacer
         const QString n = QString::number(i);
-        state << ui->sendToWidgets->findChild<QLineEdit*>("Address" + n)->text() << ui->sendToWidgets->findChild<QLabel*>("MemoTxt" + n)->text()
-              << (i == 1 && ui->Max1->isChecked() ? "Max" : ui->sendToWidgets->findChild<QLineEdit*>("Amount" + n)->text());
+        state << ui->sendToWidgets->findChild<QLineEdit*>("Address" + n)->text() << ui->sendToWidgets->findChild<QLabel*>("MemoTxt" + n)->text();
     }
     return state.join("\n");
 }
