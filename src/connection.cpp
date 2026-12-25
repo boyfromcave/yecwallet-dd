@@ -974,8 +974,9 @@ void Connection::doRPCDirect(const json& payload, const std::function<void(json)
         } 
         
         auto parsed = json::parse(reply->readAll(), nullptr, false);
-        if (parsed.is_discarded()) {
+        if (!parsed.is_object()) {
             ne(reply, "Unknown error");
+            return;
         }
         
         cb(parsed["result"]);        
