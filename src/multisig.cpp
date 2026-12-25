@@ -27,7 +27,7 @@ const json& field(const json& o, const char* key) {
     return it == o.end() ? none : *it;
 }
 
-static bool read(const json& o, const char* key, int* out) {
+bool read(const json& o, const char* key, int* out) {
     const json& v = field(o, key);
     if (!v.is_number_integer()) return false;
     const auto i = v.get<qint64>();
@@ -80,7 +80,11 @@ std::optional<qint64> zatOf(const json& yec) {
     if (!yec.is_number()) return std::nullopt;
     const double v = yec.get<double>();
     if (!(v >= 0 && v <= double(MAX_MONEY / COIN))) return std::nullopt;
-    return std::llround(v * double(COIN));      // exact: 21e14 is below 2^53
+    const qint64 zat = std::llround(v * double(COIN));
+    // The parser keeps no text of the number. Both sides of this division are exact (21e14 is below 2^53), so
+    // its result is the double that the 8-decimal text gives: anything else had more decimals.
+    if (double(zat) / double(COIN) != v) return std::nullopt;
+    return zat;
 }
 
 std::optional<qint64> parseAmount(const QString& text) {
@@ -171,6 +175,15 @@ Address decodeAddress(const QString& text) {
             a.hash    = data.mid(3);
         }
     return a;
+}
+
+// An address that a payment on `network` can pay: post-quantum, shared, or transparent
+static bool isRecipient(const QString& text, const QString& network) {
+    const Address a = decodeAddress(text);
+    if (a.kind != Address::Other) return a.kind != Address::Invalid && a.network == network;
+    const QByteArray data = base58Decode(text), version = data.left(2).toHex();
+    if (data.size() != 22) return false;
+    return network == "main" ? version == "1c28" || version == "1c2c" : version == "1c95" || version == "1c2a";
 }
 
 QString refuseCosigner(const QString& text, const QString& network, const QStringList& present) {
@@ -271,8 +284,44 @@ std::optional<Record> Record::fromJson(const json& j, const QString& network, QS
     return r;
 }
 
+// The parser frees nested values by recursion, so a small file of brackets can use up the stack
+static bool nestedDeeperThan(const QByteArray& data, int limit) {
+    int depth = 0;
+    bool inText = false;
+    for (int i = 0; i < data.size(); ++i) {
+        const char c = data[i];
+        if (inText) {
+            if (c == '\\') ++i;
+            else if (c == '"') inText = false;
+        }
+        else if (c == '"') inText = true;
+        else if (c == '[' || c == '{') { if (++depth > limit) return true; }
+        else if (c == ']' || c == '}') --depth;
+    }
+    return false;
+}
+
 std::optional<Record> Record::fromFile(const QByteArray& data, const QString& network, QString* why) {
-    return fromJson(json::parse(data.toStdString(), nullptr, false), network, why);
+    if (nestedDeeperThan(data, 2)) {        // the fields, and the list of keys
+        *why = tr("This is not an account file of a shared address.");
+        return std::nullopt;
+    }
+    // The parser keeps the last of two fields of one name: count them while it reads
+    QSet<QString> names;
+    bool twice = false;
+    const json j = json::parse(data.toStdString(), [&](int, json::parse_event_t event, json& parsed) {
+        if (event == json::parse_event_t::key) {
+            const QString name = QString::fromStdString(parsed.get<std::string>());
+            twice = twice || names.contains(name);
+            names << name;
+        }
+        return true;
+    }, false);
+    if (twice) {
+        *why = tr("This account file is damaged: a field is there twice.");
+        return std::nullopt;
+    }
+    return fromJson(j, network, why);
 }
 
 // ── pqmultisig_list ───────────────────────────────────────────────────────────────────────
@@ -308,10 +357,16 @@ std::optional<Description> Description::fromJson(const json& j, const QString& n
         !field(j, Rpc::INPUTS).is_array() || !field(j, Rpc::OUTPUTS).is_array() || !field(j, Rpc::SIGNERS).is_array())
         return refuse(odd);
 
+    static const QRegularExpression hash("^[0-9a-f]{64}\\z");
+    QSet<QString> coins;
     qint64 in = 0, out = 0;
     for (const json& i : field(j, Rpc::INPUTS)) {
         Input input;
         if (!read(i, Rpc::TXID, &input.txid) || !read(i, Rpc::VOUT, &input.vout) || !read(i, Rpc::AMOUNT, &input.amount)) return refuse(odd);
+        const QString coin = input.txid + ":" + QString::number(input.vout);
+        if (!hash.match(input.txid).hasMatch() || coins.contains(coin))
+            return refuse(tr("The node's answer names a coin of this payment twice, or not as a coin (%1). It is not shown, and cannot be signed.").arg(coin));
+        coins << coin;
         if ((in += input.amount) > MAX_MONEY) return refuse(odd);
         d.inputs << input;
     }
@@ -342,7 +397,9 @@ std::optional<Description> Description::fromJson(const json& j, const QString& n
     if (in - out != d.fee || d.need != d.k || d.have != d.signedBy().size() || d.complete != (d.have >= d.k))
         return refuse(tr("The numbers of this payment contradict each other. It is not shown, and cannot be signed."));
     for (const Output& o : d.outputs)
-        if (o.change && o.address != d.address)
+        if (!isRecipient(o.address, network))
+            return refuse(tr("This payment pays %1, which is not an address of this network (%2). It cannot be signed.").arg(o.address, network));
+        else if (o.change && o.address != d.address)
             return refuse(tr("This payment calls %1 change, but that is not the shared address. It cannot be signed.").arg(o.address));
     return d;
 }
@@ -371,6 +428,25 @@ QString Description::difference(const Description& other) const {
     if (fee != other.fee) return tr("the fee is different");
     if (expiryheight != other.expiryheight) return tr("it expires at another height");
     return QString();
+}
+
+bool Description::fitsNewTx(const json& newtx) const {
+    qint64 saidFee = 0, saidChange = 0, change = 0;
+    int saidExpiry = 0;
+    if (!read(newtx, Rpc::FEE, &saidFee) || !read(newtx, Rpc::CHANGE_AMOUNT, &saidChange) || !read(newtx, Rpc::EXPIRYHEIGHT, &saidExpiry) ||
+        !field(newtx, Rpc::INPUTS).is_array()) return false;
+    for (const Output& o : outputs) if (o.change) change += o.amount;
+    // The contract does not say that both name the coins in one order
+    QStringList said, coins;
+    for (const json& i : field(newtx, Rpc::INPUTS)) {
+        Input input;
+        if (!read(i, Rpc::TXID, &input.txid) || !read(i, Rpc::VOUT, &input.vout) || !read(i, Rpc::AMOUNT, &input.amount)) return false;
+        said << QString("%1:%2 %3").arg(input.txid).arg(input.vout).arg(input.amount);
+    }
+    for (const Input& i : inputs) coins << QString("%1:%2 %3").arg(i.txid).arg(i.vout).arg(i.amount);
+    said.sort();
+    coins.sort();
+    return saidFee == fee && saidChange == change && saidExpiry == expiryheight && said == coins;
 }
 
 QString Description::refuseFor(const Account& account) const {

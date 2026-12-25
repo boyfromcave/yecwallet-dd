@@ -21,11 +21,12 @@ using json = nlohmann::json;
 // ── Fields of a node's answer; absent (null, empty) when missing or of another type ────────
 const json& field(const json& o, const char* key);
 QString     textField(const json& o, const char* key);
+bool        read(const json& o, const char* key, int* out);     // false when it is not a whole number from 0 to 2^31 - 1
 
 // ── Amounts, in zatoshi ───────────────────────────────────────────────────────────────────
 constexpr qint64 COIN      = 100000000;
 constexpr qint64 MAX_MONEY = 21000000 * COIN;
-std::optional<qint64> zatOf(const json& yec);               // a JSON number from 0 to 21,000,000
+std::optional<qint64> zatOf(const json& yec);               // a JSON number from 0 to 21,000,000 with at most 8 decimals
 std::optional<qint64> parseAmount(const QString& text);     // "1.25": above 0, a point, at most 8 decimals
 QString plainYec(qint64 zat);                               // "1.25000000", as sent to the node
 QString formatYec(qint64 zat);                              // with the unit
@@ -85,6 +86,8 @@ struct Description {
     static std::optional<Description> fromJson(const json& j, const QString& network, QString* why);
     // How `other` differs in what it pays; empty when only the signatures do
     QString     difference(const Description& other) const;
+    // The fee, coins, change and expiry that pqmultisig_newtx said beside its file are the ones of this description
+    bool        fitsNewTx(const json& newtx) const;
     // Why this is not a payment of `account`; empty when it is
     QString     refuseFor(const Account& account) const;
     QStringList signedBy() const;           // the keys with a valid signature

@@ -22,6 +22,7 @@ constexpr const char* DECODE   = "pqmultisig_decode";    // container
 constexpr const char* SIGN     = "pqmultisig_sign";      // container
 constexpr const char* COMBINE  = "pqmultisig_combine";   // [container, ..]
 constexpr const char* FINALIZE = "pqmultisig_finalize";  // container ( send )
+constexpr const char* TIP      = "getblockcount";        // not of the contract: the node's own height
 
 // ── Fields ────────────────────────────────────────────────────────────────────────────────
 constexpr const char* ADDRESS       = "address";
@@ -42,6 +43,7 @@ constexpr const char* OUTPUTS       = "outputs";
 constexpr const char* TXID          = "txid";
 constexpr const char* VOUT          = "vout";
 constexpr const char* CHANGE        = "ismultisigchange";
+constexpr const char* CHANGE_AMOUNT = "change";          // of pqmultisig_newtx: 0 without a change output
 constexpr const char* EXPIRYHEIGHT  = "expiryheight";
 constexpr const char* VERSION       = "version";
 constexpr const char* NETWORK       = "network";
@@ -79,6 +81,9 @@ constexpr int MAX_CONTAINER_TEXT    = 2796204;  // characters
 constexpr int WARMUP_CODE           = -28;
 constexpr int METHOD_NOT_FOUND_CODE = -32601;
 constexpr int UNLOCK_NEEDED_CODE    = -13;
+constexpr int WALLET_ERROR_CODE     = -4;
+constexpr int NO_SUCH_KEY_CODE      = -5;
+constexpr int INVALID_PARAMETER_CODE = -8;       // of every pqmultisig-* identifier
 
 }
 
