@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MultisigCreate</class>
+ <widget class="QWidget" name="MultisigCreate">
+  <layout class="QVBoxLayout" name="mainLayout">
+   <item><widget class="QGroupBox" name="grpCreate"><property name="title"><string>Make a shared address</string></property><layout class="QVBoxLayout" name="grpCreateLayout">     <item><widget class="QLabel" name="lblIntro"><property name="text"><string>Coins of a shared address can only be moved when k of its n key holders sign. Every key holder makes a key in their own wallet and gives its address to the others. All enter the same numbers and the same addresses, in any order, and get the same shared address.</string></property><property name="wordWrap"><bool>true</bool></property></widget>
+</item>
+     <item><layout class="QFormLayout" name="form1"><property name="fieldGrowthPolicy"><enum>QFormLayout::ExpandingFieldsGrow</enum></property><item row="0" column="0"><widget class="QLabel" name="f1_0"><property name="text"><string>Co-signers (n)</string></property></widget>
+</item>
+<item row="0" column="1"><widget class="QSpinBox" name="spinN"><property name="minimum"><number>2</number></property><property name="maximum"><number>16</number></property><property name="value"><number>3</number></property></widget>
+</item>
+<item row="1" column="0"><widget class="QLabel" name="f1_1"><property name="text"><string>Signatures needed (k)</string></property></widget>
+</item>
+<item row="1" column="1"><widget class="QSpinBox" name="spinK"><property name="minimum"><number>1</number></property><property name="maximum"><number>3</number></property><property name="value"><number>2</number></property></widget>
+</item></layout></item>
+     <item><widget class="QLabel" name="lblLoss"><property name="text"><string></string></property><property name="wordWrap"><bool>true</bool></property></widget>
+</item>
+     <item><layout class="QHBoxLayout" name="row2"><item><widget class="QPushButton" name="btnMyKey"><property name="text"><string>My key</string></property></widget>
+</item>
+<item><widget class="QLineEdit" name="txtMyKey"><property name="readOnly"><bool>true</bool></property><property name="placeholderText"><string>Makes a new key in this wallet and shows its address</string></property></widget>
+</item>
+<item><widget class="QPushButton" name="btnCopyMyKey"><property name="text"><string>Copy</string></property></widget>
+</item></layout></item>
+     <item><widget class="QLabel" name="lblMyKey"><property name="text"><string>Give this address to the other co-signers and keep it: you enter it again when you have all of theirs. Do not receive payments with it.</string></property><property name="wordWrap"><bool>true</bool></property></widget>
+</item>
+     <item><layout class="QHBoxLayout" name="row3"><item><widget class="QLineEdit" name="txtKey"><property name="placeholderText"><string>Address of another co-signer (sqf...): paste, type or scan it</string></property></widget>
+</item>
+<item><widget class="QPushButton" name="btnAddKey"><property name="text"><string>Add</string></property></widget>
+</item>
+<item><widget class="QPushButton" name="btnLoadKeys"><property name="text"><string>Load from file...</string></property></widget>
+</item></layout></item>
+     <item><widget class="QTableWidget" name="tblKeys"><property name="minimumSize"><size><width>0</width><height>110</height></size></property><property name="selectionBehavior"><enum>QAbstractItemView::SelectRows</enum></property><property name="editTriggers"><set>QAbstractItemView::NoEditTriggers</set></property><column><property name="text"><string>Co-signer</string></property></column><column><property name="text"><string>Held by</string></property></column></widget>
+</item>
+     <item><layout class="QHBoxLayout" name="row4"><item><widget class="QPushButton" name="btnRemoveKey"><property name="text"><string>Remove</string></property></widget>
+</item>
+<item><widget class="QPushButton" name="btnClearKeys"><property name="text"><string>Start again</string></property></widget>
+</item>
+<item><widget class="QPushButton" name="btnMake"><property name="text"><string>Make the shared address</string></property></widget>
+</item>
+<item><spacer name="space4"><property name="orientation"><enum>Qt::Horizontal</enum></property></spacer></item></layout></item>
+     <item><widget class="QLabel" name="lblKeysHint"><property name="text"><string>The wallet cannot tell whether one person entered two of these addresses. Get each address in a way you trust.</string></property><property name="wordWrap"><bool>true</bool></property></widget>
+</item></layout></widget>
+</item>
+   <item><widget class="QGroupBox" name="grpSave"><property name="title"><string>Save the account file</string></property><layout class="QVBoxLayout" name="grpSaveLayout">     <item><widget class="QLabel" name="lblSaveWarning"><property name="text"><string>Save the account file. Your recovery phrase alone cannot restore this address. The address is shown once the file is saved.</string></property><property name="wordWrap"><bool>true</bool></property></widget>
+</item>
+     <item><widget class="QLabel" name="lblSaveLoss"><property name="text"><string></string></property><property name="wordWrap"><bool>true</bool></property></widget>
+</item>
+     <item><layout class="QFormLayout" name="form5"><property name="fieldGrowthPolicy"><enum>QFormLayout::ExpandingFieldsGrow</enum></property><item row="0" column="0"><widget class="QLabel" name="f5_0"><property name="text"><string>Name in this wallet</string></property></widget>
+</item>
+<item row="0" column="1"><widget class="QLineEdit" name="txtLabel"><property name="maxLength"><number>100</number></property><property name="placeholderText"><string>Optional</string></property></widget>
+</item></layout></item>
+     <item><layout class="QHBoxLayout" name="row6"><item><widget class="QPushButton" name="btnSaveRecord"><property name="text"><string>Save the account file...</string></property></widget>
+</item>
+<item><spacer name="space6"><property name="orientation"><enum>Qt::Horizontal</enum></property></spacer></item></layout></item></layout></widget>
+</item>
+   <item><widget class="QGroupBox" name="grpAddress"><property name="title"><string>The shared address</string></property><layout class="QVBoxLayout" name="grpAddressLayout">     <item><widget class="QLineEdit" name="txtAddress"><property name="readOnly"><bool>true</bool></property><property name="placeholderText"><string></string></property></widget>
+</item>
+     <item><layout class="QHBoxLayout" name="row7"><item><widget class="QPushButton" name="btnCopyAddress"><property name="text"><string>Copy</string></property></widget>
+</item>
+<item><spacer name="space7"><property name="orientation"><enum>Qt::Horizontal</enum></property></spacer></item></layout></item>
+     <item><widget class="QLabel" name="lblCompare"><property name="text"><string>Compare this address with every other co-signer in a second way, for example by phone. If it differs, somebody entered another address: do not use it. Then make a small test payment to it, and one from it.</string></property><property name="wordWrap"><bool>true</bool></property></widget>
+</item></layout></widget>
+</item>
+   <item><widget class="QLabel" name="lblCreateStatus"><property name="text"><string></string></property><property name="wordWrap"><bool>true</bool></property><property name="textInteractionFlags"><set>Qt::TextSelectableByMouse</set></property></widget>
+</item>
+   <item><widget class="QGroupBox" name="grpJoin"><property name="title"><string>Load an account file</string></property><layout class="QVBoxLayout" name="grpJoinLayout">     <item><widget class="QLabel" name="lblJoinIntro"><property name="text"><string>Adds a shared address that you or another co-signer made before.</string></property><property name="wordWrap"><bool>true</bool></property></widget>
+</item>
+     <item><layout class="QHBoxLayout" name="row8"><item><widget class="QPushButton" name="btnLoadRecord"><property name="text"><string>Load an account file...</string></property></widget>
+</item>
+<item><spacer name="space8"><property name="orientation"><enum>Qt::Horizontal</enum></property></spacer></item></layout></item>
+     <item><widget class="QLabel" name="lblJoin"><property name="text"><string></string></property><property name="wordWrap"><bool>true</bool></property><property name="textInteractionFlags"><set>Qt::TextSelectableByMouse</set></property></widget>
+</item>
+     <item><widget class="QTableWidget" name="tblJoin"><property name="minimumSize"><size><width>0</width><height>110</height></size></property><property name="selectionBehavior"><enum>QAbstractItemView::SelectRows</enum></property><property name="editTriggers"><set>QAbstractItemView::NoEditTriggers</set></property><column><property name="text"><string>Co-signer</string></property></column><column><property name="text"><string>Held by</string></property></column></widget>
+</item>
+     <item><layout class="QFormLayout" name="form9"><property name="fieldGrowthPolicy"><enum>QFormLayout::ExpandingFieldsGrow</enum></property><item row="0" column="0"><widget class="QLabel" name="f9_0"><property name="text"><string>Name in this wallet</string></property></widget>
+</item>
+<item row="0" column="1"><widget class="QLineEdit" name="txtJoinLabel"><property name="maxLength"><number>100</number></property><property name="placeholderText"><string>Optional</string></property></widget>
+</item></layout></item>
+     <item><layout class="QHBoxLayout" name="row10"><item><widget class="QCheckBox" name="chkRescan"><property name="text"><string>It was used before: search the chain from height</string></property></widget>
+</item>
+<item><widget class="QSpinBox" name="spinRescan"><property name="minimum"><number>0</number></property><property name="maximum"><number>499999999</number></property><property name="value"><number>0</number></property></widget>
+</item>
+<item><spacer name="space10"><property name="orientation"><enum>Qt::Horizontal</enum></property></spacer></item></layout></item>
+     <item><layout class="QHBoxLayout" name="row11"><item><widget class="QPushButton" name="btnJoin"><property name="text"><string>Add to this wallet</string></property></widget>
+</item>
+<item><spacer name="space11"><property name="orientation"><enum>Qt::Horizontal</enum></property></spacer></item></layout></item></layout></widget>
+</item>
+   <item><widget class="QLabel" name="lblJoinStatus"><property name="text"><string></string></property><property name="wordWrap"><bool>true</bool></property><property name="textInteractionFlags"><set>Qt::TextSelectableByMouse</set></property></widget>
+</item>
+   <item><spacer name="spaceEnd"><property name="orientation"><enum>Qt::Vertical</enum></property></spacer></item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

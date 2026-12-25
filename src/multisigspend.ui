@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MultisigSpend</class>
+ <widget class="QWidget" name="MultisigSpend">
+  <layout class="QVBoxLayout" name="mainLayout">
+   <item><widget class="QGroupBox" name="grpPay"><property name="title"><string>New payment from a shared address</string></property><layout class="QVBoxLayout" name="grpPayLayout">     <item><layout class="QFormLayout" name="form12"><property name="fieldGrowthPolicy"><enum>QFormLayout::ExpandingFieldsGrow</enum></property><item row="0" column="0"><widget class="QLabel" name="f12_0"><property name="text"><string>From</string></property></widget>
+</item>
+<item row="0" column="1"><widget class="QComboBox" name="cmbAccount"/></item>
+<item row="1" column="0"><widget class="QLabel" name="f12_1"><property name="text"><string>Address</string></property></widget>
+</item>
+<item row="1" column="1"><widget class="QLabel" name="lblFrom"><property name="text"><string>-</string></property><property name="wordWrap"><bool>true</bool></property><property name="textInteractionFlags"><set>Qt::TextSelectableByMouse</set></property></widget>
+</item>
+<item row="2" column="0"><widget class="QLabel" name="f12_2"><property name="text"><string>Balance</string></property></widget>
+</item>
+<item row="2" column="1"><widget class="QLabel" name="lblFromBalance"><property name="text"><string>-</string></property><property name="wordWrap"><bool>true</bool></property></widget>
+</item></layout></item>
+     <item><widget class="QTableWidget" name="tblPay"><property name="minimumSize"><size><width>0</width><height>90</height></size></property><property name="selectionBehavior"><enum>QAbstractItemView::SelectRows</enum></property><column><property name="text"><string>Recipient</string></property></column><column><property name="text"><string>Amount (YEC)</string></property></column></widget>
+</item>
+     <item><layout class="QHBoxLayout" name="row13"><item><widget class="QPushButton" name="btnAddRow"><property name="text"><string>Add a recipient</string></property></widget>
+</item>
+<item><widget class="QPushButton" name="btnRemoveRow"><property name="text"><string>Remove</string></property></widget>
+</item>
+<item><spacer name="space13"><property name="orientation"><enum>Qt::Horizontal</enum></property></spacer></item></layout></item>
+     <item><widget class="QCheckBox" name="chkSubtractFee"><property name="text"><string>Take the fee from the amount (one recipient only)</string></property></widget>
+</item>
+     <item><layout class="QFormLayout" name="form14"><property name="fieldGrowthPolicy"><enum>QFormLayout::ExpandingFieldsGrow</enum></property><item row="0" column="0"><widget class="QLabel" name="f14_0"><property name="text"><string>Time to sign, in blocks</string></property></widget>
+</item>
+<item row="0" column="1"><widget class="QSpinBox" name="spinExpiry"><property name="minimum"><number>4</number></property><property name="maximum"><number>34560</number></property><property name="value"><number>1152</number></property></widget>
+</item>
+<item row="1" column="0"><widget class="QLabel" name="f14_1"><property name="text"><string></string></property></widget>
+</item>
+<item row="1" column="1"><widget class="QLabel" name="lblExpiryTime"><property name="text"><string></string></property><property name="wordWrap"><bool>true</bool></property></widget>
+</item>
+<item row="2" column="0"><widget class="QLabel" name="f14_2"><property name="text"><string>Fee</string></property></widget>
+</item>
+<item row="2" column="1"><widget class="QLabel" name="lblNodeFee"><property name="text"><string>Set by the node. You see it before anybody signs.</string></property><property name="wordWrap"><bool>true</bool></property></widget>
+</item></layout></item>
+     <item><layout class="QHBoxLayout" name="row15"><item><widget class="QPushButton" name="btnNewPayment"><property name="text"><string>Make the payment file</string></property></widget>
+</item>
+<item><spacer name="space15"><property name="orientation"><enum>Qt::Horizontal</enum></property></spacer></item></layout></item></layout></widget>
+</item>
+   <item><widget class="QLabel" name="lblPayStatus"><property name="text"><string></string></property><property name="wordWrap"><bool>true</bool></property><property name="textInteractionFlags"><set>Qt::TextSelectableByMouse</set></property></widget>
+</item>
+   <item><widget class="QGroupBox" name="grpReview"><property name="title"><string>Check, sign and send a payment</string></property><layout class="QVBoxLayout" name="grpReviewLayout">     <item><layout class="QHBoxLayout" name="row16"><item><widget class="QPushButton" name="btnOpen"><property name="text"><string>Open payment files...</string></property></widget>
+</item>
+<item><widget class="QPushButton" name="btnPaste"><property name="text"><string>Paste</string></property></widget>
+</item>
+<item><widget class="QPushButton" name="btnClose"><property name="text"><string>Close this payment</string></property></widget>
+</item>
+<item><spacer name="space16"><property name="orientation"><enum>Qt::Horizontal</enum></property></spacer></item></layout></item>
+     <item><widget class="QLabel" name="lblNothing"><property name="text"><string>No payment is open.</string></property><property name="wordWrap"><bool>true</bool></property></widget>
+</item>
+     <item><widget class="QWidget" name="boxReview"><layout class="QVBoxLayout" name="reviewLayout"><property name="margin"><number>0</number></property><item><layout class="QFormLayout" name="form17"><property name="fieldGrowthPolicy"><enum>QFormLayout::ExpandingFieldsGrow</enum></property><item row="0" column="0"><widget class="QLabel" name="f17_0"><property name="text"><string>From</string></property></widget>
+</item>
+<item row="0" column="1"><widget class="QLabel" name="lblSource"><property name="text"><string>-</string></property><property name="wordWrap"><bool>true</bool></property><property name="textInteractionFlags"><set>Qt::TextSelectableByMouse</set></property></widget>
+</item>
+<item row="1" column="0"><widget class="QLabel" name="f17_1"><property name="text"><string>Leaves the address</string></property></widget>
+</item>
+<item row="1" column="1"><widget class="QLabel" name="lblTotal"><property name="text"><string>-</string></property><property name="wordWrap"><bool>true</bool></property><property name="textInteractionFlags"><set>Qt::TextSelectableByMouse</set></property></widget>
+</item>
+<item row="2" column="0"><widget class="QLabel" name="f17_2"><property name="text"><string>Fee</string></property></widget>
+</item>
+<item row="2" column="1"><widget class="QLabel" name="lblFee"><property name="text"><string>-</string></property><property name="wordWrap"><bool>true</bool></property><property name="textInteractionFlags"><set>Qt::TextSelectableByMouse</set></property></widget>
+</item>
+<item row="3" column="0"><widget class="QLabel" name="f17_3"><property name="text"><string>Expires</string></property></widget>
+</item>
+<item row="3" column="1"><widget class="QLabel" name="lblExpiry"><property name="text"><string>-</string></property><property name="wordWrap"><bool>true</bool></property><property name="textInteractionFlags"><set>Qt::TextSelectableByMouse</set></property></widget>
+</item>
+<item row="4" column="0"><widget class="QLabel" name="f17_4"><property name="text"><string>Amounts</string></property></widget>
+</item>
+<item row="4" column="1"><widget class="QLabel" name="lblAmounts"><property name="text"><string>-</string></property><property name="wordWrap"><bool>true</bool></property></widget>
+</item></layout></item>
+<item><widget class="QLabel" name="lblOutputs"><property name="text"><string>Recipients</string></property><property name="wordWrap"><bool>true</bool></property></widget>
+</item>
+<item><widget class="QTableWidget" name="tblOutputs"><property name="minimumSize"><size><width>0</width><height>120</height></size></property><property name="selectionBehavior"><enum>QAbstractItemView::SelectRows</enum></property><property name="editTriggers"><set>QAbstractItemView::NoEditTriggers</set></property><column><property name="text"><string>Kind</string></property></column><column><property name="text"><string>Address</string></property></column><column><property name="text"><string>Amount</string></property></column></widget>
+</item>
+<item><widget class="QLabel" name="lblInputs"><property name="text"><string>Coins that are spent</string></property><property name="wordWrap"><bool>true</bool></property></widget>
+</item>
+<item><widget class="QTableWidget" name="tblInputs"><property name="minimumSize"><size><width>0</width><height>80</height></size></property><property name="selectionBehavior"><enum>QAbstractItemView::SelectRows</enum></property><property name="editTriggers"><set>QAbstractItemView::NoEditTriggers</set></property><column><property name="text"><string>Coin</string></property></column><column><property name="text"><string>Amount</string></property></column></widget>
+</item>
+<item><widget class="QLabel" name="lblProgress"><property name="text"><string>-</string></property><property name="wordWrap"><bool>true</bool></property></widget>
+</item>
+<item><widget class="QTableWidget" name="tblSigners"><property name="minimumSize"><size><width>0</width><height>110</height></size></property><property name="selectionBehavior"><enum>QAbstractItemView::SelectRows</enum></property><property name="editTriggers"><set>QAbstractItemView::NoEditTriggers</set></property><column><property name="text"><string>Co-signer</string></property></column><column><property name="text"><string>Signature</string></property></column></widget>
+</item>
+<item><widget class="QLabel" name="lblSignHint"><property name="text"><string></string></property><property name="wordWrap"><bool>true</bool></property></widget>
+</item>
+<item><layout class="QHBoxLayout" name="row18"><item><widget class="QPushButton" name="btnSign"><property name="text"><string>Sign</string></property></widget>
+</item>
+<item><widget class="QPushButton" name="btnSaveTx"><property name="text"><string>Save the payment file...</string></property></widget>
+</item>
+<item><widget class="QPushButton" name="btnCopyTx"><property name="text"><string>Copy as text</string></property></widget>
+</item>
+<item><widget class="QPushButton" name="btnRecheck"><property name="text"><string>Check again</string></property></widget>
+</item>
+<item><spacer name="space18"><property name="orientation"><enum>Qt::Horizontal</enum></property></spacer></item></layout></item>
+<item><widget class="QLabel" name="lblSendHint"><property name="text"><string></string></property><property name="wordWrap"><bool>true</bool></property></widget>
+</item>
+<item><layout class="QHBoxLayout" name="row19"><item><widget class="QPushButton" name="btnSend"><property name="text"><string>Send</string></property></widget>
+</item>
+<item><spacer name="space19"><property name="orientation"><enum>Qt::Horizontal</enum></property></spacer></item></layout></item></layout></widget>
+</item></layout></widget>
+</item>
+   <item><widget class="QLabel" name="lblReviewStatus"><property name="text"><string></string></property><property name="wordWrap"><bool>true</bool></property><property name="textInteractionFlags"><set>Qt::TextSelectableByMouse</set></property></widget>
+</item>
+   <item><spacer name="spaceEnd"><property name="orientation"><enum>Qt::Vertical</enum></property></spacer></item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>
