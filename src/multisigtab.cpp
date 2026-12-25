@@ -45,9 +45,10 @@ static json strings(const QStringList& l) {
 }
 
 // pqmultisig_getkey answers with an error for a key that this wallet does not hold. The contract does not
-// name that error, so every refusal counts as "not held", except one that says nothing about the key.
+// name that error, so the codes with which a node refuses a key or a parameter count as "not held". Every
+// other one (locked, warming up, no such method, an internal error) says nothing about the key.
 static bool saysNotHeld(int code) {
-    return code != 0 && code != Rpc::METHOD_NOT_FOUND_CODE && code != Rpc::UNLOCK_NEEDED_CODE && code != Rpc::WARMUP_CODE;
+    return code == Rpc::WALLET_ERROR_CODE || code == Rpc::NO_SUCH_KEY_CODE || code == Rpc::INVALID_PARAMETER_CODE;
 }
 
 static QString accountFileName(const Record& r) { return QString("ycash-shared-address-%1-of-%2.json").arg(r.k).arg(r.n); }
@@ -192,7 +193,14 @@ void MultisigTab::run(Flow& flow, const char* method, const json& params, const 
 void MultisigTab::restart(Flow& flow) {
     ++flow.gen;
     flow.busy = false;
+    endRescan(flow);        // its answer will be dropped
     say(flow, QString());
+}
+
+void MultisigTab::endRescan(Flow& flow) {
+    if (!flow.rescan) return;
+    flow.rescan = false;
+    emit rescanEnded();
 }
 
 void MultisigTab::say(Flow& flow, const QString& text, bool isError) {
@@ -294,8 +302,17 @@ void MultisigTab::takeList(const json& reply) {
             if (const auto a = Account::fromJson(row, network())) next << *a;
             else odd = true;
         }
-    // A row that cannot be read may be one that was shown before: then the earlier list stays
-    if (!odd || next.size() >= accountList.size()) accountList = next;
+    // A row that cannot be read may be one that was shown before: then every earlier row stays, unless there is a newer one
+    if (odd) {
+        QList<Account> merged = accountList;
+        for (const Account& a : next) {
+            const auto at = std::find_if(merged.begin(), merged.end(), [&](const Account& b) { return b.record.address == a.record.address; });
+            if (at == merged.end()) merged << a;
+            else *at = a;
+        }
+        next = merged;
+    }
+    accountList = next;
     listed      = true;
     listOdd     = odd;
     listNetwork = network();
@@ -497,7 +514,10 @@ void MultisigTab::askHolder(const QString& key) {
         updateCreate();
     };
     client->call(Rpc::GETKEY, json::array({ key.toStdString() }),
-        [=, this](const json&) { set(key, tr("this wallet"), true); },
+        [=, this](const json& reply) {
+            const bool mine = textField(reply, Rpc::ADDRESS) == key;
+            set(key, mine ? tr("this wallet") : tr("not known"), mine);
+        },
         [=, this](const QString&, int code) {
             set(key, saysNotHeld(code) ? tr("another co-signer") : tr("not known"), false);
         });
@@ -525,7 +545,12 @@ void MultisigTab::make() {
 void MultisigTab::saveRecord() {
     if (!made || madeSaved || createFlow.busy) return;
     const Record r = *made;
+    const int gen = createFlow.gen;
     const QString path = saveFn(tr("Save the account file"), accountFileName(r), tr("Account file (*.json)"));
+    if (gen != createFlow.gen || !made || made->address != r.address) {
+        say(createFlow, tr("The connection or the address changed while the dialog was open. Nothing was saved."), true);
+        return;
+    }
     if (path.isEmpty()) {
         say(createFlow, tr("The account file is not saved yet. The address is shown once it is."));
         return;
@@ -547,9 +572,11 @@ void MultisigTab::importRecord(Flow& flow, const Record& r, const QString& label
     if (rescan) params.push_back(height);
     Flow* f = &flow;
     run(flow, Rpc::IMPORT, params, [=, this](const json& reply) {
-        if (rescan) emit rescanEnded();
+        endRescan(*f);
         QStringList mykeys;
-        bool fits = textField(reply, Rpc::ADDRESS) == r.address && field(reply, Rpc::MYKEYS).is_array();
+        int k = 0, n = 0;
+        bool fits = textField(reply, Rpc::ADDRESS) == r.address && read(reply, Rpc::K, &k) && k == r.k && read(reply, Rpc::N, &n) && n == r.n &&
+                    field(reply, Rpc::MYKEYS).is_array();
         if (fits)
             for (const json& key : field(reply, Rpc::MYKEYS)) {
                 const QString s = key.is_string() ? QString::fromStdString(key.get<std::string>()) : QString();
@@ -560,10 +587,14 @@ void MultisigTab::importRecord(Flow& flow, const Record& r, const QString& label
         ok(mykeys);
         QTimer::singleShot(0, this, [this]() { refresh(); });
     }, [=, this](const QString& message, int code) {
-        if (rescan) emit rescanEnded();
+        endRescan(*f);
         say(*f, tr("The address was not added to this wallet. %1").arg(explain(message, code)), true);
     }, rescan ? 0 : 120000);
-    if (rescan && flow.busy) emit rescanStarted(tr("Adding the shared address and searching the chain from height %1.").arg(height));
+    // After the call is on its way: from here the wallet's other calls are held back
+    if (rescan && flow.busy) {
+        flow.rescan = true;
+        emit rescanStarted(tr("Adding the shared address and searching the chain from height %1.").arg(height));
+    }
 }
 
 // ── Joining: an account file ──────────────────────────────────────────────────────────────
@@ -587,7 +618,14 @@ void MultisigTab::askJoinHolder(int index) {
     if (index >= joining->keys.size()) { joinAsked = true; return; }
     const QString key = joining->keys[index];
     run(joinFlow, Rpc::GETKEY, json::array({ key.toStdString() }),
-        [=, this](const json&) { joinMine << key; askJoinHolder(index + 1); },
+        [=, this](const json& reply) {
+            if (textField(reply, Rpc::ADDRESS) != key) {
+                say(joinFlow, tr("The node did not answer whether this wallet holds %1. Load the file again.").arg(key), true);
+                return;
+            }
+            joinMine << key;
+            askJoinHolder(index + 1);
+        },
         [=, this](const QString& message, int code) {
             if (saysNotHeld(code)) askJoinHolder(index + 1);
             else say(joinFlow, explain(message, code), true);

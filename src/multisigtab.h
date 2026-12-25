@@ -46,7 +46,8 @@ public:
 
 signals:
     void shownChanged();                        // shouldShow() may answer something else
-    // pqmultisig_import with a rescan is on its way, and has ended. On a node that rescans inside the call
+    // pqmultisig_import with a rescan is on its way, and has ended or its answer is not waited for any longer
+    // (a new connection). Each start has exactly one end. On a node that rescans inside the call
     // the wallet's other calls have to wait (Controller::beginSyncRescan, endSyncRescan).
     void rescanStarted(const QString& what);
     void rescanEnded();
@@ -59,10 +60,12 @@ private:
         QLabel* status = nullptr;
         bool    busy   = false;
         int     gen    = 0;
+        bool    rescan = false;     // rescanStarted is sent, rescanEnded is not
     };
     void run(Flow& flow, const char* method, const json& params, const std::function<void(const json&)>& ok,
              const std::function<void(const QString& message, int code)>& failed = nullptr, int waitMs = 120000);
     void restart(Flow& flow);
+    void endRescan(Flow& flow);
     void say(Flow& flow, const QString& text, bool isError = false);
 
     QString network() const;
