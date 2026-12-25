@@ -10,9 +10,18 @@
 
 using json = nlohmann::json;
 
+// A decimal comma becomes a point: dropped, it would make 15 of a typed 1,5
+struct AmountValidator : public QRegularExpressionValidator {
+    AmountValidator() : QRegularExpressionValidator(QRegularExpression("[0-9]{0,8}\\.?[0-9]{0,8}")) {}
+    State validate(QString& input, int& pos) const override {
+        input.replace(',', '.');
+        return QRegularExpressionValidator::validate(input, pos);
+    }
+};
+
 void MainWindow::setupSendTab() {
     // Create the validator for send to/amount fields
-    amtValidator = new QRegularExpressionValidator(QRegularExpression("[0-9]{0,8}\\.?[0-9]{0,8}"));    
+    amtValidator = new AmountValidator();
 
     ui->Amount1->setValidator(amtValidator);
 
@@ -75,7 +84,7 @@ void MainWindow::setupSendTab() {
     });
     
     //Fees validator
-    feesValidator = new QRegularExpressionValidator(QRegularExpression("[0-9]{0,8}\\.?[0-9]{0,8}")); 
+    feesValidator = new AmountValidator();
     ui->minerFeeAmt->setValidator(feesValidator);
 
     // Font for the first Memo label
@@ -587,6 +596,8 @@ bool MainWindow::confirmTx(Tx tx) {
     delete confirm.sendToAddrs->findChild<QLabel*>("minerFee");
     delete confirm.sendToAddrs->findChild<QLabel*>("minerFeeUSD");
     
+    auto upTo = [&](const QString& amount) { return tx.atMost && !amount.isEmpty() ? tr("up to %1").arg(amount) : amount; };
+
     // For each addr/amt/memo, construct the JSON and also build the confirm dialog box    
     int row = 0;
     double totalSpending = 0;
@@ -606,7 +617,7 @@ bool MainWindow::confirmTx(Tx tx) {
             // Amount (ZEC)
             auto Amt = new QLabel(confirm.sendToAddrs);
             Amt->setObjectName(QString("Amt") % QString::number(i + 1));
-            Amt->setText(Settings::getZECDisplayFormat(toAddr.amount));
+            Amt->setText(upTo(Settings::getZECDisplayFormat(toAddr.amount)));
             Amt->setAlignment(Qt::AlignRight | Qt::AlignTrailing | Qt::AlignVCenter);
             confirm.gridLayout->addWidget(Amt, row, 1, 1, 1);
             totalSpending += toAddr.amount;
@@ -614,7 +625,7 @@ bool MainWindow::confirmTx(Tx tx) {
             // Amount (USD)
             auto AmtUSD = new QLabel(confirm.sendToAddrs);
             AmtUSD->setObjectName(QString("AmtUSD") % QString::number(i + 1));
-            AmtUSD->setText(Settings::getUSDFromZecAmount(toAddr.amount));
+            AmtUSD->setText(upTo(Settings::getUSDFromZecAmount(toAddr.amount)));
             AmtUSD->setAlignment(Qt::AlignRight | Qt::AlignTrailing | Qt::AlignVCenter);
             confirm.gridLayout->addWidget(AmtUSD, row, 2, 1, 1);            
 
@@ -738,18 +749,31 @@ void MainWindow::sendButton() {
 struct MainWindow::SendRun {
     QList<Tx> steps;            // still to be done
     bool      fromSendTab;      // clear the form with the first call
-    int       click;            // of sendClicks; 0 once a call is made
+    int       click;            // of sendClicks; 0 once a dialog is confirmed: then nothing replaces the run
+    QString   form;             // of the Send tab when the user clicked
     bool      told = false;     // a call was made or an error shown
+    int       left = 0;         // coins that did not fit into the call before, by the node's answer
 };
+
+// What the user has put into the Send tab. The amount of Max is not theirs: a refresh changes it.
+QString MainWindow::sendFormState() {
+    QStringList state{ ui->inputsCombo->currentText() };
+    for (int i = 1; i <= ui->sendToWidgets->children().size() - 2; i++) {      // the last one is a spacer
+        const QString n = QString::number(i);
+        state << ui->sendToWidgets->findChild<QLineEdit*>("Address" + n)->text() << ui->sendToWidgets->findChild<QLabel*>("MemoTxt" + n)->text()
+              << (i == 1 && ui->Max1->isChecked() ? "Max" : ui->sendToWidgets->findChild<QLineEdit*>("Amount" + n)->text());
+    }
+    return state.join("\n");
+}
 
 // Each step is confirmed by itself, and only after the one before it is sent. A step is asked again while the
 // node reports coins that did not fit into the transaction.
 void MainWindow::sendSteps(const QList<Tx>& steps, bool fromSendTab) {
-    askStep(std::make_shared<SendRun>(SendRun{ steps, fromSendTab, ++sendClicks }));
+    askStep(std::make_shared<SendRun>(SendRun{ steps, fromSendTab, ++sendClicks, sendFormState() }));
 }
 
-// The amount of Max and Shield is all that the node will take, so it is read from the node before the dialog, and
-// again after it: with another amount than the `confirmed` one no call is made, and the user is asked again.
+// The amount of Max and Shield is read from the node before the dialog, and again after it: with another amount than
+// the `confirmed` one no call is made, and the user is asked again. A confirmed step ends in a call or in a message.
 void MainWindow::askStep(std::shared_ptr<SendRun> run, const QString& confirmed) {
     if (run->steps.isEmpty()) return;
     const Tx step = run->steps.first();
@@ -765,25 +789,42 @@ void MainWindow::askStep(std::shared_ptr<SendRun> run, const QString& confirmed)
 
         Tx tx = step;
         tx.toAddrs[0].amount = PqSpend::amountOf(tx, coins);
+        tx.atMost = PqSpend::isAtMost(tx, coins);
         tx.note = PqSpend::note(tx, coins);
         const QString amount = Settings::getDecimalString(tx.toAddrs[0].amount);
+        const QString before = Settings::getZECDisplayFormat(confirmed.toDouble());
+        const int     left   = std::exchange(run->left, 0);
 
         if (tx.toAddrs[0].amount <= 0) {
             run->steps.removeFirst();
-            if (!confirmed.isEmpty() || (run->steps.isEmpty() && !run->told)) {
+            if (!confirmed.isEmpty()) {
+                run->told = true;
+                showTxFailed("", tr("The coins of this address changed, so the %1 you confirmed was not sent: nothing of it is left to send.").arg(before));
+            } else if (left > 0) {
+                showNotSent(tr("The node said that %1 more coins of this address are left, but it does not list them as spendable now. They were not sent.").arg(left));
+            } else if (run->steps.isEmpty() && !run->told) {
                 run->told = true;
                 showTxFailed("", PqSpend::nothingToMove(coins));
             }
             return askStep(run);
         }
+        // The height may come between two steps, or under the dialog
+        if (Settings::getInstance()->isSaplingAddress(tx.toAddrs[0].addr) && rpc->isSaplingClosed()) {
+            if (!confirmed.isEmpty()) ui->statusBar->clearMessage();
+            return showNotSent(tr("Sapling takes no more deposits on this network, so %1 was not sent. It stays at its address.").arg(Settings::getZECDisplayFormat(tx.toAddrs[0].amount)));
+        }
         if (amount == confirmed) {
             run->steps.removeFirst();
             return callStep(run, tx);
         }
-        if (!confirmed.isEmpty())
-            tx.note.prepend(tr("The coins of this address changed, so the %1 you confirmed was not sent. Confirm the new amount.")
-                                .arg(Settings::getZECDisplayFormat(confirmed.toDouble())) + " ");
-        if (confirmTx(tx)) askStep(run, amount);
+        if (!confirmed.isEmpty()) {
+            ui->statusBar->clearMessage();
+            tx.note.prepend(tr("The coins of this address changed, so the %1 you confirmed was not sent. Confirm the new amount.").arg(before) + " ");
+        }
+        if (!confirmTx(tx)) return;
+        run->click = 0;
+        ui->statusBar->showMessage(tr("Confirmed. Reading the balance once more before the send..."));
+        askStep(run, amount);
     }, [=, this](QString error) {
         if (run->click != 0 && run->click != sendClicks) return;
         showTxFailed("", tr("The balance of the address could not be read, so this step was not sent. The error was") + ":\n\n" + error);
@@ -791,8 +832,8 @@ void MainWindow::askStep(std::shared_ptr<SendRun> run, const QString& confirmed)
 }
 
 void MainWindow::callStep(std::shared_ptr<SendRun> run, const Tx& tx) {
-    // Delete the additional fields from the sendTo tab
-    if (run->fromSendTab) clearSendForm();
+    // Empty the form, unless the user has typed another send into it since
+    if (run->fromSendTab && (tx.call == Tx::SendMany || run->form == sendFormState())) clearSendForm();
     run->fromSendTab = false;
     run->click = 0;
     run->told  = true;
@@ -807,6 +848,7 @@ void MainWindow::callStep(std::shared_ptr<SendRun> run, const Tx& tx) {
         [=, this](QString, QString txid) { 
             rpc->showSent(tx, txid, rest->moved);
 
+            run->left = rest->coins;
             if (rest->coins > 0) run->steps.prepend(tx);
             QTimer::singleShot(0, this, [=, this]() { askStep(run); });
         },
@@ -826,6 +868,13 @@ void MainWindow::showTxFailed(const QString& opid, const QString& error) {
                     opid.isEmpty() ? error : tr("The transaction with id ") % opid % tr(" failed. The error was") + ":\n\n" + error,
                     QMessageBox::Ok, this);
     msg.setTextFormat(Qt::PlainText);       // the node's text as it is
+    msg.exec();
+}
+
+// A step that was not called. What the status bar says of the one before it stays.
+void MainWindow::showNotSent(const QString& text) {
+    QMessageBox msg(QMessageBox::Information, tr("Not sent"), text, QMessageBox::Ok, this);
+    msg.setTextFormat(Qt::PlainText);
     msg.exec();
 }
 

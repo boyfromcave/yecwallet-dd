@@ -128,8 +128,10 @@ public:
 
     void shutdown();
 
+    // `dropped` is called instead of the others when a rescan drops the call
     void doRPCSafe(const json& payload, const std::function<void(json)>& cb, 
-                       const std::function<void(QNetworkReply*, const json&)>& ne);
+                       const std::function<void(QNetworkReply*, const json&)>& ne,
+                       const std::function<void()>& dropped = nullptr);
     // `failed` is called before the error dialog opens
     void doRPCWithDefaultErrorHandling(const json& payload, const std::function<void(json)>& cb,
                                        const std::function<void()>& failed = nullptr);

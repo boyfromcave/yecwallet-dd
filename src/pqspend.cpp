@@ -16,7 +16,6 @@ static bool isTrue(const json& o, const char* key, bool absent) {
 QMap<QString, Coins> readCoins(const json& listunspent, const QSet<QString>& own) {
     QMap<QString, Coins> out;
     QMap<QString, QList<double>> rewards;
-    QMap<QString, int> others;
     if (!listunspent.is_array()) return out;
     for (const json& it : listunspent) {
         if (!it.is_object()) continue;
@@ -24,14 +23,16 @@ QMap<QString, Coins> readCoins(const json& listunspent, const QSet<QString>& own
         const auto    amount  = ZcashdRPC::numberOf(it, "amount");
         if (!amount || !Settings::isPQTAddress(address) || !isTrue(it, "spendable", true)) continue;
         Coins& c = out[address];
-        if (ZcashdRPC::numberOf(it, "confirmations").value_or(1) < 1 && !own.contains(ZcashdRPC::textOf(it, "txid")))
+        const bool unconfirmed = ZcashdRPC::numberOf(it, "confirmations").value_or(1) < 1;
+        if (unconfirmed && !own.contains(ZcashdRPC::textOf(it, "txid")))
             c.waiting += *amount;
         else if (isTrue(it, "generated", false)) {
             c.rewards += *amount;
             rewards[address] << *amount;
         } else {
             c.other += *amount;
-            if (++others[address] <= COINS_PER_CALL) c.otherNext += *amount;     // in the order of listunspent
+            c.otherCount++;
+            c.otherChange |= unconfirmed;
         }
     }
     for (auto it = rewards.begin(); it != rewards.end(); ++it) {
@@ -42,7 +43,11 @@ QMap<QString, Coins> readCoins(const json& listunspent, const QSet<QString>& own
 }
 
 double amountOf(const Tx& tx, const Coins& coins) {
-    return tx.call == Tx::ShieldRewards ? coins.rewardsNext : coins.otherNext;
+    return tx.call == Tx::ShieldRewards ? coins.rewardsNext : coins.other;
+}
+
+bool isAtMost(const Tx& tx, const Coins& coins) {
+    return tx.call == Tx::Merge && (coins.otherCount != 1 || coins.otherChange);     // one coin goes, or the node refuses
 }
 
 const char* method(const Tx& tx) {
@@ -136,19 +141,22 @@ bool leavesNextStep(const Tx& tx, const QString& error) {
 
 QString note(const Tx& tx, const Coins& coins) {
     if (tx.call == Tx::SendMany) return QString();
-    const bool    rewards = tx.call == Tx::ShieldRewards;
-    const double  all  = rewards ? coins.rewards : coins.other, rest = all - amountOf(tx, coins);
-    const bool    part = Settings::getDecimalString(rest) != "0";
-    QString s;
-    if (part)
-        s = (rewards ? QObject::tr("The %1 largest mining rewards of this address, less the fee set by the node. One transaction takes no more: you are asked again for the rest (%2).")
-                     : QObject::tr("%1 coins of this address, less the fee set by the node. One transaction takes no more: you are asked again for the rest (%2)."))
-                .arg(COINS_PER_CALL).arg(Settings::getZECDisplayFormat(rest));
-    else
-        s = rewards ? QObject::tr("All mining rewards of this address, less the fee set by the node.")
-                    : QObject::tr("All coins of this address, less the fee set by the node.");
-    if (rewards) return s;
-    s += " " + QObject::tr("The node leaves out a coin that is worth less than the fee it adds.");
+    if (tx.call == Tx::ShieldRewards) {
+        const double rest = coins.rewards - coins.rewardsNext;
+        if (Settings::getDecimalString(rest) == "0")
+            return QObject::tr("All mining rewards of this address, less the fee set by the node.");
+        return QObject::tr("The %1 largest mining rewards of this address, less the fee set by the node. One transaction takes no more: you are asked again for the rest (%2).")
+                   .arg(COINS_PER_CALL).arg(Settings::getZECDisplayFormat(rest));
+    }
+    QString s = QObject::tr("All coins of this address, less the fee set by the node.");
+    if (isAtMost(tx, coins)) {
+        s = QObject::tr("The wallet cannot know the exact amount before the send, because the node chooses the coins. "
+                        "It is at most %1, all coins of this address, less the fee set by the node. "
+                        "The node leaves out a coin that is worth less than the fee it adds.").arg(Settings::getZECDisplayFormat(coins.other));
+        if (coins.otherCount > COINS_PER_CALL)
+            s += " " + QObject::tr("One transaction takes %1 coins at most. If the node says that more are left, you are asked again.").arg(COINS_PER_CALL);
+        s += " " + QObject::tr("The status bar shows the amount and the fee after the send.");
+    }
     if (coins.waiting > 0)
         s += " " + QObject::tr("%1 is not confirmed yet and stays.").arg(Settings::getZECDisplayFormat(coins.waiting));
     if (coins.rewards > 0)

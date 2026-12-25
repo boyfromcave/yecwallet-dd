@@ -992,7 +992,8 @@ void Connection::doRPCDirect(const json& payload, const std::function<void(json)
  * call the RPC.
  */
 void Connection::doRPCSafe(const json& payload, const std::function<void(json)>& cb, 
-                            const std::function<void(QNetworkReply*, const json&)>& ne) {
+                            const std::function<void(QNetworkReply*, const json&)>& ne,
+                            const std::function<void()>& dropped) {
     // Allow the rescan request to go through
     QString payloadMethod = QString::fromStdString(payload["method"].get<json::string_t>());
     if (payloadMethod == "getrescaninfo" || payloadMethod == "stop") {
@@ -1004,8 +1005,10 @@ void Connection::doRPCSafe(const json& payload, const std::function<void(json)>&
     // startup), so there is nothing to ask. Calls go straight through, except while the
     // wallet's own import is rescanning, when they are dropped as below.
     if (NodeCompat::isYcash6(nodeVersion)) {
-        if (syncRescanInFlight)
+        if (syncRescanInFlight) {
+            if (dropped) dropped();
             return;
+        }
         doRPCDirect(payload, cb, ne);
         return;
     }
@@ -1021,6 +1024,7 @@ void Connection::doRPCSafe(const json& payload, const std::function<void(json)>&
             // (main is null only in the offline QTest's Connection, nodecompat_test)
             if (reply["rescanning"].get<json::boolean_t>()) {
                 if (this->main != nullptr) this->main->getRPC()->refreshRescanStatus();
+                if (dropped) dropped();
                 return;
             } else {
                 if (this->main != nullptr) this->main->getRPC()->closeRefreshStatusIfAlive();

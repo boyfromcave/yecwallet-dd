@@ -31,6 +31,7 @@ struct Tx {
     double          fee  = 0;           // not used from a post-quantum address: the node sets it
     Call            call = SendMany;
     QString         note = {};          // what the confirm dialog says of the coins; may be empty
+    bool            atMost = false;     // the amount is the most that can go: only the node knows the exact one
 };
 
 namespace Ui {
@@ -114,6 +115,8 @@ private:
     void askStep(std::shared_ptr<SendRun> run, const QString& confirmed = QString());
     void callStep(std::shared_ptr<SendRun> run, const Tx& tx);
     void showTxFailed(const QString& opid, const QString& error);
+    void showNotSent(const QString& text);
+    QString sendFormState();
     void shieldPostQuantum(const QString& addr);
     void sendFrom(const QString& addr, const QString& to = QString(), bool sendMax = false);
     bool shieldsChange(const QString& fromAddr);
@@ -161,7 +164,7 @@ private:
     bool            uiPaymentsReady    = false;
     QString         pendingURIPayment;
     QString         sendSource;              // the from address that the Send tab was last set up for
-    int             sendClicks = 0;          // a new send, Max or Shield replaces one whose balance is still being read
+    int             sendClicks = 0;          // a new send, Max or Shield replaces one that is not confirmed yet
 
     Controller*         rpc             = nullptr;
     QCompleter*         labelCompleter  = nullptr;

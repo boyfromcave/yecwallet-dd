@@ -29,14 +29,19 @@ struct Coins {
     double rewards = 0;
     double other   = 0;
     double waiting = 0;         // not confirmed and not from this wallet: Max and Shield leave them
-    double rewardsNext = 0;     // what the next call moves: the largest rewards, the first other coins
-    double otherNext   = 0;
+    double rewardsNext = 0;     // what the next z_shieldcoinbase moves: the largest rewards
+    int    otherCount  = 0;
+    bool   otherChange = false; // some of `other` is unconfirmed change, which the node may be set to leave
 };
 
 // Per post-quantum address, from a listunspent reply. `own`: the unconfirmed transactions that this wallet made
 QMap<QString, Coins> readCoins(const json& listunspent, const QSet<QString>& own = {});
-// What a Merge or ShieldRewards moves when it is called now, with its fee
+// What a Merge or ShieldRewards moves when it is called now, with its fee. For a Merge it is the most that can go:
+// the node leaves out coins that do not pay for themselves, at a price the wallet does not know, and fills up its
+// COINS_PER_CALL with the coins behind them.
 double amountOf(const Tx& tx, const Coins& coins);
+// That amount is not certain, only the most that can go
+bool   isAtMost(const Tx& tx, const Coins& coins);
 
 const char* method(const Tx& tx);
 // For Merge and ShieldRewards; Controller::fillTxJsonParams has z_sendmany's

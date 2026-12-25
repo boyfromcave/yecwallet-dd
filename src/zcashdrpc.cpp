@@ -99,6 +99,10 @@ QString ZcashdRPC::errorText(QNetworkReply* reply, const json& parsed) {
     return reply->errorString();
 }
 
+static QString rescanning() {
+    return QObject::tr("The wallet is rescanning. Try again when the rescan is done.");
+}
+
 void ZcashdRPC::fetchTransparentUnspent(const std::function<void(json, QSet<QString>)>& cb, const std::function<void(QString)>& err) {
     if (conn == nullptr) {
         if (err) err(QObject::tr("No Connection"));
@@ -116,7 +120,7 @@ void ZcashdRPC::fetchTransparentUnspent(const std::function<void(json, QSet<QStr
         fetchOwnUnconfirmed(reply, [=](const QSet<QString>& own) { cb(reply, own); });
     };
     if (!err) return conn->doRPCWithDefaultErrorHandling(payload, answered);
-    conn->doRPCSafe(payload, answered, [=](auto reply, auto parsed) { err(errorText(reply, parsed)); });
+    conn->doRPCSafe(payload, answered, [=](auto reply, auto parsed) { err(errorText(reply, parsed)); }, [=]() { err(rescanning()); });
 }
 
 void ZcashdRPC::fetchOwnUnconfirmed(const json& listunspent, const std::function<void(QSet<QString>)>& cb) {
@@ -131,7 +135,8 @@ void ZcashdRPC::fetchOwnUnconfirmed(const json& listunspent, const std::function
     auto left = std::make_shared<int>(txids.size());
     for (const QString& txid : txids)
         fetchTransaction(txid, [=](const json& tx) {
-            if (tx.is_object() && numberOf(tx, "fee")) own->insert(txid);     // the node gives a fee for the wallet's own only
+            // The node gives a fee for the wallet's own only. Without an answer it may be one: the amount is never too low
+            if (!tx.is_object() || numberOf(tx, "fee")) own->insert(txid);
             if (--*left == 0) cb(*own);
         });
 }
@@ -392,7 +397,7 @@ void ZcashdRPC::sendZTransaction(json params, const std::function<void(json)>& c
         {"params", params}
     };
 
-    conn->doRPCSafe(payload, cb, [=](auto reply, auto parsed) { err(errorText(reply, parsed)); });
+    conn->doRPCSafe(payload, cb, [=](auto reply, auto parsed) { err(errorText(reply, parsed)); }, [=]() { err(rescanning()); });
 }
 
 void ZcashdRPC::fetchTransaction(const QString& txid, const std::function<void(json)>& cb) {
@@ -406,7 +411,7 @@ void ZcashdRPC::fetchTransaction(const QString& txid, const std::function<void(j
         {"params", { txid.toStdString() }}
     };
 
-    conn->doRPCSafe(payload, cb, [=](auto, auto) { cb(nullptr); });
+    conn->doRPCSafe(payload, cb, [=](auto, auto) { cb(nullptr); }, [=]() { cb(nullptr); });
 }
 
 void ZcashdRPC::fetchCoinbaseStep(const std::function<void(std::optional<int>)>& cb) {

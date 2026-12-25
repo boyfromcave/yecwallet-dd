@@ -40,6 +40,7 @@ struct MockNode {
     QMap<QString, json>          txs;         // gettransaction by txid, before results
     QMap<int, QString>           failed;      // operations (from 1) that end with this error
     QList<std::function<void()>> after;       // one for each call that moves coins, before its answer
+    QMap<QString, int>           late;        // methods answered after this many ms
     int                          ops = 0;
 
     MockNode() {
@@ -123,9 +124,13 @@ struct MockNode {
             ? json{ {"result", nullptr}, {"error", { {"code", -1}, {"message", refused[m].toStdString()} }}, {"id", "someid"} }
             : json{ {"result", nullptr}, {"error", { {"code", -32601}, {"message", "Method not found"} }}, {"id", "someid"} };
         const QByteArray out = QByteArray::fromStdString(reply.dump());
-        sock->write(QByteArray("HTTP/1.1 ") + (ok ? "200 OK" : "404 Not Found") +
-                    "\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: " + QByteArray::number(out.size()) + "\r\n\r\n" + out);
-        sock->disconnectFromHost();
+        const QByteArray http = QByteArray("HTTP/1.1 ") + (ok ? "200 OK" : "404 Not Found") +
+                    "\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: " + QByteArray::number(out.size()) + "\r\n\r\n" + out;
+        auto write = [sock, http]() { sock->write(http); sock->disconnectFromHost(); };
+        const QString txid = m == "gettransaction" && call["params"].is_array() ? QString::fromStdString(call["params"][0]) : QString();
+        const int ms = late.value(late.contains(txid) ? txid : m);
+        if (ms > 0) QTimer::singleShot(ms, sock, write);
+        else write();
     }
 
     int count(const QString& m) const {
@@ -153,6 +158,7 @@ class PqSpendTest : public QObject {
     QStringList                   dialogs;      // the text of each confirm dialog
     QStringList                   errors;       // the text of each message box
     QStringList                   others;       // the text of every other dialog
+    QStringList                   tips;         // of the from address of each confirm dialog
     QList<Qt::TextFormat>         formats;      // of each message box
     std::function<void(int)>      onDialog;     // called with the number of each confirm dialog, before it is answered
     std::function<bool(QDialog*)> onOther;      // whether to accept another dialog
@@ -174,6 +180,7 @@ class PqSpendTest : public QObject {
             return onOther && onOther(d) ? d->accept() : d->reject();
         }
         dialogs << text.join("|");
+        tips << d->findChild<QLabel*>("sendFrom")->toolTip();
         if (onDialog) onDialog(dialogs.size());
         if (accept-- > 0) d->accept();
         else d->reject();
@@ -275,6 +282,7 @@ private slots:
         dialogs.clear();
         errors.clear();
         others.clear();
+        tips.clear();
         formats.clear();
         onDialog = nullptr;
         onOther  = nullptr;
@@ -564,7 +572,7 @@ private slots:
         open();
         choose(RQF, SHIELD);
         QTRY_COMPARE(dialogs.size(), 2);
-        QVERIFY2(dialogs[1].contains("|105 YEC|"), qPrintable(dialogs[1]));
+        QVERIFY2(dialogs[1].contains("|up to 105 YEC|"), qPrintable(dialogs[1]));
         QTRY_COMPARE(node->moves().size(), 2);
         QCOMPARE(dialogs.size(), 2);
     }
@@ -589,7 +597,7 @@ private slots:
         QTRY_COMPARE(node->moves().size(), 1);
         QCOMPARE(movesAtSecond, 0);
         QCOMPARE(dialogs.size(), 2);
-        QVERIFY2(dialogs[0].contains("|5 YEC|") && dialogs[1].contains("|7 YEC|"), qPrintable(dialogs[1]));
+        QVERIFY2(dialogs[0].contains("|5 YEC|") && dialogs[1].contains(rewards ? "|7 YEC|" : "|up to 7 YEC|"), qPrintable(dialogs[1]));
         QVERIFY2(dialogs[1].contains("so the 5 YEC you confirmed was not sent"), qPrintable(dialogs[1]));
         QVERIFY(!dialogs[0].contains("was not sent"));
 
@@ -607,7 +615,7 @@ private slots:
         accept = 99;
         onDialog = [&](int) { node->noCoins(); };
         prepare(what);
-        QTRY_COMPARE(errors, QStringList{ "This address has no coins to send." });
+        QTRY_COMPARE(errors, QStringList{ "The coins of this address changed, so the 9 YEC you confirmed was not sent: nothing of it is left to send." });
         QTest::qWait(200);
         QCOMPARE(dialogs.size(), 1);
         QCOMPARE(errors.size(), 1);
@@ -663,30 +671,355 @@ private slots:
         QCOMPARE(ui()->Amount1->text(), QString("3"));
         send();
         QTRY_COMPARE(node->moves().size(), 1);
-        QVERIFY2(dialogs[0].contains("|3 YEC|") && dialogs[0].contains("100 YEC is not confirmed yet and stays"), qPrintable(dialogs[0]));
+        QVERIFY2(dialogs[0].contains("|up to 3 YEC|") && dialogs[0].contains("100 YEC is not confirmed yet and stays"), qPrintable(dialogs[0]));
         QVERIFY2(dialogs[0].contains("leaves out a coin that is worth less than the fee it adds"), qPrintable(dialogs[0]));
         // What the node says it moved
         QTRY_VERIFY2(ui()->statusBar->currentMessage().endsWith("(2.75 YEC moved) (fee 0.000175 YEC)"), qPrintable(ui()->statusBar->currentMessage()));
     }
 
-    // One call takes 50 coins: the dialog shows those, not the sum of all
-    void moreCoinsThanOneCallTakes() {
-        for (int i = 0; i < 60; i++) node->coin(RQF, i < 50 ? 0.1 : 0.2);
+    // One z_shieldcoinbase takes the 50 largest rewards: the dialog shows those, not the sum of all
+    void moreRewardsThanOneCallTakes() {
         for (int i = 0; i < 60; i++) node->coin(RQS, i < 50 ? 1 : 3, true);
         const auto coins = PqSpend::readCoins(node->results["listunspent"]);
-        QCOMPARE(Settings::getDecimalString(coins[RQF].other), QString("7"));
-        QCOMPARE(Settings::getDecimalString(coins[RQF].otherNext), QString("5"));       // in the node's order
         QCOMPARE(coins[RQS].rewards, 80.0);
-        QCOMPARE(coins[RQS].rewardsNext, 70.0);                                         // the largest first
+        QCOMPARE(coins[RQS].rewardsNext, 70.0);
         accept = 0;
         open();
+        choose(RQS, SHIELD);
+        QTRY_COMPARE(dialogs.size(), 1);
+        QVERIFY2(dialogs[0].contains("|70 YEC|") && dialogs[0].contains("50 largest mining rewards") && dialogs[0].contains("the rest (10 YEC)"), qPrintable(dialogs[0]));
+    }
+
+    // The node skips small coins before it counts to 50, so the large ones behind them go too: the dialog names the
+    // whole balance as the most that can go, never a part of it
+    void smallCoinsFirst_data() { amountChangesUnderTheDialog_data(); }
+    void smallCoinsFirst() {
+        QFETCH(QString, what);
+        for (int i = 0; i < 50; i++) node->coin(RQF, 0.0002);
+        for (int i = 0; i < 10; i++) node->coin(RQF, 100);
+        json answer = MockNode::merged(0, 0);
+        answer["mergingTransparentValue"] = 1000;
+        node->queued["z_mergetoaddress"] << answer;
+        open();
+        prepare(what);
+        QTRY_COMPARE(node->moves().size(), 1);
+        QCOMPARE(dialogs.size(), 1);
+        QVERIFY2(dialogs[0].contains("|up to 1000.01 YEC|up to $"), qPrintable(dialogs[0]));
+        QVERIFY2(dialogs[0].contains("cannot know the exact amount before the send") && dialogs[0].contains("at most 1000.01 YEC, all coins of this address"), qPrintable(dialogs[0]));
+        QVERIFY2(dialogs[0].contains("One transaction takes 50 coins at most. If the node says that more are left"), qPrintable(dialogs[0]));
+        QTRY_VERIFY2(ui()->statusBar->currentMessage().endsWith("(1000 YEC moved) (fee 0.000175 YEC)"), qPrintable(ui()->statusBar->currentMessage()));
+    }
+
+    // When the amount is certain, and when only the most that can go is known
+    void atMost() {
+        Tx merge;
+        merge.call = Tx::Merge;
+        merge.fromAddr = RQF;
+        Tx rewards = merge;
+        rewards.call = Tx::ShieldRewards;
+        const std::string change(64, 'a'), incoming(64, 'b');
+        auto coins = [&]() { return PqSpend::readCoins(node->results["listunspent"], { QString::fromStdString(change) })[RQF]; };
+        const QString limit = "takes 50 coins at most", unknown = "cannot know the exact amount";
+
+        node->coin(RQF, 5);
+        node->coin(RQF, 3, false, 0, incoming);         // of others: neither in the amount nor counted
+        QVERIFY(!PqSpend::isAtMost(merge, coins()));
+        QCOMPARE(PqSpend::amountOf(merge, coins()), 5.0);
+        QVERIFY(!PqSpend::note(merge, coins()).contains(unknown));
+        node->coin(RQF, 2, true);
+        node->coin(RQF, 2, true);
+        QVERIFY(!PqSpend::isAtMost(merge, coins()) && !PqSpend::isAtMost(rewards, coins()));
+
+        for (int i = 1; i < PqSpend::COINS_PER_CALL; i++) node->coin(RQF, 1);
+        QVERIFY(PqSpend::isAtMost(merge, coins()));
+        QVERIFY(PqSpend::note(merge, coins()).contains(unknown) && !PqSpend::note(merge, coins()).contains(limit));
+        node->coin(RQF, 1);
+        QCOMPARE(PqSpend::amountOf(merge, coins()), 55.0);
+        QVERIFY(PqSpend::note(merge, coins()).contains(limit));
+
+        // The wallet's own change goes too, unless the node is set to leave it (-spendzeroconfchange=0)
+        node->noCoins();
+        node->coin(RQF, 4, false, 0, change);
+        QCOMPARE(PqSpend::amountOf(merge, coins()), 4.0);
+        QVERIFY(PqSpend::isAtMost(merge, coins()));
+
+        // A coin that does not say how often it is confirmed is not left out
+        node->results["listunspent"].back().erase("confirmations");
+        node->results["listunspent"].back()["txid"] = incoming;
+        QCOMPARE(PqSpend::amountOf(merge, coins()), 4.0);
+        QCOMPARE(coins().waiting, 0.0);
+    }
+
+    // Unconfirmed transactions are looked up one by one: the balance waits for the last answer. One that the node
+    // does not answer may be the wallet's own, and counts: the amount is never too low
+    void ownChangeIsAnsweredLast() {
+        const QString incoming(64, 'b'), change(64, 'a'), unknown(64, 'e');
+        node->coin(RQF, 1);
+        node->coin(RQF, 100, false, 0, incoming.toStdString());
+        node->coin(RQF, 2, false, 0, change.toStdString());
+        node->txs[incoming] = { {"txid", incoming.toStdString()}, {"amount", 100} };
+        node->txs[change]   = { {"txid", change.toStdString()}, {"fee", -0.0001} };
+        node->late[change]  = 200;
+        accept = 0;
+        open();
+        QTRY_COMPARE(w->getRPC()->getPQCoins().value(RQF).other, 3.0);
         prepare("Max");
         QTRY_COMPARE(dialogs.size(), 1);
-        QVERIFY2(dialogs[0].contains("|5 YEC|") && dialogs[0].contains("50 coins of this address") && dialogs[0].contains("the rest (2 YEC)"), qPrintable(dialogs[0]));
-        choose(RQS, SHIELD);
+        QVERIFY2(dialogs[0].contains("|up to 3 YEC|"), qPrintable(dialogs[0]));
+
+        node->coin(RQF, 7, false, 0, unknown.toStdString());
+        node->txs[unknown] = nullptr;
+        prepare("Max");
         QTRY_COMPARE(dialogs.size(), 2);
-        QVERIFY2(dialogs[1].contains("|70 YEC|") && dialogs[1].contains("50 largest mining rewards") && dialogs[1].contains("the rest (10 YEC)"), qPrintable(dialogs[1]));
+        QVERIFY2(dialogs[1].contains("|up to 10 YEC|"), qPrintable(dialogs[1]));
+    }
+
+    // The amount fell under the dialog: the smaller one is asked too
+    void smallerAmountUnderTheDialog() {
+        node->coin(RQF, 7);
+        open();
+        int movesAtSecond = -1;
+        onDialog = [&](int n) {
+            if (n == 1) { node->noCoins(); node->coin(RQF, 2); }
+            if (n == 2) movesAtSecond = node->moves().size();
+        };
+        prepare("Max");
+        QTRY_COMPARE(node->moves().size(), 1);
+        QCOMPARE(dialogs.size(), 2);
+        QCOMPARE(movesAtSecond, 0);
+        QVERIFY2(dialogs[1].contains("|2 YEC|") && dialogs[1].contains("so the 7 YEC you confirmed was not sent"), qPrintable(dialogs[1]));
+    }
+
+    // A confirmed Max or Shield is waiting for the node when the user starts another send: both are made
+    void confirmedIsNotReplaced_data() {
+        QTest::addColumn<QString>("first");
+        QTest::addColumn<QString>("second");
+        for (const char* a : { "Max", "Shield" })
+            for (const char* b : { "Send", "Max", "Shield" }) QTest::addRow("%s, then %s", a, b) << a << b;
+    }
+    void confirmedIsNotReplaced() {
+        QFETCH(QString, first);
+        QFETCH(QString, second);
+        node->coin(RQF, 5);
+        node->coin(RQS, 7);
+        node->coin(SADDR, 3);
+        open();
+        onDialog = [&](int n) { if (n == 1) node->late["listunspent"] = 400; };
+        prepare(first);
+        QTRY_COMPARE(dialogs.size(), 1);
+        QTRY_VERIFY(ui()->statusBar->currentMessage().startsWith("Confirmed."));
         QVERIFY(node->moves().isEmpty());
+        if (second == "Shield") choose(RQS, SHIELD);
+        else {
+            form(second == "Send" ? SADDR : RQS, SADDR, "1");
+            ui()->Max1->setChecked(second == "Max");
+            send();
+        }
+        QTRY_COMPARE(node->moves().size(), 2);
+        QTest::qWait(500);
+        QCOMPARE(dialogs.size(), 2);
+        QCOMPARE(node->moves().size(), 2);
+        QCOMPARE(node->moves().filter("z_mergetoaddress [[\"" + RQF).size(), 1);
+        QCOMPARE(node->moves().filter(second == "Send" ? SADDR + "\",[" : "z_mergetoaddress [[\"" + RQS).size(), 1);
+        QVERIFY(errors.isEmpty());
+    }
+
+    // The same wait, and the confirmed step cannot be made: the user is told, whatever was clicked since
+    void confirmedAndNotSent() {
+        node->coin(RQF, 5);
+        node->coin(SADDR, 3);
+        open();
+        onDialog = [&](int n) { if (n == 1) { node->late["listunspent"] = 400; node->refused["listunspent"] = "wallet busy"; } };
+        prepare("Max");
+        QTRY_COMPARE(dialogs.size(), 1);
+        form(SADDR, SADDR, "1");
+        ui()->Max1->setChecked(false);
+        send();
+        QTRY_COMPARE(errors.filter("so this step was not sent").size(), 1);
+        QCOMPARE(node->moves().size(), 1);
+        QVERIFY(node->moves()[0].startsWith("z_sendmany"));
+    }
+
+    // Not confirmed yet: the newer click replaces it, and its error is not shown
+    void replacedBeforeTheDialog() {
+        node->coin(RQF, 5);
+        node->coin(SADDR, 3);
+        open();
+        node->late["listunspent"] = 300;
+        node->refused["listunspent"] = "wallet busy";
+        choose(RQF, SHIELD);
+        form(SADDR, SADDR, "1");
+        send();
+        QTRY_COMPARE(node->moves().size(), 1);
+        QTest::qWait(500);
+        QCOMPARE(errors.filter("so this step was not sent"), QStringList());
+        QCOMPARE(dialogs.size(), 1);
+    }
+
+    // What is typed while a confirmed Max waits stays in the form
+    void typedDuringTheWait() {
+        node->coin(RQF, 5);
+        node->coin(SADDR, 3);
+        open();
+        onDialog = [&](int) { node->late["listunspent"] = 400; };
+        prepare("Max");
+        QTRY_COMPARE(dialogs.size(), 1);
+        ui()->Max1->setChecked(false);
+        form(SADDR, SAPLING, "0.5");
+        ui()->MemoTxt1->setText("hi");
+        QTRY_COMPARE(node->moves().size(), 1);
+        QTest::qWait(100);
+        QCOMPARE(ui()->Address1->text(), SAPLING);
+        QCOMPARE(ui()->Amount1->text(), QString("0.5"));
+        QCOMPARE(ui()->MemoTxt1->text(), QString("hi"));
+
+        // An amount alone is enough
+        node->late.clear();
+        ui()->cancelSendButton->click();
+        prepare("Max");
+        QTRY_COMPARE(dialogs.size(), 2);
+        ui()->Max1->setChecked(false);
+        ui()->Amount1->setText("0.25");
+        QTRY_COMPARE(node->moves().size(), 2);
+        QCOMPARE(ui()->Amount1->text(), QString("0.25"));
+    }
+
+    // Between two steps of a Shield another send is made: the second step is still asked
+    void sendBetweenTwoSteps() {
+        node->coin(RQF, 6.25, true);
+        node->coin(RQF, 5);
+        node->coin(SADDR, 3);
+        node->after << [this]() { node->late["listunspent"] = 400; };
+        open();
+        choose(RQF, SHIELD);
+        QTRY_COMPARE(node->moves().size(), 1);
+        form(SADDR, SADDR, "1");
+        send();
+        QTRY_COMPARE(node->moves().size(), 3);
+        QCOMPARE(dialogs.size(), 3);
+        QVERIFY2(node->moves()[1].startsWith("z_sendmany") && node->moves()[2].startsWith("z_mergetoaddress"), qPrintable(node->moves().join("\n")));
+    }
+
+    // The coins of a confirmed step are gone: said, and the next step is asked
+    void confirmedStepIsGone() {
+        node->coin(RQF, 6.25, true);
+        node->coin(RQF, 5);
+        open();
+        onDialog = [&](int n) { if (n == 1) { node->noCoins(); node->coin(RQF, 5); } };
+        choose(RQF, SHIELD);
+        QTRY_COMPARE(node->moves().size(), 1);
+        QCOMPARE(errors.size(), 1);
+        QVERIFY2(errors[0].contains("the 6.25 YEC you confirmed was not sent"), qPrintable(errors[0]));
+        QCOMPARE(dialogs.size(), 2);
+        QVERIFY(node->moves()[0].startsWith("z_mergetoaddress"));
+    }
+
+    // The node says that coins are left, and lists none
+    void leftButNotListed() {
+        node->coin(RQF, 5);
+        node->queued["z_mergetoaddress"] << MockNode::merged(7, 0.75);
+        node->after << [this]() { node->noCoins(); };
+        open();
+        prepare("Max");
+        QTRY_COMPARE(errors.size(), 1);
+        QVERIFY2(errors[0].contains("7 more coins of this address are left") && errors[0].contains("They were not sent"), qPrintable(errors[0]));
+        QVERIFY2(ui()->statusBar->currentMessage().contains(QString::fromStdString(TXID)), qPrintable(ui()->statusBar->currentMessage()));
+        QTest::qWait(150);
+        QCOMPARE(dialogs.size(), 1);
+        QCOMPARE(errors.size(), 1);
+    }
+
+    // The no-deposit height comes between two steps of a Shield, or under the dialog
+    void saplingClosesDuringAShield() {
+        node->chain(198, 200);
+        node->coin(RQF, 6.25, true);
+        node->coin(RQF, 5);
+        node->after << [this]() { node->noCoins(); node->coin(RQF, 5); node->late["listunspent"] = 500; node->chain(199, 200); };
+        open();
+        choose(RQF, SHIELD);
+        QTRY_COMPARE(node->moves().size(), 1);
+        w->getRPC()->refresh(true);
+        QTRY_COMPARE(errors.size(), 1);
+        QVERIFY2(errors[0].contains("Sapling takes no more deposits") && errors[0].contains("so 5 YEC was not sent"), qPrintable(errors[0]));
+        QTest::qWait(200);
+        QCOMPARE(dialogs.size(), 1);
+        QCOMPARE(node->moves().size(), 1);
+
+        // A transparent recipient is still paid
+        node->late.clear();
+        prepare("Max");
+        QTRY_COMPARE(node->moves().size(), 2);
+        QCOMPARE(errors.size(), 1);
+    }
+
+    // While an import rescans, calls are dropped: a send, a Max or a Shield says so
+    void clickedDuringARescan_data() { refusedByTheNode_data(); }
+    void clickedDuringARescan() {
+        QFETCH(QString, what);
+        node->coin(RQF, 5);
+        open();
+        w->getRPC()->getConnection()->syncRescanInFlight = true;
+        prepare(what);
+        QTRY_COMPARE(errors.size(), 1);
+        QVERIFY2(errors[0].contains("The wallet is rescanning"), qPrintable(errors[0]));
+        QVERIFY(node->moves().isEmpty());
+
+        // It begins under the dialog, and between the coins and the transactions they come from
+        w->getRPC()->getConnection()->syncRescanInFlight = false;
+        errors.clear();
+        node->coin(RQF, 2, false, 0, std::string(64, 'e'));
+        node->late["listunspent"] = 200;
+        prepare(what);
+        QTest::qWait(100);
+        w->getRPC()->getConnection()->syncRescanInFlight = what != "Send";
+        if (what != "Send") {
+            QTRY_COMPARE(errors.size(), 1);
+            QVERIFY2(errors[0].contains("was not sent") && errors[0].contains("rescanning"), qPrintable(errors[0]));
+            QVERIFY(node->moves().isEmpty());
+        }
+        w->getRPC()->getConnection()->syncRescanInFlight = false;
+    }
+
+    // The amount of the dialog is newer than the wallet's balance, so only a typed amount has the balance beside it
+    void balanceTooltip() {
+        node->coin(RQF, 5);
+        accept = 0;
+        open();
+        for (const char* what : { "Send", "Max", "Shield" }) {
+            const int before = dialogs.size();
+            prepare(what);
+            QTRY_COMPARE(dialogs.size(), before + 1);
+            ui()->cancelSendButton->click();
+        }
+        QVERIFY2(tips[0].contains("Current balance"), qPrintable(tips[0]));
+        QCOMPARE(tips[1], QString());
+        QCOMPARE(tips[2], QString());
+    }
+
+    // Only rewards that do not pay their fee let the next step follow
+    void leavesNextStep() {
+        const auto steps = PqSpend::shieldSteps(RQF, SAPLING);
+        const QString small = "Insufficient coinbase funds, have 0.001, which is less than miners fee 0.018";
+        QVERIFY(PqSpend::leavesNextStep(steps[0], small));
+        QVERIFY(!PqSpend::leavesNextStep(steps[1], small));
+        QVERIFY(!PqSpend::leavesNextStep(steps[0], "Could not find any coinbase funds to shield."));
+    }
+
+    // A decimal comma is a point, not nothing
+    void decimalComma() {
+        node->coin(SADDR, 30);
+        Settings::getInstance()->setAllowCustomFees(true);
+        open();
+        form(SADDR, SADDR, "");
+        QTest::keyClicks(ui()->Amount1, "1,5");
+        QCOMPARE(ui()->Amount1->text(), QString("1.5"));
+        ui()->minerFeeAmt->clear();
+        QTest::keyClicks(ui()->minerFeeAmt, "0,002");
+        QCOMPARE(ui()->minerFeeAmt->text(), QString("0.002"));
+        ui()->addAddressButton->click();
+        auto second = ui()->sendToWidgets->findChild<QLineEdit*>("Amount2");
+        QTest::keyClicks(second, "2,25");
+        QCOMPARE(second->text(), QString("2.25"));
     }
 
     // An answer that does not say how much is left
@@ -773,6 +1106,29 @@ private slots:
         QVERIFY(!ui()->Max1->isChecked());
         QCOMPARE(ui()->Amount1->text(), QString());
         QVERIFY(!ui()->Amount1->isReadOnly());
+    }
+
+    // Max of an ordinary address stays when the list goes on to another ordinary one, and goes when it is a post-quantum one
+    void maxOfAnOrdinaryAddressThatIsGone_data() {
+        QTest::addColumn<QString>("next");
+        QTest::addColumn<bool>("stays");
+        QTest::newRow("post-quantum") << RQF << false;
+        QTest::newRow("ordinary") << "s1" + QString(33, '7') << true;
+    }
+    void maxOfAnOrdinaryAddressThatIsGone() {
+        QFETCH(QString, next);
+        QFETCH(bool, stays);
+        node->coin(SADDR, 3);
+        node->coin(next, 40);
+        open();
+        form(SADDR, SADDR, "");
+        ui()->Max1->setChecked(true);
+        node->noCoins();
+        node->coin(next, 40);
+        refresh();
+        QTRY_COMPARE(ui()->inputsCombo->currentText(), next);
+        QCOMPARE(ui()->Max1->isChecked(), stays);
+        QCOMPARE(ui()->Amount1->text().isEmpty(), !stays);
     }
 
     // Coins, addresses and step are those of the connected node
@@ -973,6 +1329,16 @@ private slots:
         node->results["getblocktemplate"]["pqcoinbase"]["step"] = 1e12;      // not a step
         refresh();
         QTRY_VERIFY(!w->getRPC()->getCoinbaseStep());
+
+        for (int n : { 1, 2 }) {
+            node->step(n);
+            refresh();
+            QTRY_VERIFY(w->getRPC()->getCoinbaseStep() == n);
+            node->results["getblocktemplate"]["pqcoinbase"]["step"] = "none";
+            w->getRPC()->noConnection();
+            refresh();
+            QTRY_VERIFY(!w->getRPC()->getCoinbaseStep());
+        }
     }
 
     // A row whose coins this wallet cannot spend offers no Shield, and says so
