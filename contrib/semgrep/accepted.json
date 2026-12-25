@@ -78,6 +78,48 @@
       "by": "semgrep CI setup",
       "date": "2026-10-23"
     },
+    "b2de40bcc1ba2f6c": {
+      "rule": "0xdea.rules.c.raptor-format-string-bugs",
+      "path": "src/zcashdrpc.cpp",
+      "reason": "The callee is the ErrFn / std::function<void(QString)> callback parameter named `err`, not BSD err(3): it takes one QString and formats nothing, so there is no format string (0xdea matches the name).",
+      "by": "semgrep CI setup",
+      "date": "2026-10-23"
+    },
+    "f1f93cc9c8606799": {
+      "rule": "0xdea.rules.c.raptor-format-string-bugs",
+      "path": "src/zcashdrpc.cpp",
+      "reason": "The callee is the ErrFn / std::function<void(QString)> callback parameter named `err`, not BSD err(3): it takes one QString and formats nothing, so there is no format string (0xdea matches the name).",
+      "by": "semgrep CI setup",
+      "date": "2026-10-23"
+    },
+    "f1f93cc9c8606799-1": {
+      "rule": "0xdea.rules.c.raptor-format-string-bugs",
+      "path": "src/zcashdrpc.cpp",
+      "reason": "The callee is the ErrFn / std::function<void(QString)> callback parameter named `err`, not BSD err(3): it takes one QString and formats nothing, so there is no format string (0xdea matches the name).",
+      "by": "semgrep CI setup",
+      "date": "2026-10-23"
+    },
+    "bc3a25af284768d7": {
+      "rule": "0xdea.rules.c.raptor-format-string-bugs",
+      "path": "src/zcashdrpc.cpp",
+      "reason": "The callee is the ErrFn / std::function<void(QString)> callback parameter named `err`, not BSD err(3): it takes one QString and formats nothing, so there is no format string (0xdea matches the name).",
+      "by": "semgrep CI setup",
+      "date": "2026-10-23"
+    },
+    "68b15b60f2c71c36": {
+      "rule": "0xdea.rules.c.raptor-format-string-bugs",
+      "path": "src/zcashdrpc.cpp",
+      "reason": "The callee is the ErrFn / std::function<void(QString)> callback parameter named `err`, not BSD err(3): it takes one QString and formats nothing, so there is no format string (0xdea matches the name).",
+      "by": "semgrep CI setup",
+      "date": "2026-10-23"
+    },
+    "68b15b60f2c71c36-1": {
+      "rule": "0xdea.rules.c.raptor-format-string-bugs",
+      "path": "src/zcashdrpc.cpp",
+      "reason": "The callee is the ErrFn / std::function<void(QString)> callback parameter named `err`, not BSD err(3): it takes one QString and formats nothing, so there is no format string (0xdea matches the name).",
+      "by": "semgrep CI setup",
+      "date": "2026-10-23"
+    },
     "ed8cf924ec8b69ae": {
       "rule": "yecwallet.secrets.secret-in-qsettings",
       "path": "src/settings.cpp",
