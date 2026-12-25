@@ -75,8 +75,8 @@ constexpr int EXPIRY_MAX            = 34560;
 constexpr int EXPIRY_DEFAULT        = 1152;
 constexpr int MAX_CONTAINER_TEXT    = 2796204;  // characters
 
-// ── Error identifiers: the text before ": " ───────────────────────────────────────────────
-constexpr const char* ERR_NO_KEY    = "pqmultisig-no-key";
+// ── Error codes. The pqmultisig-* identifiers are in Multisig::explain ─────────────────────
+constexpr int WARMUP_CODE           = -28;
 constexpr int METHOD_NOT_FOUND_CODE = -32601;
 constexpr int UNLOCK_NEEDED_CODE    = -13;
 

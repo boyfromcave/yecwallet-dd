@@ -44,6 +44,12 @@ static json strings(const QStringList& l) {
     return a;
 }
 
+// pqmultisig_getkey answers with an error for a key that this wallet does not hold. The contract does not
+// name that error, so every refusal counts as "not held", except one that says nothing about the key.
+static bool saysNotHeld(int code) {
+    return code != 0 && code != Rpc::METHOD_NOT_FOUND_CODE && code != Rpc::UNLOCK_NEEDED_CODE && code != Rpc::WARMUP_CODE;
+}
+
 static QString accountFileName(const Record& r) { return QString("ycash-shared-address-%1-of-%2.json").arg(r.k).arg(r.n); }
 
 // ── Construction ──────────────────────────────────────────────────────────────────────────
@@ -492,8 +498,8 @@ void MultisigTab::askHolder(const QString& key) {
     };
     client->call(Rpc::GETKEY, json::array({ key.toStdString() }),
         [=, this](const json&) { set(key, tr("this wallet"), true); },
-        [=, this](const QString& message, int) {
-            set(key, message.startsWith(Rpc::ERR_NO_KEY) ? tr("another co-signer") : tr("not known"), false);
+        [=, this](const QString&, int code) {
+            set(key, saysNotHeld(code) ? tr("another co-signer") : tr("not known"), false);
         });
 }
 
@@ -583,7 +589,7 @@ void MultisigTab::askJoinHolder(int index) {
     run(joinFlow, Rpc::GETKEY, json::array({ key.toStdString() }),
         [=, this](const json&) { joinMine << key; askJoinHolder(index + 1); },
         [=, this](const QString& message, int code) {
-            if (message.startsWith(Rpc::ERR_NO_KEY)) askJoinHolder(index + 1);
+            if (saysNotHeld(code)) askJoinHolder(index + 1);
             else say(joinFlow, explain(message, code), true);
         });
 }

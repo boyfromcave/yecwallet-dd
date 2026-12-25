@@ -456,6 +456,25 @@ private slots:
         QVERIFY(text("lblJoinStatus").contains("watch only"));
     }
 
+    // The node does not say whose key it is: the file cannot be added as watch only by mistake
+    void joinHolderNotKnown() {
+        toOpen = { file("account.json", QByteArray::fromStdString(ms("create")["record"].dump())) };
+        for (const char* e : { "wallet-locked", "method-not-found" }) {
+            node->errors[Rpc::GETKEY] = ms(QString("error-") + e);
+            click("btnLoadRecord");
+            QVERIFY(!button("btnJoin")->isEnabled());
+            QVERIFY(!text("lblJoinStatus").isEmpty());
+            QCOMPARE(column("tblJoin", 1)[0], QString("not checked yet"));
+        }
+        addKey(KEY1);
+        QCOMPARE(column("tblKeys", 1), QStringList({ "not known" }));
+        // Any other refusal means: not in this wallet
+        node->errors[Rpc::GETKEY] = { {"code", -4}, {"message", "not in this wallet"} };
+        click("btnLoadRecord");
+        QCOMPARE(button("btnJoin")->text(), QString("Add as watch only"));
+        QVERIFY(button("btnJoin")->isEnabled());
+    }
+
     // The node answers for another address, or claims a key that is not one of the co-signers
     void importAnswersAnother_data() {
         QTest::addColumn<QString>("field");
