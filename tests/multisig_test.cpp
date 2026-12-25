@@ -456,6 +456,25 @@ private slots:
         QVERIFY(text("lblJoinStatus").contains("watch only"));
     }
 
+    // The node answers for another address, or claims a key that is not one of the co-signers
+    void importAnswersAnother_data() {
+        QTest::addColumn<QString>("field");
+        QTest::newRow("address") << "address";
+        QTest::newRow("mykeys")  << "mykeys";
+    }
+    void importAnswersAnother() {
+        QFETCH(QString, field);
+        if (field == "address") node->results[Rpc::IMPORT]["address"] = "rqk2j3U1KEg5HGXCUtpjrWH9yvw9ztGbVdfisJ395ecTE4dcWRiW6";
+        else node->results[Rpc::IMPORT]["mykeys"] = json::array({ OUTSIDER.toStdString() });
+        for (const QString& k : { KEY1, KEY2, KEY3 }) addKey(k);
+        click("btnMake");
+        toSave = dir.filePath("another.json");
+        click("btnSaveRecord");
+        QVERIFY(text("lblCreateStatus").contains("does not fit the account file"));
+        QVERIFY(!shown("txtAddress"));
+        QVERIFY(get<QLineEdit>("txtAddress")->text().isEmpty());
+    }
+
     void joinWithRescan() {
         QSignalSpy began(tab.get(), &MultisigTab::rescanStarted), ended(tab.get(), &MultisigTab::rescanEnded);
         toOpen = { file("account.json", QByteArray::fromStdString(ms("create")["record"].dump())) };
@@ -718,7 +737,8 @@ private slots:
         QFETCH(QString, name);
         open({ "signer2" });
         node->results[Rpc::SIGN]["container"] = ms("containers")[name.toStdString()];
-        if (name == "signer3") node->results[Rpc::SIGN]["added"] = 0;
+        // The number fits the signatures, so that only the comparison can tell
+        node->results[Rpc::SIGN]["added"] = 0;
         click("btnSign");
         QVERIFY(text("lblReviewStatus").contains("does not fit the payment you checked"));
         QCOMPARE(column("tblSigners", 1), QStringList({ "not signed", "signed", "not signed" }));     // the open one stays
