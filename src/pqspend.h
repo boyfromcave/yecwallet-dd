@@ -21,23 +21,31 @@ namespace PqSpend {
 
 using json = nlohmann::json;
 
+// The node takes at most this many coins into one z_mergetoaddress or z_shieldcoinbase
+inline constexpr int COINS_PER_CALL = 50;
+
 // The coins of one address, in YEC. The node lists a mining reward only once it is mature.
 struct Coins {
     double rewards = 0;
     double other   = 0;
+    double waiting = 0;         // not confirmed and not from this wallet: Max and Shield leave them
+    double rewardsNext = 0;     // what the next call moves: the largest rewards, the first other coins
+    double otherNext   = 0;
 };
 
-// Per post-quantum address, from a listunspent reply
-QMap<QString, Coins> readCoins(const json& listunspent);
+// Per post-quantum address, from a listunspent reply. `own`: the unconfirmed transactions that this wallet made
+QMap<QString, Coins> readCoins(const json& listunspent, const QSet<QString>& own = {});
+// What a Merge or ShieldRewards moves when it is called now, with its fee
+double amountOf(const Tx& tx, const Coins& coins);
 
 const char* method(const Tx& tx);
 // For Merge and ShieldRewards; Controller::fillTxJsonParams has z_sendmany's
 json        params(const Tx& tx);
 
-// What the node's answer says is left for another call. z_sendmany leaves nothing.
+// What the node's answer says is left for another call, and what this one moves. z_sendmany says neither.
 struct Rest {
-    int    coins = 0;
-    double value = 0;
+    int                   coins = 0;
+    std::optional<double> moved;
 };
 Rest    restOf(const json& answer);
 // The operation id: z_sendmany answers with it, the other two with an object that has it
@@ -52,11 +60,14 @@ struct Actions {
 // `step`: of the post-quantum coinbase rule at the next block (0: rewards must be shielded); empty: not known
 Actions actions(const Coins& coins, std::optional<int> step, bool saplingClosed, bool haveSapling);
 
-// Why "Max" cannot be sent, or an empty string
-QString refusal(const Tx& tx, const Coins& coins);
-// The calls that shield everything: the mining rewards, then the other coins
-QList<Tx> shieldSteps(const QString& from, const QString& sapling, const Coins& coins);
-// The line of the confirm dialog that says what is moved; empty for a send of an amount
+// Why "Max" cannot be sent, or an empty string. `can`: what is open for the address instead
+QString refusal(const Tx& tx, const Coins& coins, const Actions& can = {});
+QString nothingToMove(const Coins& coins);
+// The calls that shield everything: the mining rewards, then the other coins. The amounts are set when each is asked.
+QList<Tx> shieldSteps(const QString& from, const QString& sapling);
+// The node refused the step because its coins do not pay the fee; the steps after it can still be asked
+bool leavesNextStep(const Tx& tx, const QString& error);
+// The line of the confirm dialog that says what is moved and what stays; empty for a send of an amount
 QString note(const Tx& tx, const Coins& coins);
 
 // The fee paid, of a gettransaction reply (which has it negative); empty when it has none

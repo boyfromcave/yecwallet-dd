@@ -109,7 +109,11 @@ private:
 
     Tx   createTxFromSendPage();
     bool confirmTx(Tx tx);
-    void sendSteps(QList<Tx> steps, bool fromSendTab = false);
+    struct SendRun;                          // the calls of one send, Max or Shield (sendtab.cpp)
+    void sendSteps(const QList<Tx>& steps, bool fromSendTab = false);
+    void askStep(std::shared_ptr<SendRun> run, const QString& confirmed = QString());
+    void callStep(std::shared_ptr<SendRun> run, const Tx& tx);
+    void showTxFailed(const QString& opid, const QString& error);
     void shieldPostQuantum(const QString& addr);
     void sendFrom(const QString& addr, const QString& to = QString(), bool sendMax = false);
     bool shieldsChange(const QString& fromAddr);
@@ -157,6 +161,7 @@ private:
     bool            uiPaymentsReady    = false;
     QString         pendingURIPayment;
     QString         sendSource;              // the from address that the Send tab was last set up for
+    int             sendClicks = 0;          // a new send, Max or Shield replaces one whose balance is still being read
 
     Controller*         rpc             = nullptr;
     QCompleter*         labelCompleter  = nullptr;

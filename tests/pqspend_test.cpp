@@ -36,6 +36,10 @@ struct MockNode {
     QList<QPair<QString, json>>  calls;       // method, params
     QMap<QString, json>          results;     // a method that is not here is "Method not found"
     QMap<QString, QList<json>>   queued;      // taken first
+    QMap<QString, QString>       refused;     // methods answered with this error
+    QMap<QString, json>          txs;         // gettransaction by txid, before results
+    QMap<int, QString>           failed;      // operations (from 1) that end with this error
+    QList<std::function<void()>> after;       // one for each call that moves coins, before its answer
     int                          ops = 0;
 
     MockNode() {
@@ -76,10 +80,11 @@ struct MockNode {
         results["getinfo"] = { {"version", 6250050}, {"blocks", blocks}, {"connections", 1}, {"testnet", false} };
     }
     void step(int n) { results["getblocktemplate"] = { {"pqcoinbase", { {"step", n}, {"step1height", 130}, {"step2height", -1} }} }; }
-    void coin(const QString& addr, double amount, bool reward = false) {
-        results["listunspent"].push_back({ {"txid", std::string(64, 'd')}, {"vout", 0}, {"generated", reward}, {"address", addr.toStdString()},
-                                           {"amount", amount}, {"confirmations", 7}, {"spendable", true} });
+    void coin(const QString& addr, double amount, bool reward = false, int confirmations = 7, const std::string& txid = std::string(64, 'd')) {
+        results["listunspent"].push_back({ {"txid", txid}, {"vout", 0}, {"generated", reward}, {"address", addr.toStdString()},
+                                           {"amount", amount}, {"confirmations", confirmations}, {"spendable", true} });
     }
+    void noCoins() { results["listunspent"] = json::array(); }
     static json merged(int left, double value) {
         return { {"remainingUTXOs", left}, {"remainingTransparentValue", value}, {"remainingNotes", 0}, {"remainingShieldedValue", 0.0}, {"mergingUTXOs", 50} };
     }
@@ -91,21 +96,31 @@ struct MockNode {
         calls << qMakePair(m, call.count("params") ? call["params"] : json());
         bool ok = true;
         json result;
-        if (m == "z_sendmany" || m == "z_mergetoaddress" || m == "z_shieldcoinbase") {
+        const bool moves = m == "z_sendmany" || m == "z_mergetoaddress" || m == "z_shieldcoinbase";
+        if (moves && !after.isEmpty()) after.takeFirst()();
+        if (refused.contains(m)) ok = false;
+        else if (moves) {
             const std::string opid = "opid-" + std::to_string(++ops);
-            if (m == "z_sendmany") result = opid;
+            if (m == "z_sendmany") result = !queued[m].isEmpty() ? queued[m].takeFirst() : json(opid);
             else {
                 result = !queued[m].isEmpty() ? queued[m].takeFirst() : m == "z_mergetoaddress" ? merged(0, 0) : shielded(0, 0);
-                result["opid"] = opid;
+                if (!result.count("opid")) result["opid"] = opid;
             }
         } else if (m == "z_getoperationstatus") {
             result = json::array();
-            for (int i = 1; i <= ops; i++)
-                result.push_back({ {"id", "opid-" + std::to_string(i)}, {"status", "success"}, {"result", { {"txid", TXID} }} });
+            for (int i = 1; i <= ops; i++) {
+                const std::string id = "opid-" + std::to_string(i);
+                if (failed.contains(i)) result.push_back({ {"id", id}, {"status", "failed"}, {"error", { {"code", -6}, {"message", failed[i].toStdString()} }} });
+                else result.push_back({ {"id", id}, {"status", "success"}, {"result", { {"txid", TXID} }} });
+            }
+        } else if (m == "gettransaction" && txs.contains(QString::fromStdString(call["params"][0]))) {
+            result = txs[QString::fromStdString(call["params"][0])];
         } else if (results.contains(m)) result = results[m];
         else ok = false;
         const json reply = ok
             ? json{ {"result", result}, {"error", nullptr}, {"id", "someid"} }
+            : refused.contains(m)
+            ? json{ {"result", nullptr}, {"error", { {"code", -1}, {"message", refused[m].toStdString()} }}, {"id", "someid"} }
             : json{ {"result", nullptr}, {"error", { {"code", -32601}, {"message", "Method not found"} }}, {"id", "someid"} };
         const QByteArray out = QByteArray::fromStdString(reply.dump());
         sock->write(QByteArray("HTTP/1.1 ") + (ok ? "200 OK" : "404 Not Found") +
@@ -138,6 +153,9 @@ class PqSpendTest : public QObject {
     QStringList                   dialogs;      // the text of each confirm dialog
     QStringList                   errors;       // the text of each message box
     QStringList                   others;       // the text of every other dialog
+    QList<Qt::TextFormat>         formats;      // of each message box
+    std::function<void(int)>      onDialog;     // called with the number of each confirm dialog, before it is answered
+    std::function<bool(QDialog*)> onOther;      // whether to accept another dialog
     int                           accept = 99;  // how many confirm dialogs to accept; the rest are cancelled
 
     void answerDialog() {
@@ -145,6 +163,7 @@ class PqSpendTest : public QObject {
         if (d == nullptr) return;
         if (auto box = qobject_cast<QMessageBox*>(d)) {
             errors << box->text();
+            formats << box->textFormat();
             box->accept();
             return;
         }
@@ -152,9 +171,10 @@ class PqSpendTest : public QObject {
         for (auto l : d->findChildren<QLabel*>()) if (!l->isHidden()) text << l->text();
         if (d->objectName() != "confirm") {
             others << text.join("|");
-            return d->reject();
+            return onOther && onOther(d) ? d->accept() : d->reject();
         }
         dialogs << text.join("|");
+        if (onDialog) onDialog(dialogs.size());
         if (accept-- > 0) d->accept();
         else d->reject();
     }
@@ -212,6 +232,12 @@ class PqSpendTest : public QObject {
         for (auto a : m->actions()) if (a->text() == action) return a->trigger();
         QFAIL(qPrintable("no action " + action));
     }
+    void prepare(const QString& what) {
+        if (what == "Shield") return choose(RQF, SHIELD);
+        form(RQF, SADDR, "1");
+        if (what == "Max") ui()->Max1->setChecked(true);
+        send();
+    }
     QStringList receiveList() {
         QStringList out;
         for (int i = 0; i < ui()->listReceiveAddresses->count(); i++) out << ui()->listReceiveAddresses->itemText(i);
@@ -249,6 +275,9 @@ private slots:
         dialogs.clear();
         errors.clear();
         others.clear();
+        formats.clear();
+        onDialog = nullptr;
+        onOther  = nullptr;
         accept = 99;
         node = std::make_unique<MockNode>();
     }
@@ -279,14 +308,20 @@ private slots:
         QCOMPARE(coins[RQF].other, 1.5);
         QCOMPARE(coins[RQF].rewards, 2.0);
         QVERIFY(PqSpend::readCoins(nullptr).isEmpty());
+        node->results["listunspent"][3].erase("spendable");         // a row that does not say is not left out
+        QCOMPARE(PqSpend::readCoins(node->results["listunspent"])[RQS].other, 4.0);
 
         QCOMPARE(PqSpend::restOf(MockNode::merged(3, 0.25)).coins, 3);
-        QCOMPARE(PqSpend::restOf(MockNode::merged(3, 0.25)).value, 0.25);
-        QCOMPARE(PqSpend::restOf(MockNode::shielded(2, 6.25)).value, 6.25);
+        QVERIFY(!PqSpend::restOf(MockNode::merged(3, 0.25)).moved);
+        QCOMPARE(PqSpend::restOf({ {"remainingUTXOs", 0}, {"mergingTransparentValue", 1.5} }).moved.value_or(-1), 1.5);
+        QCOMPARE(PqSpend::restOf({ {"remainingUTXOs", 2}, {"shieldingValue", 6.25} }).moved.value_or(-1), 6.25);
         QCOMPARE(PqSpend::restOf("opid-1").coins, 0);
+        QCOMPARE(PqSpend::restOf({ {"remainingUTXOs", 1e12} }).coins, std::numeric_limits<int>::max());     // no int holds it
+        QCOMPARE(PqSpend::restOf({ {"remainingUTXOs", -1e12} }).coins, 0);
         QCOMPARE(PqSpend::opidOf("opid-1"), QString("opid-1"));
         QCOMPARE(PqSpend::opidOf({ {"opid", "opid-2"} }), QString("opid-2"));
         QCOMPARE(*PqSpend::feeOf({ {"fee", -0.000175} }), 0.000175);
+        QCOMPARE(*PqSpend::feeOf({ {"fee", 0.02} }), 0.02);
         QVERIFY(!PqSpend::feeOf({ {"amount", -1} }));
     }
 
@@ -333,6 +368,10 @@ private slots:
         send();
         QTRY_COMPARE(node->moves().size(), 1);
         QVERIFY2(node->moves()[0].contains(SAPLING) && !node->moves()[0].endsWith("null]"), qPrintable(node->moves()[0]));
+        // and its fee was in the dialog, so it is not asked for
+        QTRY_VERIFY(ui()->statusBar->currentMessage().contains(QString::fromStdString(TXID)));
+        QTest::qWait(150);
+        QVERIFY2(!ui()->statusBar->currentMessage().contains("(fee"), qPrintable(ui()->statusBar->currentMessage()));
     }
 
     // A refresh rebuilds the from list; it does not touch a fee that the user typed
@@ -355,6 +394,7 @@ private slots:
         node->coin(RQF, 6.25, true);
         node->coin(SADDR, 3);
         node->queued["z_mergetoaddress"] << MockNode::merged(7, 0.75) << MockNode::merged(0, 0);
+        node->after << [this]() { node->noCoins(); node->coin(RQF, 0.75); };
         open();
         form(RQF, SADDR, "");
         ui()->Max1->setChecked(true);
@@ -373,7 +413,7 @@ private slots:
 
     void maxStopsWhenCancelled() {
         node->coin(RQF, 5);
-        node->queued["z_mergetoaddress"] << MockNode::merged(7, 0.75);
+        node->queued["z_mergetoaddress"] << MockNode::merged(7, 0.75) << MockNode::merged(7, 0.75);
         open();
         form(RQF, SADDR, "");
         ui()->Max1->setChecked(true);
@@ -438,6 +478,396 @@ private slots:
         tx.toAddrs[0].addr = SADDR;
         QVERIFY(PqSpend::refusal(tx, {}).contains("no coins"));
         QCOMPARE(PqSpend::refusal(tx, { 0, 5 }), QString());
+
+        // Mining rewards alone: only a way that is open is named
+        const PqSpend::Coins rewards{ 6, 0 };
+        auto text = [&](std::optional<int> step, bool closed, bool haveSapling) {
+            return PqSpend::refusal(tx, rewards, PqSpend::actions(rewards, step, closed, haveSapling));
+        };
+        QVERIFY(text(1, false, true).endsWith("Shield them from the Balance tab, or type the amount."));
+        QVERIFY(text(0, false, true).endsWith("Shield them from the Balance tab."));
+        QVERIFY(text(1, true, true).endsWith("Type the amount instead."));
+        QVERIFY(text(0, false, false).endsWith("make a y-address first."));
+        QVERIFY(PqSpend::refusal(tx, { 0, 0, 7 }).contains("7 YEC is not confirmed"));
+    }
+
+    // Any node may refuse a call: its words are shown as they are, no step follows and nothing is watched
+    void refusedByTheNode_data() {
+        QTest::addColumn<QString>("what");
+        QTest::addColumn<QString>("method");
+        QTest::newRow("Send") << "Send" << "z_sendmany";
+        QTest::newRow("Max") << "Max" << "z_mergetoaddress";
+        QTest::newRow("Shield") << "Shield" << "z_shieldcoinbase";
+    }
+    void refusedByTheNode() {
+        QFETCH(QString, what);
+        QFETCH(QString, method);
+        const QString text = "JSON value is not a number as expected <b>1</b>";
+        node->coin(RQF, 6.25, true);
+        node->coin(RQF, 5);
+        node->refused[method] = text;
+        open();
+        prepare(what);
+        QTRY_COMPARE(errors, QStringList{ text });
+        QCOMPARE(formats[0], Qt::PlainText);
+        const int asked = node->count("z_getoperationstatus");
+        QTest::qWait(300);
+        QCOMPARE(dialogs.size(), 1);
+        QCOMPARE(errors.size(), 1);
+        QCOMPARE(node->moves().size(), 1);
+        QVERIFY(node->moves()[0].startsWith(method));
+        QCOMPARE(node->count("z_getoperationstatus"), asked);
+        QVERIFY(!w->loadingLabel->isVisible());
+        QCOMPARE(ui()->statusBar->currentMessage(), QString("The transaction failed"));
+
+        // The same again, on a node that takes it
+        node->refused.clear();
+        prepare(what);
+        QTRY_VERIFY(ui()->statusBar->currentMessage().contains(QString::fromStdString(TXID)));
+        QCOMPARE(errors.size(), 1);
+    }
+
+    // An operation that fails after the call: no later step, though coins remain
+    void noStepAfterAFailedOne() {
+        node->coin(RQF, 6.25, true);
+        node->coin(RQF, 5);
+        node->queued["z_shieldcoinbase"] << MockNode::shielded(2, 1.25);
+        node->failed[1] = "the operation failed";
+        open();
+        choose(RQF, SHIELD);
+        QTRY_COMPARE(errors.size(), 1);
+        QVERIFY2(errors[0].contains("opid-1") && errors[0].contains("the operation failed"), qPrintable(errors[0]));
+        QTest::qWait(300);
+        QCOMPARE(dialogs.size(), 1);
+        QCOMPARE(node->moves().size(), 1);
+    }
+
+    // Rewards that do not pay their own fee do not keep the other coins from being shielded
+    void rewardsBelowTheirFee() {
+        node->coin(RQF, 0.001, true);
+        node->coin(RQF, 5);
+        node->refused["z_shieldcoinbase"] = "Insufficient coinbase funds, have 0.001, which is less than miners fee 0.018";
+        open();
+        choose(RQF, SHIELD);
+        QTRY_COMPARE(node->moves().size(), 2);
+        QCOMPARE(errors, QStringList{ node->refused["z_shieldcoinbase"] });
+        QCOMPARE(dialogs.size(), 2);
+        QVERIFY2(dialogs[1].contains("|5 YEC|"), qPrintable(dialogs[1]));
+        QVERIFY(node->moves()[1].startsWith("z_mergetoaddress"));
+    }
+
+    // Each step is asked with the balance of that moment
+    void secondStepReadsTheBalance() {
+        node->coin(RQF, 6.25, true);
+        node->coin(RQF, 5);
+        node->after << [this]() { node->noCoins(); node->coin(RQF, 5); node->coin(RQF, 100); };
+        open();
+        choose(RQF, SHIELD);
+        QTRY_COMPARE(dialogs.size(), 2);
+        QVERIFY2(dialogs[1].contains("|105 YEC|"), qPrintable(dialogs[1]));
+        QTRY_COMPARE(node->moves().size(), 2);
+        QCOMPARE(dialogs.size(), 2);
+    }
+
+    // The amount changed while the dialog was open: no call, and asked again
+    void amountChangesUnderTheDialog_data() {
+        QTest::addColumn<QString>("what");
+        QTest::newRow("Max") << "Max";
+        QTest::newRow("Shield") << "Shield";
+    }
+    void amountChangesUnderTheDialog() {
+        QFETCH(QString, what);
+        const bool rewards = what == "Shield";
+        node->coin(RQF, 5, rewards);
+        open();
+        int movesAtSecond = -1;
+        onDialog = [&](int n) {
+            if (n == 1) node->coin(RQF, 2, rewards);
+            if (n == 2) movesAtSecond = node->moves().size();
+        };
+        prepare(what);
+        QTRY_COMPARE(node->moves().size(), 1);
+        QCOMPARE(movesAtSecond, 0);
+        QCOMPARE(dialogs.size(), 2);
+        QVERIFY2(dialogs[0].contains("|5 YEC|") && dialogs[1].contains("|7 YEC|"), qPrintable(dialogs[1]));
+        QVERIFY2(dialogs[1].contains("so the 5 YEC you confirmed was not sent"), qPrintable(dialogs[1]));
+        QVERIFY(!dialogs[0].contains("was not sent"));
+
+        // Cancelled at the second dialog: nothing is sent
+        node->calls.clear();
+        dialogs.clear();
+        accept = 1;
+        prepare(what);
+        QTRY_COMPARE(dialogs.size(), 2);
+        QTest::qWait(200);
+        QVERIFY(node->moves().isEmpty());
+
+        // Nothing is left: said, and nothing is sent
+        dialogs.clear();
+        accept = 99;
+        onDialog = [&](int) { node->noCoins(); };
+        prepare(what);
+        QTRY_COMPARE(errors, QStringList{ "This address has no coins to send." });
+        QTest::qWait(200);
+        QCOMPARE(dialogs.size(), 1);
+        QCOMPARE(errors.size(), 1);
+        QVERIFY(node->moves().isEmpty());
+    }
+
+    void balanceCannotBeRead() {
+        node->coin(RQF, 5);
+        open();
+        onDialog = [&](int) { node->refused["listunspent"] = "wallet busy"; };
+        prepare("Max");
+        QTRY_COMPARE(errors.size(), 1);
+        QVERIFY2(errors[0].contains("this step was not sent") && errors[0].endsWith("wallet busy"), qPrintable(errors[0]));
+        QTest::qWait(200);
+        QVERIFY(node->moves().isEmpty());
+        node->refused.clear();
+
+        QStringList said;
+        ZcashdRPC none;
+        none.sendZTransaction(json::array(), [](json) {}, [&](QString e) { said << e; });
+        none.fetchTransparentUnspent([](json, QSet<QString>) {}, [&](QString e) { said << e; });
+        QCOMPARE(said, QStringList({ "No Connection", "No Connection" }));
+    }
+
+    // Two clicks before the balance is there are one Max
+    void clickedTwice() {
+        node->coin(RQF, 5);
+        open();
+        form(RQF, SADDR, "");
+        ui()->Max1->setChecked(true);
+        send();
+        send();
+        QTRY_COMPARE(node->moves().size(), 1);
+        QTest::qWait(300);
+        QCOMPARE(dialogs.size(), 1);
+        QCOMPARE(node->moves().size(), 1);
+    }
+
+    // The node moves its own unconfirmed change, and leaves what others have sent until it is confirmed
+    void unconfirmedCoins() {
+        const std::string change(64, 'a'), incoming(64, 'b');
+        node->coin(RQF, 1);
+        node->coin(RQF, 2, false, 0, change);
+        node->coin(RQF, 100, false, 0, incoming);
+        node->txs[QString::fromStdString(change)]   = { {"txid", change}, {"fee", -0.0001} };
+        node->txs[QString::fromStdString(incoming)] = { {"txid", incoming}, {"amount", 100} };
+        json answer = MockNode::merged(0, 0);
+        answer["mergingTransparentValue"] = 2.75;
+        node->queued["z_mergetoaddress"] << answer;
+        open();
+        form(RQF, SADDR, "");
+        ui()->Max1->setChecked(true);
+        QCOMPARE(ui()->Amount1->text(), QString("3"));
+        send();
+        QTRY_COMPARE(node->moves().size(), 1);
+        QVERIFY2(dialogs[0].contains("|3 YEC|") && dialogs[0].contains("100 YEC is not confirmed yet and stays"), qPrintable(dialogs[0]));
+        QVERIFY2(dialogs[0].contains("leaves out a coin that is worth less than the fee it adds"), qPrintable(dialogs[0]));
+        // What the node says it moved
+        QTRY_VERIFY2(ui()->statusBar->currentMessage().endsWith("(2.75 YEC moved) (fee 0.000175 YEC)"), qPrintable(ui()->statusBar->currentMessage()));
+    }
+
+    // One call takes 50 coins: the dialog shows those, not the sum of all
+    void moreCoinsThanOneCallTakes() {
+        for (int i = 0; i < 60; i++) node->coin(RQF, i < 50 ? 0.1 : 0.2);
+        for (int i = 0; i < 60; i++) node->coin(RQS, i < 50 ? 1 : 3, true);
+        const auto coins = PqSpend::readCoins(node->results["listunspent"]);
+        QCOMPARE(Settings::getDecimalString(coins[RQF].other), QString("7"));
+        QCOMPARE(Settings::getDecimalString(coins[RQF].otherNext), QString("5"));       // in the node's order
+        QCOMPARE(coins[RQS].rewards, 80.0);
+        QCOMPARE(coins[RQS].rewardsNext, 70.0);                                         // the largest first
+        accept = 0;
+        open();
+        prepare("Max");
+        QTRY_COMPARE(dialogs.size(), 1);
+        QVERIFY2(dialogs[0].contains("|5 YEC|") && dialogs[0].contains("50 coins of this address") && dialogs[0].contains("the rest (2 YEC)"), qPrintable(dialogs[0]));
+        choose(RQS, SHIELD);
+        QTRY_COMPARE(dialogs.size(), 2);
+        QVERIFY2(dialogs[1].contains("|70 YEC|") && dialogs[1].contains("50 largest mining rewards") && dialogs[1].contains("the rest (10 YEC)"), qPrintable(dialogs[1]));
+        QVERIFY(node->moves().isEmpty());
+    }
+
+    // An answer that does not say how much is left
+    void repeatWithoutAValue() {
+        node->coin(RQF, 5);
+        node->queued["z_mergetoaddress"] << json{ {"remainingUTXOs", 7} };
+        node->after << [this]() { node->noCoins(); node->coin(RQF, 0.5); };
+        open();
+        prepare("Max");
+        QTRY_COMPARE(dialogs.size(), 2);
+        QVERIFY2(dialogs[1].contains("|0.5 YEC|"), qPrintable(dialogs[1]));
+    }
+
+    void answerWithoutAnOperation_data() { refusedByTheNode_data(); }
+    void answerWithoutAnOperation() {
+        QFETCH(QString, what);
+        QFETCH(QString, method);
+        node->coin(RQF, 6.25, true);
+        node->coin(RQF, 5);
+        node->queued[method] << (what == "Send" ? json(nullptr) : json{ {"remainingUTXOs", 3}, {"opid", nullptr} });
+        open();
+        prepare(what);
+        QTRY_COMPARE(errors.size(), 1);
+        QVERIFY2(errors[0].contains("names no operation"), qPrintable(errors[0]));
+        QTest::qWait(300);
+        QCOMPARE(dialogs.size(), 1);
+        QVERIFY(!w->loadingLabel->isVisible());
+        QVERIFY(!ui()->statusBar->currentMessage().contains("Computing"));
+    }
+
+    // The fee is that of the transaction just sent, and it does not replace a newer message
+    void feeOfTheTransactionSent() {
+        node->coin(RQF, 5);
+        node->txs[QString::fromStdString(TXID)] = { {"txid", TXID}, {"fee", -0.0123} };
+        open();
+        prepare("Send");
+        QTRY_VERIFY2(ui()->statusBar->currentMessage().endsWith("(fee 0.0123 YEC)"), qPrintable(ui()->statusBar->currentMessage()));
+
+        Tx tx;
+        tx.fromAddr = RQF;
+        const int before = node->count("gettransaction");
+        w->getRPC()->showSent(tx, QString::fromStdString(TXID));
+        ui()->statusBar->showMessage("Computing Tx: opid-9");
+        QTRY_COMPARE(node->count("gettransaction"), before + 1);
+        QTest::qWait(150);
+        QCOMPARE(ui()->statusBar->currentMessage(), QString("Computing Tx: opid-9"));
+    }
+
+    // Max from an ordinary address is an amount, and a refresh updates the one of a post-quantum address
+    void maxAmounts() {
+        node->coin(RQF, 5);
+        node->coin(SADDR, 3);
+        open();
+        form(RQF, SADDR, "");
+        ui()->Max1->setChecked(true);
+        node->coin(RQF, 2);
+        refresh();
+        QTRY_COMPARE(ui()->Amount1->text(), QString("7"));
+
+        form(SADDR, SADDR, "");
+        send();
+        QTRY_COMPARE(node->moves().size(), 1);
+        QVERIFY2(node->moves()[0].startsWith("z_sendmany") && node->moves()[0].contains("\"2.99999\""), qPrintable(node->moves()[0]));
+
+        // A memo has no place in a payment to a transparent address
+        Tx tx;
+        tx.fromAddr = RQF;
+        tx.call = Tx::Merge;
+        tx.toAddrs << ToFields{ SADDR, 5, "hi", "6869" };
+        QCOMPARE(PqSpend::params(tx).size(), size_t(3));
+    }
+
+    // The from address with Max is gone: the next one in the list does not get its Max
+    void maxOfAnAddressThatIsGone() {
+        node->coin(RQF, 5);
+        node->coin(RQS, 40);
+        open();
+        form(RQF, SADDR, "");
+        ui()->Max1->setChecked(true);
+        node->noCoins();
+        node->coin(RQS, 40);
+        refresh();
+        QTRY_COMPARE(ui()->inputsCombo->currentText(), RQS);
+        QVERIFY(!ui()->Max1->isChecked());
+        QCOMPARE(ui()->Amount1->text(), QString());
+        QVERIFY(!ui()->Amount1->isReadOnly());
+    }
+
+    // Coins, addresses and step are those of the connected node
+    void forgottenWithTheConnection() {
+        node->step(1);
+        node->coin(RQS, 6.25, true);
+        node->results["getaddressesbyaccount"] = json::array({ RQF.toStdString() });
+        auto rpc = [this]() { return w->getRPC(); };
+        auto known = [&]() { return !rpc()->getPQCoins().isEmpty() && !rpc()->getAllPQAddresses().isEmpty() && rpc()->getCoinbaseStep() == 1; };
+        auto none  = [&]() { return rpc()->getPQCoins().isEmpty() && rpc()->getAllPQAddresses().isEmpty() && !rpc()->getCoinbaseStep(); };
+        open();
+        QTRY_VERIFY(known());
+        rpc()->noConnection();
+        QVERIFY(none());
+        refresh();
+        QTRY_VERIFY(known());
+        auto old  = rpc()->getConnection();                 // another node is connected
+        auto next = new Connection(w.get(), new QNetworkAccessManager(w.get()), new QNetworkRequest(*old->request), old->config);
+        next->nodeVersion = old->nodeVersion;
+        rpc()->setConnection(next);
+        QVERIFY(none());
+        QTRY_VERIFY(known());
+    }
+
+    // The form is emptied by the first call only
+    void formIsClearedOnce() {
+        node->coin(RQF, 5);
+        node->coin(RQS, 6, true);
+        node->queued["z_mergetoaddress"] << MockNode::merged(7, 0.75);
+        open();
+        onDialog = [&](int n) { if (n == 2) form(RQF, SAPLING, "0.5"); };       // typed before the second call
+        prepare("Max");
+        QTRY_COMPARE(node->moves().size(), 2);
+        QTest::qWait(200);
+        QCOMPARE(dialogs.size(), 2);
+        QCOMPARE(ui()->Address1->text(), SAPLING);
+        QCOMPARE(ui()->Amount1->text(), QString("0.5"));
+
+        // Shield of a row leaves it too
+        choose(RQS, SHIELD);
+        QTRY_COMPARE(node->count("z_shieldcoinbase"), 1);
+        QCOMPARE(ui()->Address1->text(), SAPLING);
+
+        send();
+        QTRY_COMPARE(node->count("z_sendmany"), 1);
+        QCOMPARE(ui()->Address1->text(), QString());
+        QCOMPARE(ui()->Amount1->text(), QString());
+    }
+
+    // The fee field: the user's only with custom fees on, never from a post-quantum address
+    void feeField() {
+        node->coin(RQF, 5);
+        node->coin(SADDR, 3);
+        open();
+        ui()->inputsCombo->setCurrentText(RQF);
+        ui()->inputsCombo->setCurrentText(SADDR);
+        QCOMPARE(ui()->minerFeeAmt->text(), QString("0.00001"));
+        QVERIFY(ui()->minerFeeAmt->isReadOnly());
+
+        bool custom = true;
+        onOther = [&](QDialog* d) {
+            auto box = d->findChild<QCheckBox*>("chkCustomFees");
+            if (box) box->setChecked(custom);
+            return box != nullptr;
+        };
+        ui()->actionSettings->trigger();
+        QCOMPARE(others.size(), 1);
+        QVERIFY(!ui()->minerFeeAmt->isReadOnly());
+        ui()->inputsCombo->setCurrentText(RQF);
+        ui()->actionSettings->trigger();
+        QCOMPARE(others.size(), 2);
+        QCOMPARE(ui()->minerFeeAmt->text(), QString());
+        QCOMPARE(ui()->minerFeeAmt->placeholderText(), QString("Set by node"));
+        QVERIFY(ui()->minerFeeAmt->isReadOnly());
+        custom = false;
+        ui()->inputsCombo->setCurrentText(SADDR);
+        ui()->actionSettings->trigger();
+        QVERIFY(ui()->minerFeeAmt->isReadOnly());
+    }
+
+    // The list was empty for a while, and Cancel put the wallet's own fee into the field
+    void feeFieldAfterAnEmptyList() {
+        node->coin(RQF, 5);
+        open();
+        QTRY_COMPARE(ui()->minerFeeAmt->text(), QString());
+        node->noCoins();
+        refresh();
+        QTRY_COMPARE(ui()->inputsCombo->count(), 0);
+        ui()->cancelSendButton->click();
+        QCOMPARE(ui()->minerFeeAmt->text(), QString("0.00001"));
+        node->coin(RQF, 5);
+        refresh();
+        QTRY_COMPARE(ui()->inputsCombo->currentText(), RQF);
+        QCOMPARE(ui()->minerFeeAmt->text(), QString());
+        QCOMPARE(ui()->minerFeeAmt->placeholderText(), QString("Set by node"));
     }
 
     // The mining rewards, until none is left, then the other coins; each call confirmed by itself
@@ -445,6 +875,8 @@ private slots:
         node->coin(RQF, 6.25, true);
         node->coin(RQF, 5);
         node->queued["z_shieldcoinbase"] << MockNode::shielded(2, 1.25) << MockNode::shielded(0, 0);
+        node->after << [this]() { node->noCoins(); node->coin(RQF, 1.25, true); node->coin(RQF, 5); }
+                    << [this]() { node->noCoins(); node->coin(RQF, 5); };
         open();
         QVERIFY(menu(RQF).contains(SHIELD));
         choose(RQF, SHIELD);
@@ -494,6 +926,72 @@ private slots:
         refresh();
         QTRY_VERIFY(w->getRPC()->getCoinbaseStep() == 1);
         QVERIFY(menu(RQS).contains(sendRqs) && menu(RQS).contains(SHIELD));
+
+        // The rule does not go back: not asked again
+        const int asked = node->count("getblocktemplate");
+        refresh();
+        QCOMPARE(node->count("getblocktemplate"), asked);
+
+        // Without a y-address there is nowhere to shield to
+        node->results["z_listaddresses"] = json::array();
+        refresh();
+        QTRY_VERIFY(w->getRPC()->getDefaultSaplingAddress().isEmpty());
+        for (const QString& a : { RQS, RQF }) {
+            QVERIFY(!menu(a).contains(SHIELD));
+            QVERIFY2(menu(a).contains("(off) To shield, make a y-address first"), qPrintable(menu(a).join("|")));
+        }
+    }
+
+    void rowActions() {
+        // Before step 1 an address that has other coins too can send those
+        QVERIFY(PqSpend::actions({ 6, 5 }, 0, false, true).send);
+        QVERIFY(!PqSpend::actions({ 6, 0 }, 0, false, true).send);
+        // Once Sapling is closed, rewards need no shielding
+        const auto closed = PqSpend::actions({ 6, 0 }, 0, true, true);
+        QVERIFY(closed.send && !closed.shield && closed.reason.isEmpty());
+        QVERIFY(PqSpend::actions({ 0, 0, 5 }, 1, false, true).reason.contains("not confirmed yet"));
+    }
+
+    // The node stops answering: an old step 0 does not go on hiding Send
+    void stepNoLongerAnswered() {
+        node->step(0);
+        node->coin(RQS, 6.25, true);
+        open();
+        const QString sendRqs = "Send from " + RQS.left(40) + "...";
+        QTRY_VERIFY(w->getRPC()->getCoinbaseStep() == 0);
+        QVERIFY(!menu(RQS).contains(sendRqs));
+        node->refused["getblocktemplate"] = "Ycash is not connected!";
+        refresh();
+        QTRY_VERIFY(!w->getRPC()->getCoinbaseStep());
+        QVERIFY(menu(RQS).contains(sendRqs));
+        QVERIFY(errors.isEmpty());
+
+        node->refused.clear();
+        node->step(0);
+        refresh();
+        QTRY_VERIFY(w->getRPC()->getCoinbaseStep() == 0);
+        node->results["getblocktemplate"]["pqcoinbase"]["step"] = 1e12;      // not a step
+        refresh();
+        QTRY_VERIFY(!w->getRPC()->getCoinbaseStep());
+    }
+
+    // A row whose coins this wallet cannot spend offers no Shield, and says so
+    void rowWithoutSpendableCoins() {
+        node->coin(RQF, 5);
+        node->results["listunspent"].back()["spendable"] = false;
+        open();
+        QVERIFY(!menu(RQF).contains(SHIELD));
+        QVERIFY2(menu(RQF).join("|").contains("(off) This wallet cannot spend the coins"), qPrintable(menu(RQF).join("|")));
+
+        // Spent since the last refresh: a click is answered
+        node->noCoins();
+        node->coin(RQF, 5);
+        refresh();
+        QTRY_VERIFY(menu(RQF).contains(SHIELD));
+        node->noCoins();
+        choose(RQF, SHIELD);
+        QTRY_COMPARE(errors, QStringList{ "This address has no coins to send." });
+        QVERIFY(dialogs.isEmpty() && node->moves().isEmpty());
     }
 
     // Asked for only where the answer decides something
@@ -528,6 +1026,16 @@ private slots:
         QCOMPARE(dialogs.size(), 2);
         QVERIFY2(dialogs[0].contains("Sapling takes no more deposits on this network: the change stays transparent"), qPrintable(dialogs[0]));
         QVERIFY2(!dialogs[1].contains("Sapling takes no more deposits"), qPrintable(dialogs[1]));
+
+        // Once for each network
+        const QString network = gate().network();
+        node->results["getblockchaininfo"]["chain"] = "test";
+        refresh();
+        QTRY_VERIFY(gate().network() != network && w->getRPC()->isSaplingClosed());
+        form(SADDR, SADDR, "1");
+        send();
+        QTRY_COMPARE(dialogs.size(), 3);
+        QVERIFY2(dialogs[2].contains("Sapling takes no more deposits"), qPrintable(dialogs[2]));
     }
 
     // Receive tab: the post-quantum addresses have their own type
@@ -602,6 +1110,16 @@ private slots:
         w->getRPC()->fetchAllPrivKeys([&](auto k) { keys = k; });
         QTRY_COMPARE(keys.size(), 1);
         QCOMPARE(node->count("dumpprivkey"), 2);
+
+        // Coins at a post-quantum address that the node does not list are left out just the same
+        node->results["getaddressesbyaccount"] = json::array({ SADDR.toStdString() });
+        node->coin(RQS, 2);
+        refresh();
+        QTRY_VERIFY(w->getRPC()->getAllPQAddresses().isEmpty() && !w->getRPC()->getPQCoins().isEmpty());
+        ui()->actionExport_All_Private_Keys->trigger();
+        QCOMPARE(others.size(), 2);
+        QVERIFY2(others[1].contains("back up wallet.dat"), qPrintable(others[1]));
+        QTest::qWait(300);
     }
 
     void realNode() {

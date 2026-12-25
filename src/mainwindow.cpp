@@ -1312,8 +1312,7 @@ void MainWindow::setupBalancesTab() {
         index = index.sibling(index.row(), 0);
         auto addr = AddressBook::addressFromAddressLabel(ui->balancesTable->model()->data(index).toString());
         if (Settings::isPQTAddress(addr)) {
-            const auto can = PqSpend::actions(rpc->getPQCoins().value(addr), rpc->getCoinbaseStep(), rpc->isSaplingClosed(),
-                                              !rpc->getDefaultSaplingAddress().isEmpty());
+            const auto can = rpc->pqActions(addr);
             if (!can.send) {
                 ui->statusBar->showMessage(can.reason, 15 * 1000);
                 return;
@@ -1350,7 +1349,7 @@ void MainWindow::fillBalancesMenu(QMenu& menu, const QString& addr) {
 
     const QString defaultSapling = rpc->getDefaultSaplingAddress();
     const bool    isPQ = Settings::isPQTAddress(addr);
-    const auto    can  = isPQ ? PqSpend::actions(rpc->getPQCoins().value(addr), rpc->getCoinbaseStep(), rpc->isSaplingClosed(), !defaultSapling.isEmpty())
+    const auto    can  = isPQ ? rpc->pqActions(addr)
                               : PqSpend::Actions{ true, Settings::isTAddress(addr) && !rpc->isSaplingClosed() && !defaultSapling.isEmpty(), "" };
     if (isPQ)
         menu.addAction(tr("Post-quantum address: its key cannot be exported"))->setEnabled(false);
@@ -1379,7 +1378,7 @@ void MainWindow::fillBalancesMenu(QMenu& menu, const QString& addr) {
 }
 
 void MainWindow::shieldPostQuantum(const QString& addr) {
-    sendSteps(PqSpend::shieldSteps(addr, rpc->getDefaultSaplingAddress(), rpc->getPQCoins().value(addr)));
+    sendSteps(PqSpend::shieldSteps(addr, rpc->getDefaultSaplingAddress()));
 }
 
 // The Yellowback tab sits after Transactions (index 4); the ycashd console tab, when the embedded

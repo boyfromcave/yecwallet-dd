@@ -162,6 +162,13 @@ void MainWindow::updateFromCombo() {
         ui->inputsCombo->setCurrentText(lastFromAddr);
     }
     ui->inputsCombo->blockSignals(wasBlocked);
+
+    // The from address is gone and the list went on to another: its whole balance was not asked for
+    const QString now = ui->inputsCombo->currentText();
+    if (!lastFromAddr.isEmpty() && now != lastFromAddr && ui->Max1->isChecked() && (Settings::isPQTAddress(lastFromAddr) || Settings::isPQTAddress(now))) {
+        ui->Max1->setChecked(false);
+        ui->Amount1->clear();
+    }
     inputComboTextChanged(ui->inputsCombo->currentIndex());
 }
 
@@ -176,7 +183,8 @@ void MainWindow::inputComboTextChanged(int index) {
     if (addr.isEmpty()) return;
     const bool wasPQ = Settings::isPQTAddress(sendSource), isPQ = Settings::isPQTAddress(addr);
     sendSource = addr;
-    if (wasPQ != isPQ) recalcFee();
+    // by what the field shows: an empty list may have put the wallet's own fee there
+    if (isPQ == ui->minerFeeAmt->placeholderText().isEmpty()) recalcFee();
     if ((wasPQ || isPQ) && ui->Max1->isChecked()) maxAmountChecked(Qt::Checked);
 }
 
@@ -496,10 +504,8 @@ Tx MainWindow::createTxFromSendPage() {
 
     tx.fee = ui->minerFeeAmt->text().toDouble();
 
-    if (ui->Max1->isChecked() && Settings::isPQTAddress(tx.fromAddr)) {
-        tx.call = Tx::Merge;
-        tx.note = PqSpend::note(tx, rpc->getPQCoins().value(tx.fromAddr));
-    }
+    if (ui->Max1->isChecked() && Settings::isPQTAddress(tx.fromAddr))
+        tx.call = Tx::Merge;        // askStep sets the amount and the note
 
     if (Settings::getInstance()->getAutoShield() && sendChangeToSapling) {
         auto saplingAddr = std::find_if(rpc->getModel()->getAllZAddresses().begin(), rpc->getModel()->getAllZAddresses().end(), [=, this](auto i) -> bool { 
@@ -696,11 +702,13 @@ bool MainWindow::confirmTx(Tx tx) {
 
     // And FromAddress in the confirm dialog 
     confirm.sendFrom->setText(fnSplitAddressForWrap(tx.fromAddr));
-    QString tooltip = tr("Current balance      : ") +
-        Settings::getZECUSDDisplayFormat(rpc->getModel()->getAllBalances().value(tx.fromAddr));
-    tooltip += "\n" + tr("Balance after this Tx: ") +
-        Settings::getZECUSDDisplayFormat(rpc->getModel()->getAllBalances().value(tx.fromAddr) - totalSpending);
-    confirm.sendFrom->setToolTip(tooltip);
+    if (tx.call == Tx::SendMany) {      // the others are asked with a newer balance than the model's
+        QString tooltip = tr("Current balance      : ") +
+            Settings::getZECUSDDisplayFormat(rpc->getModel()->getAllBalances().value(tx.fromAddr));
+        tooltip += "\n" + tr("Balance after this Tx: ") +
+            Settings::getZECUSDDisplayFormat(rpc->getModel()->getAllBalances().value(tx.fromAddr) - totalSpending);
+        confirm.sendFrom->setToolTip(tooltip);
+    }
 
     // Show the dialog and submit it if the user confirms
     return d.exec() == QDialog::Accepted;        
@@ -727,19 +735,68 @@ void MainWindow::sendButton() {
     sendSteps({ tx }, true);
 }
 
+struct MainWindow::SendRun {
+    QList<Tx> steps;            // still to be done
+    bool      fromSendTab;      // clear the form with the first call
+    int       click;            // of sendClicks; 0 once a call is made
+    bool      told = false;     // a call was made or an error shown
+};
+
 // Each step is confirmed by itself, and only after the one before it is sent. A step is asked again while the
 // node reports coins that did not fit into the transaction.
-void MainWindow::sendSteps(QList<Tx> steps, bool fromSendTab) {
-    if (steps.isEmpty()) return;
-    const Tx tx = steps.takeFirst();
+void MainWindow::sendSteps(const QList<Tx>& steps, bool fromSendTab) {
+    askStep(std::make_shared<SendRun>(SendRun{ steps, fromSendTab, ++sendClicks }));
+}
 
-    // Show a dialog to confirm the Tx
-    if (!confirmTx(tx)) return;
+// The amount of Max and Shield is all that the node will take, so it is read from the node before the dialog, and
+// again after it: with another amount than the `confirmed` one no call is made, and the user is asked again.
+void MainWindow::askStep(std::shared_ptr<SendRun> run, const QString& confirmed) {
+    if (run->steps.isEmpty()) return;
+    const Tx step = run->steps.first();
 
+    if (step.call == Tx::SendMany) {
+        if (!confirmTx(step)) return;
+        run->steps.removeFirst();
+        return callStep(run, step);
+    }
+
+    rpc->readPQCoins(step.fromAddr, [=, this](const PqSpend::Coins& coins) {
+        if (run->click != 0 && run->click != sendClicks) return;
+
+        Tx tx = step;
+        tx.toAddrs[0].amount = PqSpend::amountOf(tx, coins);
+        tx.note = PqSpend::note(tx, coins);
+        const QString amount = Settings::getDecimalString(tx.toAddrs[0].amount);
+
+        if (tx.toAddrs[0].amount <= 0) {
+            run->steps.removeFirst();
+            if (!confirmed.isEmpty() || (run->steps.isEmpty() && !run->told)) {
+                run->told = true;
+                showTxFailed("", PqSpend::nothingToMove(coins));
+            }
+            return askStep(run);
+        }
+        if (amount == confirmed) {
+            run->steps.removeFirst();
+            return callStep(run, tx);
+        }
+        if (!confirmed.isEmpty())
+            tx.note.prepend(tr("The coins of this address changed, so the %1 you confirmed was not sent. Confirm the new amount.")
+                                .arg(Settings::getZECDisplayFormat(confirmed.toDouble())) + " ");
+        if (confirmTx(tx)) askStep(run, amount);
+    }, [=, this](QString error) {
+        if (run->click != 0 && run->click != sendClicks) return;
+        showTxFailed("", tr("The balance of the address could not be read, so this step was not sent. The error was") + ":\n\n" + error);
+    });
+}
+
+void MainWindow::callStep(std::shared_ptr<SendRun> run, const Tx& tx) {
     // Delete the additional fields from the sendTo tab
-    if (fromSendTab) clearSendForm();
+    if (run->fromSendTab) clearSendForm();
+    run->fromSendTab = false;
+    run->click = 0;
+    run->told  = true;
 
-    // And send the Tx
     auto rest = std::make_shared<PqSpend::Rest>();
     rpc->executeTransaction(tx, 
         // Submitted
@@ -748,27 +805,28 @@ void MainWindow::sendSteps(QList<Tx> steps, bool fromSendTab) {
         },
         // Accepted
         [=, this](QString, QString txid) { 
-            rpc->showSent(tx, txid);
+            rpc->showSent(tx, txid, rest->moved);
 
-            QList<Tx> next = steps;
-            if (rest->coins > 0) {
-                Tx again = tx;
-                again.toAddrs[0].amount = rest->value;
-                next.prepend(again);
-            }
-            QTimer::singleShot(0, this, [=, this]() { sendSteps(next); });
+            if (rest->coins > 0) run->steps.prepend(tx);
+            QTimer::singleShot(0, this, [=, this]() { askStep(run); });
         },
-        // Errored out
+        // Errored out: the steps after it are not asked, unless this one had only too little to pay its fee
         [=, this](QString opid, QString errStr) {
-            ui->statusBar->showMessage(QObject::tr(" Tx ") % opid % QObject::tr(" failed"), 15 * 1000);
-
-            if (!opid.isEmpty())
-                errStr = QObject::tr("The transaction with id ") % opid % QObject::tr(" failed. The error was") + ":\n\n" + errStr;
-
-            QMessageBox::critical(this, QObject::tr("Transaction Error"), errStr, QMessageBox::Ok);            
+            showTxFailed(opid, errStr);
+            if (PqSpend::leavesNextStep(tx, errStr)) askStep(run);
         },
         [=](const json& answer) { *rest = PqSpend::restOf(answer); }
     );
+}
+
+void MainWindow::showTxFailed(const QString& opid, const QString& error) {
+    ui->statusBar->showMessage(opid.isEmpty() ? tr("The transaction failed") : tr(" Tx ") % opid % tr(" failed"), 15 * 1000);
+
+    QMessageBox msg(QMessageBox::Critical, tr("Transaction Error"),
+                    opid.isEmpty() ? error : tr("The transaction with id ") % opid % tr(" failed. The error was") + ":\n\n" + error,
+                    QMessageBox::Ok, this);
+    msg.setTextFormat(Qt::PlainText);       // the node's text as it is
+    msg.exec();
 }
 
 QString MainWindow::doSendTxValidations(Tx tx) {
@@ -793,7 +851,7 @@ QString MainWindow::doSendTxValidations(Tx tx) {
         }
     }
 
-    return PqSpend::refusal(tx, rpc->getPQCoins().value(tx.fromAddr));
+    return PqSpend::refusal(tx, rpc->getPQCoins().value(tx.fromAddr), rpc->pqActions(tx.fromAddr));
 }
 
 void MainWindow::cancelButton() {

@@ -765,9 +765,9 @@ void Controller::refreshBalances(int height) {
     auto newBalances = new QMap<QString, double>();
 
     // Call the Transparent and Z unspent APIs serially and then, once they're done, update the UI
-    zrpc->fetchTransparentUnspent([=, this](json reply) {
+    zrpc->fetchTransparentUnspent([=, this](json reply, const QSet<QString>& own) {
         auto anyTUnconfirmed = processUnspent(reply, newBalances, newUtxos);
-        const auto newPQCoins = PqSpend::readCoins(reply);
+        const auto newPQCoins = PqSpend::readCoins(reply, own);
 
         zrpc->fetchZUnspent([=, this](json reply) {
             auto anyZUnconfirmed = processUnspent(reply, newBalances, newUtxos);
@@ -906,6 +906,9 @@ void Controller::executeTransaction(Tx tx,
 
     zrpc->sendZTransaction(params, [=, this](const json& reply) {
         QString opid = PqSpend::opidOf(reply);
+        // Nothing to watch: whether it was sent is not known
+        if (opid.isEmpty())
+            return error("", QObject::tr("The node's answer names no operation. Look at the Transactions tab before you send again."));
         if (answered) answered(reply);
 
         // And then start monitoring the transaction
@@ -917,11 +920,13 @@ void Controller::executeTransaction(Tx tx,
     }, PqSpend::method(tx));
 }
 
-void Controller::showSent(const Tx& tx, const QString& txid) {
-    const QString sent = Settings::txidStatusMessage + " " + txid;
+void Controller::showSent(const Tx& tx, const QString& txid, std::optional<double> moved) {
+    const QString sent = Settings::txidStatusMessage + " " + txid +
+        (moved ? " " + QObject::tr("(%1 moved)").arg(Settings::getZECDisplayFormat(*moved)) : QString());
     ui->statusBar->showMessage(sent);
     if (!Settings::isPQTAddress(tx.fromAddr)) return;
     zrpc->fetchTransaction(txid, [=, this](const json& reply) {
+        if (ui->statusBar->currentMessage() != sent) return;     // something newer is said there
         if (const auto fee = PqSpend::feeOf(reply))
             ui->statusBar->showMessage(sent % " " % QObject::tr("(fee %1)").arg(Settings::getZECDisplayFormat(*fee)));
     });
@@ -1163,9 +1168,6 @@ void Controller::shutdownZcashd() {
     }
 }
 
-/** 
- * Get a Sapling address from the user's wallet
- */ 
 void Controller::forgetPostQuantum() {
     pqAddresses.clear();
     pqCoins.clear();
@@ -1181,9 +1183,20 @@ bool Controller::isSaplingClosed() const {
 void Controller::refreshCoinbaseStep() {
     if (coinbaseStep.value_or(0) > 0) return;
     const bool needed = std::any_of(pqCoins.begin(), pqCoins.end(), [](const PqSpend::Coins& c) { return c.rewards > 0 && c.other <= 0; });
-    if (needed) zrpc->fetchCoinbaseStep([=, this](int step) { coinbaseStep = step; });
+    if (needed) zrpc->fetchCoinbaseStep([=, this](std::optional<int> step) { coinbaseStep = step; });
 }
 
+void Controller::readPQCoins(const QString& addr, const std::function<void(const PqSpend::Coins&)>& cb, const std::function<void(QString)>& err) {
+    zrpc->fetchTransparentUnspent([=](const json& reply, const QSet<QString>& own) { cb(PqSpend::readCoins(reply, own).value(addr)); }, err);
+}
+
+PqSpend::Actions Controller::pqActions(const QString& addr) {
+    return PqSpend::actions(pqCoins.value(addr), coinbaseStep, isSaplingClosed(), !getDefaultSaplingAddress().isEmpty());
+}
+
+/** 
+ * Get a Sapling address from the user's wallet
+ */ 
 QString Controller::getDefaultSaplingAddress() {
     for (QString addr: model->getAllZAddresses()) {
         if (Settings::getInstance()->isSaplingAddress(addr))
