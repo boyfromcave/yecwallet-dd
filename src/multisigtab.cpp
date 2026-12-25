@@ -655,11 +655,17 @@ void MultisigTab::setupSpend() {
     reviewFlow.status = spendUi->lblReviewStatus;
     say(payFlow, QString());
     say(reviewFlow, QString());
+    // The amounts stand before the long texts, so a narrow window never hides them
+    spendUi->tblOutputs->horizontalHeader()->moveSection(2, 1);
+    spendUi->tblInputs->horizontalHeader()->moveSection(1, 0);
     spendUi->tblPay->setRowCount(1);
     spendUi->tblPay->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     pages->addTab(scrolled(page), tr("Pay and sign"));
 
-    QObject::connect(spendUi->cmbAccount, &QComboBox::currentIndexChanged, this, [this]() { updateSpend(); });
+    QObject::connect(spendUi->cmbAccount, &QComboBox::currentIndexChanged, this, [this]() {
+        payFrom = spendUi->cmbAccount->currentData().toString();
+        updateSpend();
+    });
     QObject::connect(spendUi->spinExpiry, &QSpinBox::valueChanged, this, [this]() { updateSpend(); });
     QObject::connect(spendUi->btnAddRow, &QPushButton::clicked, this, [this]() { spendUi->tblPay->insertRow(spendUi->tblPay->rowCount()); });
     QObject::connect(spendUi->btnRemoveRow, &QPushButton::clicked, this, [this]() {
@@ -694,23 +700,20 @@ void MultisigTab::setupSpend() {
     QObject::connect(spendUi->btnCopyTx, &QPushButton::clicked, this, [this]() {
         if (!current) return;
         QGuiApplication::clipboard()->setText(current->container);
-        current->unsaved = false;
-        say(reviewFlow, tr("Copied. Give the text to the next co-signer."));
+        say(reviewFlow, tr("Copied. Give the text to the next co-signer, and save the file too: the clipboard is soon overwritten."));
     });
 }
 
 void MultisigTab::updateSpend() {
     const auto& u = *spendUi;
-    // The account list, keeping the choice by its address
-    const QString chosen = u.cmbAccount->currentData().toString();
+    // The account list. The choice is kept apart from it, by its address, also while the account is not in the list.
     {
         const QSignalBlocker quiet(u.cmbAccount);
         u.cmbAccount->clear();
         for (const Account& a : accountList)
             u.cmbAccount->addItem(tr("%1 (%2 of %3)").arg(a.label.isEmpty() ? a.record.address.left(12) + "..." : a.label).arg(a.record.k).arg(a.record.n), a.record.address);
-        const int at = u.cmbAccount->findData(chosen);
-        if (at >= 0) u.cmbAccount->setCurrentIndex(at);
-        else if (!chosen.isEmpty()) u.cmbAccount->setCurrentIndex(-1);     // never another address than the one chosen
+        if (payFrom.isEmpty()) payFrom = u.cmbAccount->currentData().toString();    // the first one, until the user chooses
+        u.cmbAccount->setCurrentIndex(u.cmbAccount->findData(payFrom));             // -1, never another address than the one chosen
     }
     const Account* from = accountOf(u.cmbAccount->currentData().toString());
     u.lblFrom->setText(from ? from->record.address : tr("-"));
@@ -763,6 +766,7 @@ void MultisigTab::newPayment() {
     for (const Payee& p : payees) to.push_back(json{ {Rpc::ADDRESS, p.address.toStdString()}, {Rpc::AMOUNT, plainYec(p.amount).toStdString()} });
     json options = { {Rpc::EXPIRYDELTA, spendUi->spinExpiry->value()} };
     if (subtract) options[Rpc::SUBTRACTFEE] = true;
+    const int delta = spendUi->spinExpiry->value();
 
     run(payFlow, Rpc::NEWTX, json::array({ address.toStdString(), to, options }), [=, this](const json& reply) {
         const QString container = textField(reply, Rpc::CONTAINER);
@@ -781,11 +785,27 @@ void MultisigTab::newPayment() {
             }
             fits = fits && (rest.isEmpty() || (rest.size() == 1 && rest.first().change));
             if (!fits) { say(payFlow, tr("The node made another payment than the one you entered. It was discarded, and nothing is signed."), true); return; }
-            take(container, *d, true);
-            say(payFlow, tr("The payment is ready below. Check it, sign it if you are a co-signer, save it and give the file to the others."));
-            say(reviewFlow, QString());
-            spendUi->tblPay->setRowCount(0);
-            spendUi->tblPay->setRowCount(1);
+            if (!d->fitsNewTx(reply)) {
+                say(payFlow, tr("The node says two different things about the fee, the change, the coins or the expiry of this payment. It was discarded, and nothing is signed."), true);
+                return;
+            }
+            // Specification 4.3: never without an expiry, and at most at tip + 1 + expirydelta
+            const QString wrongExpiry = tr("The node made a payment that expires at another time than you asked for (%1). It was discarded, and nothing is signed.").arg(d->expiryText(tip()));
+            if (d->expiryheight == 0 || d->expired(tip())) { say(payFlow, wrongExpiry, true); return; }
+            auto accept = [=, this]() {
+                take(container, *d, true);
+                say(payFlow, tr("The payment is ready below. Check it, sign it if you are a co-signer, save it and give the file to the others."));
+                say(reviewFlow, QString());
+                spendUi->tblPay->setRowCount(0);
+                spendUi->tblPay->setRowCount(1);
+            };
+            const int limit = d->expiryheight - 1 - delta;       // the lowest tip that allows this height
+            if (tip() >= limit) { accept(); return; }
+            // Later than asked, or the node has a block that this wallet has not heard of yet
+            run(payFlow, Rpc::TIP, json::array(), [=, this](const json& height) {
+                if (height.is_number_integer() && height.get<qint64>() >= limit) accept();
+                else say(payFlow, wrongExpiry, true);
+            }, [=, this](const QString&, int) { say(payFlow, wrongExpiry, true); });
         });
     });
 }
@@ -813,11 +833,22 @@ void MultisigTab::openFiles(QList<File> files) {
 }
 
 void MultisigTab::addFile(const File& file, const std::function<void()>& next) {
-    auto refuse = [=, this](const QString& text) { say(reviewFlow, tr("%1 was not taken. %2").arg(file.name, text), true); };
+    // Below what an earlier file of the same choice got
+    auto refuse = [=, this](const QString& text) {
+        const QString before = reviewFlow.status->text();
+        say(reviewFlow, (before.isEmpty() ? QString() : before + "\n") + tr("%1 was not taken. %2").arg(file.name, text), true);
+    };
     run(reviewFlow, Rpc::DECODE, json::array({ file.text.toStdString() }), [=, this](const json& reply) {
         QString why;
         const auto d = describe(reply, &why);
         if (!d) return refuse(why);
+        // The node puts no file with an invalid signature together with another one, but sends one that has enough valid ones
+        const QString bad = d->invalidSigners().join(", ");
+        if (!current && !bad.isEmpty() && !d->complete) {
+            refuse(tr("The signature of %1 in it is not valid. That co-signer has to sign again.").arg(bad));
+            next();
+            return;
+        }
         if (!current) {
             take(file.text, *d, false);
             next();
@@ -826,8 +857,14 @@ void MultisigTab::addFile(const File& file, const std::function<void()>& next) {
         if (!current->sentTxid.isEmpty()) return refuse(tr("The open payment is already sent. Close it first."));
         const QString other = current->d.difference(*d);
         if (!other.isEmpty()) return refuse(tr("It does not belong to the open payment: %1.").arg(other));
-        if (!d->invalidSigners().isEmpty())
-            return refuse(tr("The signature of %1 in it is not valid. That co-signer has to sign again.").arg(d->invalidSigners().join(", ")));
+        if (!bad.isEmpty()) {
+            refuse(tr("The signature of %1 in it is not valid. That co-signer has to sign again.").arg(bad));
+            next();
+            return;
+        }
+        if (!current->d.invalidSigners().isEmpty())
+            return refuse(tr("The fault is in the open payment, not in this file: the signature of %1 in it is not valid. Close it, and open the other files without it.")
+                              .arg(current->d.invalidSigners().join(", ")));
         const QStringList have = current->d.signedBy();
         QSet<QString> all(have.begin(), have.end());
         const QStringList more = d->signedBy();
@@ -864,22 +901,30 @@ void MultisigTab::closePayment() {
 void MultisigTab::savePayment() {
     if (!current) return;
     const QString name = QString("ycash-payment-%1-of-%2-signed.ypmt").arg(current->d.have).arg(current->d.n);
+    const QString container = current->container;
+    const bool complete = current->d.complete;
     const QString path = saveFn(tr("Save the payment file"), name, tr("Payment file (*.ypmt)"));
-    if (path.isEmpty() || !writeFile(reviewFlow, path, current->container.toLatin1())) return;
+    if (path.isEmpty() || !writeFile(reviewFlow, path, container.toLatin1())) return;
+    // The dialog lets answers of the node in: the payment may be closed by now, or another one
+    if (!current || current->container != container) {
+        say(reviewFlow, tr("Saved the payment as it was when you pressed the button. It changed while the dialog was open."));
+        return;
+    }
     current->unsaved = false;
-    say(reviewFlow, current->d.complete ? tr("Saved.") : tr("Saved. Give the file to the next co-signer."));
+    say(reviewFlow, complete ? tr("Saved.") : tr("Saved. Give the file to the next co-signer."));
 }
 
 void MultisigTab::recheck() {
     if (!current || reviewFlow.busy) return;
     say(reviewFlow, QString());
+    current->recheck = true;            // until an answer fits
     run(reviewFlow, Rpc::DECODE, json::array({ current->container.toStdString() }), [this](const json& reply) {
         QString why;
         const auto d = describe(reply, &why);
         if (d) why = current->d.difference(*d);
         if (!why.isEmpty()) {
-            say(reviewFlow, tr("The node now describes this payment in another way, so it was closed: %1").arg(why), true);
-            current.reset();
+            // It may hold signatures that are nowhere else: it stays, to be saved, and cannot be signed or sent
+            say(reviewFlow, tr("The node now describes this payment in another way, so it cannot be signed or sent: %1").arg(why), true);
             return;
         }
         current->d = *d;
@@ -894,7 +939,7 @@ QString MultisigTab::signRefusal() const {
     const Description& d = current->d;
     if (!current->sentTxid.isEmpty()) return tr("This payment is sent.");
     if (!active()) return tr("Shared addresses are not active on this network.");
-    if (current->recheck) return tr("The connection to the node is new. Press \"Check again\".");
+    if (current->recheck) return tr("The connection to the node is new, or the node described this payment in another way. Press \"Check again\".");
     if (d.expired(tip())) return tr("This payment has expired. Make a new one.");
     if (!d.amountsChecked())
         return tr("The node could not find the coins of this payment in its own copy of the chain, so the amounts and the fee shown may be false. "
@@ -915,7 +960,7 @@ QString MultisigTab::sendRefusal() const {
     const Description& d = current->d;
     if (!current->sentTxid.isEmpty()) return tr("This payment is sent.");
     if (!active()) return tr("Shared addresses are not active on this network.");
-    if (current->recheck) return tr("The connection to the node is new. Press \"Check again\".");
+    if (current->recheck) return tr("The connection to the node is new, or the node described this payment in another way. Press \"Check again\".");
     if (d.expired(tip())) return tr("This payment has expired and cannot be sent. Make a new one.");
     if (const Account* a = accountOf(d.address)) {
         const QString other = d.refuseFor(*a);
@@ -952,7 +997,7 @@ void MultisigTab::showReview() {
     QList<QStringList> rows;
     for (const auto& o : d.outputs) {
         if (!o.change) { paid += o.amount; ++recipients; }
-        rows << QStringList{ o.change ? tr("Change, back to the shared address") : tr("Recipient"), o.address, formatYec(o.amount) };
+        rows << QStringList{ o.change ? tr("Change") : tr("Recipient"), o.address, formatYec(o.amount) };
     }
     setRows(u.tblOutputs, rows);
     rows.clear();
@@ -990,7 +1035,8 @@ void MultisigTab::sign() {
     say(reviewFlow, QString());
     run(reviewFlow, Rpc::SIGN, json::array({ current->container.toStdString() }), [this](const json& reply) {
         const QString container = textField(reply, Rpc::CONTAINER);
-        const int added = field(reply, Rpc::ADDED).is_number_integer() ? field(reply, Rpc::ADDED).get<int>() : -1;
+        int added = -1;
+        read(reply, Rpc::ADDED, &added);
         run(reviewFlow, Rpc::DECODE, json::array({ container.toStdString() }), [=, this](const json& decoded) {
             QString why;
             const auto d = describe(decoded, &why);
@@ -1029,7 +1075,7 @@ void MultisigTab::send() {
     if (gen != reviewFlow.gen || !sendRefusal().isEmpty()) return;      // changed while the question was open
     say(reviewFlow, QString());
     run(reviewFlow, Rpc::FINALIZE, json::array({ current->container.toStdString(), true }), [this](const json& reply) {
-        static const QRegularExpression hash("^[0-9a-f]{64}$");
+        static const QRegularExpression hash("^[0-9a-f]{64}\\z");
         const QString txid = textField(reply, Rpc::TXID);
         const bool sent = field(reply, Rpc::SENT) == json(true);
         if (!sent || !hash.match(txid).hasMatch()) {

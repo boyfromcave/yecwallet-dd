@@ -102,7 +102,7 @@ private:
     void updateSpend();
     void newPayment();
     struct File { QString name, text; };
-    void openFiles(QList<File> files);          // one after the other; the first refusal stops
+    void openFiles(QList<File> files);          // one after the other; a refusal stops, except of a file with an invalid signature
     void addFile(const File& file, const std::function<void()>& next);
     void take(const QString& container, const Multisig::Description& d, bool unsaved);
     std::optional<Multisig::Description> describe(const json& reply, QString* why) const;
@@ -144,12 +144,15 @@ private:
 
     Ui::MultisigSpend*  spendUi;
     Flow                payFlow, reviewFlow;
+    QString             payFrom;                // the address chosen to pay from
     struct Current {
         QString                 container;
         Multisig::Description   d;
         bool                    unsaved = false;
         QString                 sentTxid;
-        bool                    recheck = false;    // the connection is new: the node has to describe it again
+        // The connection is new, or the node described it in another way: not signed or sent before the node
+        // describes it again as it is shown
+        bool                    recheck = false;
     };
     std::optional<Current> current;
 };
