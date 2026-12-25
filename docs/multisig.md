@@ -20,13 +20,16 @@ wallet does everything through the node's `pqmultisig_*` RPCs and holds no key i
 2. **Load an account file.** The file is checked and its address computed again. The node is asked for each key whether
    it holds it. Without one the address can be added as watch only.
 3. **Pay.** Recipients, amounts and the time to sign (4 to 34,560 blocks, 1,152 by default). The node sets the fee. The
-   payment that comes back must pay exactly what was entered, with at most one more output, the change. Its fee, change,
+   payment that comes back must pay exactly what was entered, with at most one more output, the change. A recipient may be
+   the shared address itself, to put many small coins together; the page then lists it as change too. Its fee, change,
    coins and expiry must be the ones that `pqmultisig_newtx` stated, and it must expire no later than asked. The account
    that pays is never replaced by another one when it leaves the list.
 4. **Co-sign.** Open the payment file or paste its text. Recipients, change, coins, fee, expiry and signers come from
    `pqmultisig_decode` of that very text. After signing, the new file is decoded again and must describe the same payment.
 5. **Combine and send.** Open the files of the others. When k have signed, one of them sends. A file with an invalid
-   signature is left out and named, unless it has k valid ones too: then it can be sent.
+   signature is left out and named, unless it has k valid ones too: then it can be sent. While the node sends, the payment
+   cannot be closed. If no clear answer comes (no reply, a new connection, an odd reply), the page says so until a later try
+   gives a transaction ID, and asks before the payment is closed.
 
 ## When "Sign" is off
 
@@ -56,7 +59,9 @@ The contract leaves these open. The wallet reads them as follows until a node an
 4. `pqmultisig_import` on a locked wallet has no named field for "did not search for keys". The wallet only advises to unlock
    it first.
 
-Also read, and not stated in so many words: `change` of `pqmultisig_newtx` is an amount, 0 without a change output.
+Also read, and not stated in so many words: `change` of `pqmultisig_newtx` is an amount, 0 without a change output. It is
+the output besides the recipients asked for, also when a recipient is the shared address itself. `ismultisigchange` goes by
+the address, so it marks such a recipient too; the wallet takes the payment whether or not that recipient is marked.
 
 ## Files
 
