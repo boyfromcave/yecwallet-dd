@@ -649,8 +649,8 @@ bool MainWindow::confirmTx(Tx tx) {
     if (Settings::getInstance()->getAutoShield() && Settings::isTAddress(tx.fromAddr) && rpc->isSaplingClosed()) {
         const QString said = "ui/saplingClosedSaid/" + rpc->getFeatureGate()->network();
         if (!QSettings().value(said, false).toBool()) {
-            addNote("saplingClosedNote", tr("Sapling takes no more deposits on this network: the change stays at the "
-                                            "sending address, and the wallet no longer offers to shield."));
+            addNote("saplingClosedNote", tr("Sapling takes no more deposits on this network: the change stays "
+                                            "transparent, and the wallet no longer offers to shield."));
             QSettings().setValue(said, true);
         }
     }

@@ -137,6 +137,7 @@ class PqSpendTest : public QObject {
     QTimer                        watcher;      // answers the dialogs
     QStringList                   dialogs;      // the text of each confirm dialog
     QStringList                   errors;       // the text of each message box
+    QStringList                   others;       // the text of every other dialog
     int                           accept = 99;  // how many confirm dialogs to accept; the rest are cancelled
 
     void answerDialog() {
@@ -147,9 +148,12 @@ class PqSpendTest : public QObject {
             box->accept();
             return;
         }
-        if (d->objectName() != "confirm") return d->reject();
         QStringList text;
         for (auto l : d->findChildren<QLabel*>()) if (!l->isHidden()) text << l->text();
+        if (d->objectName() != "confirm") {
+            others << text.join("|");
+            return d->reject();
+        }
         dialogs << text.join("|");
         if (accept-- > 0) d->accept();
         else d->reject();
@@ -244,6 +248,7 @@ private slots:
         Settings::getInstance()->setAutoShield(false);
         dialogs.clear();
         errors.clear();
+        others.clear();
         accept = 99;
         node = std::make_unique<MockNode>();
     }
@@ -311,7 +316,14 @@ private slots:
                      json::array({ { {"address", SADDR.toStdString()}, {"amount", "1.25"} } }), 1, nullptr }).dump()) });
         // The fee that the node took, and the txid still to be copied
         QTRY_VERIFY2(ui()->statusBar->currentMessage().endsWith("(fee 0.000175 YEC)"), qPrintable(ui()->statusBar->currentMessage()));
-        QVERIFY(ui()->statusBar->currentMessage().contains(QString::fromStdString(TXID)));
+        QTimer::singleShot(50, this, []() {
+            auto m = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+            if (m == nullptr) return;
+            for (auto a : m->actions()) if (a->text() == "Copy txid") a->trigger();
+            m->close();
+        });
+        emit ui()->statusBar->customContextMenuRequested(QPoint(1, 1));
+        QCOMPARE(QGuiApplication::clipboard()->text(), QString::fromStdString(TXID));
 
         // From an s-address the wallet's own fee is there again, and the change is shielded
         form(SADDR, SADDR, "1");
@@ -514,7 +526,7 @@ private slots:
             QVERIFY2(!node->moves()[i].contains(SAPLING), qPrintable(node->moves()[i]));
         }
         QCOMPARE(dialogs.size(), 2);
-        QVERIFY2(dialogs[0].contains("Sapling takes no more deposits"), qPrintable(dialogs[0]));
+        QVERIFY2(dialogs[0].contains("Sapling takes no more deposits on this network: the change stays transparent"), qPrintable(dialogs[0]));
         QVERIFY2(!dialogs[1].contains("Sapling takes no more deposits"), qPrintable(dialogs[1]));
     }
 
@@ -557,6 +569,16 @@ private slots:
         ui()->rdioZSAddr->setChecked(true);
         QVERIFY(ui()->exportKey->isVisible() && ui()->exportViewKey->isVisible() && ui()->pb_export_ivk->isVisible());
         QVERIFY(!ui()->cmbPQScheme->isVisible());
+
+        // A network without PQREADY, and none of its addresses in the wallet
+        ui()->rdioPQAddr->setChecked(true);
+        node->results["getblockchaininfo"]["upgrades"] = json::object();
+        node->results["getblockchaininfo"]["consensus"] = { {"chaintip", "374d694f"}, {"nextblock", "374d694f"} };
+        node->results["listunspent"] = json::array();
+        node->results["getaddressesbyaccount"] = json::array({ SADDR.toStdString() });
+        refresh();
+        QTRY_VERIFY(!ui()->rdioPQAddr->isVisible());
+        QVERIFY(ui()->rdioZSAddr->isChecked());
     }
 
     // The node has no key to give for a post-quantum address, and its error is not a key
@@ -569,12 +591,17 @@ private slots:
         w->getRPC()->fetchAllPrivKeys([&](auto k) { keys = k; });
         QTRY_COMPARE(keys.size(), 2);
         QCOMPARE(node->count("dumpprivkey"), 1);
+        ui()->actionExport_All_Private_Keys->trigger();
+        QCOMPARE(others.size(), 1);
+        QVERIFY2(others[0].contains("back up wallet.dat"), qPrintable(others[0]));
+        QTRY_COMPARE(node->count("dumpprivkey"), 2);
+        QTest::qWait(150);
 
         node->results["getaddressesbyaccount"] = json::array({ RQF.toStdString() });
         keys.clear();
         w->getRPC()->fetchAllPrivKeys([&](auto k) { keys = k; });
         QTRY_COMPARE(keys.size(), 1);
-        QCOMPARE(node->count("dumpprivkey"), 1);
+        QCOMPARE(node->count("dumpprivkey"), 2);
     }
 
     void realNode() {
