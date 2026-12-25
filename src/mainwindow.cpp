@@ -18,6 +18,7 @@
 #include "controller.h"
 #include "balancestablemodel.h"
 #include "settings.h"
+#include "pqspend.h"
 #include "version.h"
 #include "turnstile.h"
 #include "senttxstore.h"
@@ -242,7 +243,7 @@ void MainWindow::setupStatusBar() {
         QMenu menu(this);
 
         if (!msg.isEmpty() && msg.startsWith(Settings::txidStatusMessage)) {
-            auto txid = msg.split(":")[1].trimmed();
+            auto txid = msg.split(":")[1].trimmed().section(' ', 0, 0);     // the fee may follow
             menu.addAction(tr("Copy txid"), [=, this]() {
                 QGuiApplication::clipboard()->setText(txid);
             });
@@ -373,9 +374,7 @@ void MainWindow::setupSettingsModal() {
             // Custom fees
             bool customFees = settings.chkCustomFees->isChecked();
             Settings::getInstance()->setAllowCustomFees(customFees);
-            ui->minerFeeAmt->setReadOnly(!customFees);
-
-            ui->minerFeeAmt->setText(Settings::getDecimalString(Settings::getMinerFee()));
+            showMinerFee(Settings::getMinerFee());
 
             // Auto shield
             Settings::getInstance()->setAutoShield(settings.chkAutoShield->isChecked());
@@ -1109,7 +1108,9 @@ void MainWindow::exportKeys(QString addr, bool viewkey) {
             pui.helpLbl->setText(tr("Viewing key for ") + addr);
     } else {
         if (allKeys)
-            pui.helpLbl->setText(tr("These are all the private keys for all the addresses in your wallet"));
+            pui.helpLbl->setText(tr("These are all the private keys for all the addresses in your wallet") +
+                (rpc->getAllPQAddresses().isEmpty() && rpc->getPQCoins().isEmpty() ? QString() :
+                 tr(", except its post-quantum addresses: their keys cannot be exported here, so back up wallet.dat for them")));
         else
             pui.helpLbl->setText(tr("Private key for ") + addr);
     }
@@ -1274,45 +1275,52 @@ void MainWindow::exportIVK(QString addr) {
     *isDialogAlive = false;
 }
 
+// Sets up the Send tab to send from an address of the balances table
+void MainWindow::sendFrom(const QString& addr, const QString& to, bool sendMax) {
+    // Find the inputs combo
+    for (int i = 0; i < ui->inputsCombo->count(); i++) {
+        auto inputComboAddress = ui->inputsCombo->itemText(i);
+        if (inputComboAddress.startsWith(addr)) {
+            ui->inputsCombo->setCurrentIndex(i);
+            break;
+        }
+    }
+
+    // If there's a to address, add that as well
+    if (!to.isEmpty()) {
+        // Remember to clear any existing address fields, because we are creating a new transaction.
+        this->clearSendForm();
+        ui->Address1->setText(to);
+    }
+
+    // See if max button has to be checked
+    if (sendMax) {
+        ui->Max1->setChecked(true);
+    }
+
+    // And switch to the send tab.
+    ui->tabWidget->setCurrentIndex(1);
+}
+
 void MainWindow::setupBalancesTab() {
     ui->unconfirmedWarning->setVisible(false);
     ui->lblSyncWarning->setVisible(false);
     ui->lblSyncWarningReceive->setVisible(false);
 
-    // Double click on balances table
-    auto fnDoSendFrom = [=, this](const QString& addr, const QString& to = QString(), bool sendMax = false) {
-        // Find the inputs combo
-        for (int i = 0; i < ui->inputsCombo->count(); i++) {
-            auto inputComboAddress = ui->inputsCombo->itemText(i);
-            if (inputComboAddress.startsWith(addr)) {
-                ui->inputsCombo->setCurrentIndex(i);
-                break;
-            }
-        }
-
-        // If there's a to address, add that as well
-        if (!to.isEmpty()) {
-            // Remember to clear any existing address fields, because we are creating a new transaction.
-            this->clearSendForm();
-            ui->Address1->setText(to);
-        }
-
-        // See if max button has to be checked
-        if (sendMax) {
-            ui->Max1->setChecked(true);
-        }
-
-        // And switch to the send tab.
-        ui->tabWidget->setCurrentIndex(1);
-    };
-
     // Double click opens up memo if one exists
     QObject::connect(ui->balancesTable, &QTableView::doubleClicked, [=, this](auto index) {
         index = index.sibling(index.row(), 0);
         auto addr = AddressBook::addressFromAddressLabel(ui->balancesTable->model()->data(index).toString());
-        if (Settings::isPQTAddress(addr)) return;   // a post-quantum coin: nothing to send from by address (D-Q-20)
+        if (Settings::isPQTAddress(addr)) {
+            const auto can = PqSpend::actions(rpc->getPQCoins().value(addr), rpc->getCoinbaseStep(), rpc->isSaplingClosed(),
+                                              !rpc->getDefaultSaplingAddress().isEmpty());
+            if (!can.send) {
+                ui->statusBar->showMessage(can.reason, 15 * 1000);
+                return;
+            }
+        }
 
-        fnDoSendFrom(addr);
+        sendFrom(addr);
     });
 
     // Setup context menu on balances tab
@@ -1327,41 +1335,51 @@ void MainWindow::setupBalancesTab() {
 
         QMenu menu(this);
 
-        menu.addAction(tr("Copy address"), [=, this]() {
-            QClipboard *clipboard = QGuiApplication::clipboard();
-            clipboard->setText(addr);            
-            ui->statusBar->showMessage(tr("Copied to clipboard"), 3 * 1000);
-        });
-
-        if (Settings::isPQTAddress(addr)) {
-            // Yellowback post-quantum line (D-Q-20): a vault owner's residual paid to its SLH-DSA key. The node
-            // spends it in its own transactions; there is no exportable key and no sending from it by address.
-            menu.addAction(tr("Post-quantum (SLH-DSA) coin: no exportable key; the node spends it"))->setEnabled(false);
-        } else {
-            menu.addAction(tr("Get private key"), [=, this]() {
-                this->exportKeys(addr);
-            });
-
-            menu.addAction("Send from " % addr.left(40) % (addr.size() > 40 ? "..." : ""), [=, this]() {
-                fnDoSendFrom(addr);
-            });
-        }
-
-        if (Settings::isTAddress(addr)) {
-            auto defaultSapling = rpc->getDefaultSaplingAddress();
-            if (!defaultSapling.isEmpty()) {
-                menu.addAction(tr("Shield balance to Sapling"), [=, this]() {
-                    fnDoSendFrom(addr, defaultSapling, true);
-                });
-            }
-
-            menu.addAction(tr("View on block explorer"), [=, this]() {
-                Settings::openAddressInExplorer(addr);
-            });
-        }
+        fillBalancesMenu(menu, addr);
 
         menu.exec(ui->balancesTable->viewport()->mapToGlobal(pos));            
     });
+}
+
+void MainWindow::fillBalancesMenu(QMenu& menu, const QString& addr) {
+    menu.addAction(tr("Copy address"), [=, this]() {
+        QClipboard *clipboard = QGuiApplication::clipboard();
+        clipboard->setText(addr);            
+        ui->statusBar->showMessage(tr("Copied to clipboard"), 3 * 1000);
+    });
+
+    const QString defaultSapling = rpc->getDefaultSaplingAddress();
+    const bool    isPQ = Settings::isPQTAddress(addr);
+    const auto    can  = isPQ ? PqSpend::actions(rpc->getPQCoins().value(addr), rpc->getCoinbaseStep(), rpc->isSaplingClosed(), !defaultSapling.isEmpty())
+                              : PqSpend::Actions{ true, Settings::isTAddress(addr) && !rpc->isSaplingClosed() && !defaultSapling.isEmpty(), "" };
+    if (isPQ)
+        menu.addAction(tr("Post-quantum address: its key cannot be exported"))->setEnabled(false);
+    else
+        menu.addAction(tr("Get private key"), [=, this]() {
+            this->exportKeys(addr);
+        });
+
+    if (can.send)
+        menu.addAction("Send from " % addr.left(40) % (addr.size() > 40 ? "..." : ""), [=, this]() {
+            sendFrom(addr);
+        });
+
+    if (can.shield)
+        menu.addAction(tr("Shield balance to Sapling"), [=, this]() {
+            if (isPQ) shieldPostQuantum(addr);
+            else      sendFrom(addr, defaultSapling, true);
+        });
+    if (!can.reason.isEmpty())
+        menu.addAction(can.reason)->setEnabled(false);
+
+    if (isPQ || Settings::isTAddress(addr))
+        menu.addAction(tr("View on block explorer"), [=, this]() {
+            Settings::openAddressInExplorer(addr);
+        });
+}
+
+void MainWindow::shieldPostQuantum(const QString& addr) {
+    sendSteps(PqSpend::shieldSteps(addr, rpc->getDefaultSaplingAddress(), rpc->getPQCoins().value(addr)));
 }
 
 // The Yellowback tab sits after Transactions (index 4); the ycashd console tab, when the embedded
@@ -1573,22 +1591,35 @@ std::function<void(bool)> MainWindow::addZAddrsToComboList(bool sapling) {
     };
 }
 
+// An s-address, or a post-quantum one of the chosen scheme
+void MainWindow::addNewTAddr(QRadioButton* type) {
+    const bool pq = type == ui->rdioPQAddr;
+    rpc->createNewTaddr([=, this](json reply) {
+        QString addr = QString::fromStdString(reply.get<json::string_t>());
+        // Make sure the RPC class reloads the addresses for future use
+        rpc->refreshAddresses();
+
+        // Just double make sure the type is still checked
+        if (type->isChecked()) {
+            ui->listReceiveAddresses->insertItem(0, addr);
+            ui->listReceiveAddresses->setCurrentIndex(0);
+
+            ui->statusBar->showMessage(pq ? tr("Created new post-quantum address") : tr("Created new s-Addr"), 10 * 1000);
+        }
+    }, !pq ? nullptr : ui->cmbPQScheme->currentIndex() == 1 ? "pqslh" : "pq");
+}
+
 void MainWindow::setupReceiveTab() {
-    auto addNewTAddr = [=, this]() {
-        rpc->createNewTaddr([=, this](json reply) {
-            QString addr = QString::fromStdString(reply.get<json::string_t>());
-            // Make sure the RPC class reloads the s-addrs for future use
-            rpc->refreshAddresses();
-
-            // Just double make sure the s-address is still checked
-            if (ui->rdioTAddr->isChecked()) {
-                ui->listReceiveAddresses->insertItem(0, addr);
-                ui->listReceiveAddresses->setCurrentIndex(0);
-
-                ui->statusBar->showMessage(tr("Created new s-Addr"), 10 * 1000);
-            }
-        });
-    };
+    // The post-quantum type, where the network has it. Its keys cannot be exported.
+    ui->rdioPQAddr->hide();
+    ui->cmbPQScheme->hide();
+    QObject::connect(ui->rdioPQAddr, &QRadioButton::toggled, [=, this](bool checked) {
+        if (checked) updatePQAddrCombo();
+        ui->cmbPQScheme->setVisible(checked);
+        ui->exportKey->setVisible(!checked);
+        ui->exportViewKey->setVisible(!checked && !ui->rdioTAddr->isChecked());
+        ui->pb_export_ivk->setVisible(!checked && !ui->rdioTAddr->isChecked());
+    });
 
     // Connect s-addr radio button
     QObject::connect(ui->rdioTAddr, &QRadioButton::toggled, [=, this](bool checked) { 
@@ -1658,7 +1689,9 @@ void MainWindow::setupReceiveTab() {
         if (ui->rdioZSAddr->isChecked()) {
             addNewZaddr(true);
         } else if (ui->rdioTAddr->isChecked()) {
-            addNewTAddr();
+            addNewTAddr(ui->rdioTAddr);
+        } else if (ui->rdioPQAddr->isChecked()) {
+            addNewTAddr(ui->rdioPQAddr);
         }
     });
 
@@ -1847,11 +1880,37 @@ void MainWindow::updateTAddrCombo(bool checked) {
     }
 };
 
+void MainWindow::updatePQAddrCombo() {
+    const QString current = ui->listReceiveAddresses->currentText();
+    const auto    coins   = rpc->getPQCoins();
+
+    // Those with a balance first: a vault pays its rest to an address that the node does not list
+    QStringList addrs = coins.keys();
+    for (const QString& a : rpc->getAllPQAddresses())
+        if (!addrs.contains(a)) addrs << a;
+
+    ui->listReceiveAddresses->clear();
+    for (const QString& a : addrs)
+        ui->listReceiveAddresses->addItem(a, coins.value(a).rewards + coins.value(a).other);
+    if (addrs.contains(current)) ui->listReceiveAddresses->setCurrentText(current);
+}
+
+void MainWindow::updatePQAddrType() {
+    if (rpc == nullptr) return;
+    const bool active = rpc->getFeatureGate()->isActive(FeatureGate::PQREADY);
+    const bool show   = active || !rpc->getAllPQAddresses().isEmpty() || !rpc->getPQCoins().isEmpty();
+    if (!show && ui->rdioPQAddr->isChecked()) ui->rdioZSAddr->setChecked(true);
+    ui->rdioPQAddr->setVisible(show);
+}
+
 // Updates the labels everywhere on the UI. Call this after the labels have been updated
 void MainWindow::updateLabels() {
     // Update the Receive tab
     if (ui->rdioTAddr->isChecked()) {
         updateTAddrCombo(true);
+    }
+    else if (ui->rdioPQAddr->isChecked()) {
+        updatePQAddrCombo();
     }
     else {
         addZAddrsToComboList(ui->rdioZSAddr->isChecked())(true);

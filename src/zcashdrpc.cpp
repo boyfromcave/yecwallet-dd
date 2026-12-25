@@ -237,7 +237,7 @@ void ZcashdRPC::createNewZaddr(bool sapling, const std::function<void(json)>& cb
     conn->doRPCWithDefaultErrorHandling(payload, cb);
 }
 
-void ZcashdRPC::createNewTaddr(const std::function<void(json)>& cb) {
+void ZcashdRPC::createNewTaddr(const std::function<void(json)>& cb, const char* type) {
     if (conn == nullptr)
         return;
 
@@ -246,6 +246,7 @@ void ZcashdRPC::createNewTaddr(const std::function<void(json)>& cb) {
         {"id", "someid"},
         {"method", "getnewaddress"},
     };
+    if (type != nullptr) payload["params"] = json::array({ "", type });
 
     conn->doRPCWithDefaultErrorHandling(payload, cb);
 }
@@ -348,14 +349,14 @@ void ZcashdRPC::fetchTransactions(const std::function<void(json)>& cb) {
 }
 
 void ZcashdRPC::sendZTransaction(json params, const std::function<void(json)>& cb, 
-    const std::function<void(QString)>& err) {
+    const std::function<void(QString)>& err, const char* method) {
     if (conn == nullptr)
         return;
 
     json payload = {
         {"jsonrpc", "1.0"},
         {"id", "someid"},
-        {"method", "z_sendmany"},
+        {"method", method},
         {"params", params}
     };
 
@@ -365,6 +366,37 @@ void ZcashdRPC::sendZTransaction(json params, const std::function<void(json)>& c
         } else {
             err(reply->errorString());
         }
+    });
+}
+
+void ZcashdRPC::fetchTransaction(const QString& txid, const std::function<void(json)>& cb) {
+    if (conn == nullptr)
+        return;
+
+    json payload = {
+        {"jsonrpc", "1.0"},
+        {"id", "someid"},
+        {"method", "gettransaction"},
+        {"params", { txid.toStdString() }}
+    };
+
+    conn->doRPCIgnoreError(payload, cb);
+}
+
+void ZcashdRPC::fetchCoinbaseStep(const std::function<void(int)>& cb) {
+    if (conn == nullptr)
+        return;
+
+    json payload = {
+        {"jsonrpc", "1.0"},
+        {"id", "someid"},
+        {"method", "getblocktemplate"}
+    };
+
+    conn->doRPCIgnoreError(payload, [=](const json& reply) {
+        auto it = reply.find("pqcoinbase");
+        if (it == reply.end() || !it->is_object()) return;
+        if (const auto step = numberOf(*it, "step")) cb((int)*step);
     });
 }
 
@@ -587,6 +619,9 @@ void ZcashdRPC::fetchAllPrivKeys(const std::function<void(QList<QPair<QString, Q
             for (auto addr : resp.get<json::array_t>()) {   
                 addrs.push_back(QString::fromStdString(addr.get<json::string_t>()));
             }
+            // The node exports no key of a post-quantum address
+            addrs.removeIf([](const QString& a) { return Settings::isPQTAddress(a); });
+            if (addrs.isEmpty()) return fnCombineTwoLists({});
 
             // Then, do a batch request to get all the private keys
             conn->doBatchRPC<QString>(

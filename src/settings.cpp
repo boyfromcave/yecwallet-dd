@@ -103,7 +103,7 @@ bool Settings::isYugenAddress(QString addr) {
 }
 
 bool Settings::isTAddress(QString addr) {
-    if (!isValidAddress(addr))
+    if (!isValidAddress(addr) || isPQTAddress(addr))
         return false;
         
     return addr.startsWith("s");

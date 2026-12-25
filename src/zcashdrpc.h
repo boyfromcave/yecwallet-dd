@@ -58,7 +58,8 @@ public:
     void fetchBalance(const std::function<void(json)>& cb);
 
     void createNewZaddr(bool sapling, const std::function<void(json)>& cb);
-    void createNewTaddr(const std::function<void(json)>& cb);
+    // `type`: "pq" or "pqslh" for a post-quantum address; null for an ordinary one
+    void createNewTaddr(const std::function<void(json)>& cb, const char* type = nullptr);
     
     void refreshRescanStatus(const std::function<void(json)>& cb);
     void rescanBlockchain(int startHeight, const std::function<void(json)>& cb);
@@ -84,7 +85,12 @@ public:
     void fetchAllViewingKeys(const std::function<void(QList<QPair<QString, QString>>)> cb);
     void fetchAllIVK(const std::function<void(QList<QPair<QString, QString>>)> cb);
     
-    void sendZTransaction(json params, const std::function<void(json)>& cb, const std::function<void(QString)>& err);
+    void sendZTransaction(json params, const std::function<void(json)>& cb, const std::function<void(QString)>& err,
+                          const char* method = "z_sendmany");
+    // An error is not shown: the transaction is sent already
+    void fetchTransaction(const QString& txid, const std::function<void(json)>& cb);
+    // The step of the post-quantum coinbase rule at the next block; not called when the node does not say
+    void fetchCoinbaseStep(const std::function<void(int)>& cb);
 
 private:
     // An import: with no err the node's error is shown in the standard dialog, as always; with

@@ -137,9 +137,8 @@ public:
     static QString    paymentURIPretty(PaymentURI);
 
     static bool    isZAddress(QString addr);
-    static bool    isTAddress(QString addr);
-    // Yellowback post-quantum line (D-Q-20): a plain-YEC PQ address sq... / tq... / rq... (53 characters).
-    // The node encodes it for its PQ coins (a vault owner's residual) but does not decode it yet: display only.
+    static bool    isTAddress(QString addr);       // not a post-quantum one: its fee, change and calls differ
+    // A post-quantum address of plain YEC: sqf/sqs, tqf/tqs, rqf/rqs (53 characters); spent as in pqspend.h
     static bool    isPQTAddress(QString addr);
     static bool    isYugenAddress(QString addr);   // Yugen (ruling 14): yqf/yqtf/yqrf, paid through z_sendmany
 

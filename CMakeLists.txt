@@ -88,6 +88,7 @@ set(APP_SOURCES
     src/datamodel.cpp
     src/controller.cpp
     src/featuregate.cpp
+    src/pqspend.cpp
     src/zcashdrpc.cpp
     src/multisig.cpp
     src/multisigtab.cpp
@@ -126,6 +127,7 @@ set(APP_HEADERS
     src/datamodel.h
     src/controller.h
     src/featuregate.h
+    src/pqspend.h
     src/zcashdrpc.h
     src/multisig.h
     src/multisigrpc.h
@@ -348,7 +350,8 @@ if(TARGET Qt6::Test AND NOT QT_STATIC)
     # hideinactive_test: a MainWindow against a loopback mock ycashd: what is shown of an upgrade the
     # network does not have, has scheduled or has active.
     # multisig_test: the shared-address screens against the contract's answers (tests/data/multisig).
-    foreach(test_name yellowback_test nodecompat_test nodedatacheck_test connection_test featuregate_test hideinactive_test multisig_test)
+    # pqspend_test: sending, Max and shielding from a post-quantum address, against the same kind of mock.
+    foreach(test_name yellowback_test nodecompat_test nodedatacheck_test connection_test featuregate_test hideinactive_test multisig_test pqspend_test)
         if(test_name STREQUAL "yellowback_test")
             set(test_source tests/yellowbacktab_test.cpp)
         else()
