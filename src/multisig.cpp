@@ -261,7 +261,7 @@ std::optional<Record> Record::fromJson(const json& j, const QString& network, QS
         return std::nullopt;
     }
     if (r.network != network) {
-        *why = tr("This account file belongs to another network (%1). The connected node is on %2.").arg(r.network, network);
+        *why = tr("This account file belongs to another network (%1). The connected node is on %2.").arg(oneLine(r.network, 20), network);
         return std::nullopt;
     }
     if (r.n != r.keys.size() || r.n < Rpc::MIN_N || r.n > Rpc::MAX_N || r.k < 1 || r.k > r.n || r.k > Rpc::MAX_K) {
@@ -272,7 +272,7 @@ std::optional<Record> Record::fromJson(const json& j, const QString& network, QS
     for (const QString& key : r.keys) {
         const QString refused = refuseCosigner(key, network, present);
         if (!refused.isEmpty()) {
-            *why = tr("This account file names a co-signer that cannot be used (%1). %2").arg(key, refused);
+            *why = tr("This account file names a co-signer that cannot be used (%1). %2").arg(oneLine(key, 80), refused);
             return std::nullopt;
         }
         present << key;
@@ -430,12 +430,11 @@ QString Description::difference(const Description& other) const {
     return QString();
 }
 
-bool Description::fitsNewTx(const json& newtx) const {
-    qint64 saidFee = 0, saidChange = 0, change = 0;
+bool Description::fitsNewTx(const json& newtx, qint64 change) const {
+    qint64 saidFee = 0, saidChange = 0;
     int saidExpiry = 0;
     if (!read(newtx, Rpc::FEE, &saidFee) || !read(newtx, Rpc::CHANGE_AMOUNT, &saidChange) || !read(newtx, Rpc::EXPIRYHEIGHT, &saidExpiry) ||
         !field(newtx, Rpc::INPUTS).is_array()) return false;
-    for (const Output& o : outputs) if (o.change) change += o.amount;
     // The contract does not say that both name the coins in one order
     QStringList said, coins;
     for (const json& i : field(newtx, Rpc::INPUTS)) {
@@ -472,11 +471,25 @@ QStringList Description::invalidSigners() const {
 
 bool Description::amountsChecked() const { return amounts == Rpc::AMOUNTS_CHECKED; }
 
+bool Description::expiresTooLate(int tip) const {
+    return expiryheight == 0 || (tip >= 0 && expiryheight > qint64(tip) + 1 + Rpc::EXPIRY_MAX);
+}
+
 QString Description::expiryText(int tip) const {
     if (expiryheight == 0) return tr("never expires");
     if (tip < 0) return tr("at height %1").arg(expiryheight);
     if (expired(tip)) return tr("EXPIRED at height %1 (the chain is at %2)").arg(expiryheight).arg(tip);
     return tr("at height %1 (%2 blocks left, %3)").arg(expiryheight).arg(expiryheight - tip).arg(blocksText(expiryheight - tip));
+}
+
+QString oneLine(const QString& text, int max) {
+    QString out;
+    for (const QChar c : text) {
+        const auto kind = c.category();
+        const bool odd = kind == QChar::Other_Control || kind == QChar::Other_Format || kind == QChar::Separator_Line || kind == QChar::Separator_Paragraph;
+        out += odd ? QChar('?') : c;
+    }
+    return out.size() <= max ? out : out.left(max - 3) + "...";
 }
 
 QString blocksText(int blocks) {
@@ -558,8 +571,10 @@ Client::Transport Client::overConnection(std::function<Connection*()> connection
             QString message;
             if (read(error, "message", &message)) {
                 const json& code = field(error, "code");
-                const int c = code.is_number_integer() ? code.get<int>() : 0;
-                failed(message, c == 0 ? -1 : c);
+                // 0 is for "no answer". A code that is none, or that no int holds, is not cut to another one.
+                const auto c = code.is_number_integer() ? code.get<qint64>() : 0;
+                const bool fits = c >= std::numeric_limits<int>::min() && c <= std::numeric_limits<int>::max() && !(code.is_number_unsigned() && c < 0);
+                failed(message, c == 0 || !fits ? -1 : int(c));
             } else {
                 failed(reply != nullptr ? reply->errorString() : tr("unknown error"), 0);
             }

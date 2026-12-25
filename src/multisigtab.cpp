@@ -14,6 +14,7 @@
 
 #include <QSaveFile>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QSet>
 #include <QTableWidget>
 #include <QTabWidget>
@@ -23,6 +24,8 @@ namespace Rpc = MultisigRpc;
 
 static constexpr qint64 HIGH_FEE = 5000000;     // 0.05 YEC: 100 coins of a 5-of-16 cost less
 static constexpr int    MAX_SMALL_FILE = 65536; // an account file, or a list of addresses
+static constexpr int    MAX_FILE_NAME = 80;     // of somebody else's file, in a message
+static constexpr int    ROWS_IN_SIGHT = 40;     // recipients that the page shows without a scroll bar of their own
 
 static QTableWidgetItem* cell(const QString& text) {
     auto* item = new QTableWidgetItem(text);
@@ -38,6 +41,13 @@ static void setRows(QTableWidget* t, const QList<QStringList>& rows) {
     t->resizeColumnsToContents();
 }
 
+// As high as its rows, so that none is out of sight inside the table; a page with very many keeps a scroll bar in it
+static void fitRows(QTableWidget* t) {
+    int height = t->horizontalHeader()->sizeHint().height() + 2 * t->frameWidth() + t->horizontalScrollBar()->sizeHint().height();
+    for (int r = 0; r < qMin(t->rowCount(), ROWS_IN_SIGHT); ++r) height += t->rowHeight(r);
+    t->setMinimumHeight(qMax(120, height));
+}
+
 static json strings(const QStringList& l) {
     json a = json::array();
     for (const QString& s : l) a.push_back(s.toStdString());
@@ -49,6 +59,10 @@ static json strings(const QStringList& l) {
 // other one (locked, warming up, no such method, an internal error) says nothing about the key.
 static bool saysNotHeld(int code) {
     return code == Rpc::WALLET_ERROR_CODE || code == Rpc::NO_SUCH_KEY_CODE || code == Rpc::INVALID_PARAMETER_CODE;
+}
+
+static QString maybeSentText() {
+    return MultisigTab::tr("It is not known whether the payment was sent. Look at the balance of the shared address before you try again or make another payment.");
 }
 
 static QString accountFileName(const Record& r) { return QString("ycash-shared-address-%1-of-%2.json").arg(r.k).arg(r.n); }
@@ -149,7 +163,14 @@ void MultisigTab::onConnected() {
     for (Flow* f : { &listFlow, &createFlow, &joinFlow, &payFlow, &reviewFlow }) restart(*f);
     if (!madeSaved) resetMade();
     joining.reset();
-    if (current) current->recheck = true;
+    ++connections;                      // another node, perhaps with another wallet: refresh() asks it for the keys again
+    for (Seat& s : seats) s = Seat{ s.address, tr("not checked yet") };
+    if (current) {
+        current->recheck = true;
+        // The answer will be dropped, and the node may have sent it
+        if (current->sending) current->maybeSent = true;
+        current->sending = false;
+    }
     updateAll();
     emit shownChanged();
 }
@@ -158,6 +179,7 @@ void MultisigTab::refresh() {
     if (!listNetwork.isEmpty() && !network().isEmpty() && listNetwork != network()) onConnected();
     updateAll();
     if (gate == nullptr || network().isEmpty() || unsupported) return;
+    askHolders();
     if (current && current->recheck && current->sentTxid.isEmpty()) recheck();
     if (listFlow.busy) return;
     run(listFlow, Rpc::LIST, json::array(), [this](const json& reply) { takeList(reply); },
@@ -223,12 +245,12 @@ bool MultisigTab::writeFile(Flow& flow, const QString& path, const QByteArray& d
 std::optional<QByteArray> MultisigTab::readFile(const QString& path, qint64 limit, QString* why) const {
     QFile in(path);
     if (!in.open(QIODevice::ReadOnly)) {
-        *why = tr("The file could not be opened: %1").arg(QDir::toNativeSeparators(path));
+        *why = tr("The file could not be opened: %1").arg(oneLine(QFileInfo(path).fileName(), MAX_FILE_NAME));
         return std::nullopt;
     }
     const QByteArray data = in.read(limit + 1);
     if (data.size() > limit) {
-        *why = tr("This file is too large to be the right one: %1").arg(QDir::toNativeSeparators(path));
+        *why = tr("This file is too large to be the right one: %1").arg(oneLine(QFileInfo(path).fileName(), MAX_FILE_NAME));
         return std::nullopt;
     }
     return data;
@@ -299,8 +321,10 @@ void MultisigTab::takeList(const json& reply) {
     bool odd = !reply.is_array();
     if (!odd)
         for (const json& row : reply) {
-            if (const auto a = Account::fromJson(row, network())) next << *a;
-            else odd = true;
+            const auto a = Account::fromJson(row, network());
+            const bool twice = a && std::any_of(next.begin(), next.end(), [&](const Account& b) { return b.record.address == a->record.address; });
+            if (a && !twice) next << *a;
+            else odd = true;            // an address that is there twice would count twice
         }
     // A row that cannot be read may be one that was shown before: then every earlier row stays, unless there is a newer one
     if (odd) {
@@ -498,29 +522,37 @@ void MultisigTab::addKeys(const QString& text) {
         QStringList present;
         for (const Seat& s : seats) present << s.address;
         const QString why = refuseCosigner(key, network(), present);
-        if (!why.isEmpty()) { say(createFlow, key.left(80) + "\n" + why, true); break; }
+        if (!why.isEmpty()) { say(createFlow, oneLine(key, 80) + "\n" + why, true); break; }
         seats << Seat{ key, tr("not checked yet") };
         createUi->txtKey->clear();
         resetMade();
-        askHolder(key);
     }
+    askHolders();
     updateCreate();
 }
 
-void MultisigTab::askHolder(const QString& key) {
-    auto set = [this](const QString& address, const QString& holder, bool mine) {
+void MultisigTab::askHolders() {
+    QStringList keys;
+    for (Seat& s : seats) {
+        if (s.asked) continue;
+        s.asked = true;
+        keys << s.address;
+    }
+    const int connection = connections;
+    auto set = [=, this](const QString& address, const QString& holder) {
+        if (connection != connections) return;
         for (Seat& s : seats)
-            if (s.address == address) { s.holder = holder; s.mine = mine; }
+            if (s.address == address) s.holder = holder;
         updateCreate();
     };
-    client->call(Rpc::GETKEY, json::array({ key.toStdString() }),
-        [=, this](const json& reply) {
-            const bool mine = textField(reply, Rpc::ADDRESS) == key;
-            set(key, mine ? tr("this wallet") : tr("not known"), mine);
-        },
-        [=, this](const QString&, int code) {
-            set(key, saysNotHeld(code) ? tr("another co-signer") : tr("not known"), false);
-        });
+    for (const QString& key : keys)
+        client->call(Rpc::GETKEY, json::array({ key.toStdString() }),
+            [=](const json& reply) { set(key, textField(reply, Rpc::ADDRESS) == key ? tr("this wallet") : tr("not known")); },
+            [=, this](const QString&, int code) {
+                // The wallet of a new connection may not hold the key that the one before made
+                if (saysNotHeld(code) && connection == connections && createUi->txtMyKey->text() == key) createUi->txtMyKey->clear();
+                set(key, saysNotHeld(code) ? tr("another co-signer") : tr("not known"));
+            });
 }
 
 void MultisigTab::make() {
@@ -560,7 +592,7 @@ void MultisigTab::saveRecord() {
     importRecord(createFlow, r, createUi->txtLabel->text().trimmed(), false, 0, [=, this](const QStringList& mykeys) {
         madeSaved = true;
         if (mykeys.isEmpty())
-            say(createFlow, tr("Saved. None of the keys is in this wallet: you can watch this address, and cannot sign for it."), true);
+            say(createFlow, tr("Saved. None of the keys was found in this wallet: you can watch this address, and cannot sign for it."), true);
         else
             say(createFlow, tr("Saved. Keep the file with your recovery phrase, and see that every co-signer has a copy."));
     });
@@ -637,7 +669,8 @@ void MultisigTab::join() {
     say(joinFlow, QString());
     importRecord(joinFlow, *joining, createUi->txtJoinLabel->text().trimmed(), createUi->chkRescan->isChecked(), createUi->spinRescan->value(),
         [this](const QStringList& mykeys) {
-            say(joinFlow, mykeys.isEmpty() ? tr("Added as watch only: this wallet holds none of its keys and cannot sign.")
+            say(joinFlow, mykeys.isEmpty() ? tr("Added as watch only: none of its keys was found in this wallet, so it cannot sign. If you restored this wallet from its recovery "
+                                                                "phrase, unlock it and add the file again: that also looks for your key.")
                                            : tr("Added. This wallet can sign for it."));
             joining.reset();
             createUi->chkRescan->setChecked(false);
@@ -682,7 +715,7 @@ void MultisigTab::setupSpend() {
             QString why;
             const auto data = readFile(path, Rpc::MAX_CONTAINER_TEXT + 2, &why);     // a line end may follow
             if (!data) { say(reviewFlow, why, true); return; }
-            files << File{ QFileInfo(path).fileName(), QString::fromLatin1(*data).trimmed() };
+            files << File{ oneLine(QFileInfo(path).fileName(), MAX_FILE_NAME), QString::fromLatin1(*data).trimmed() };
         }
         openFiles(files);
     });
@@ -711,7 +744,7 @@ void MultisigTab::updateSpend() {
         const QSignalBlocker quiet(u.cmbAccount);
         u.cmbAccount->clear();
         for (const Account& a : accountList)
-            u.cmbAccount->addItem(tr("%1 (%2 of %3)").arg(a.label.isEmpty() ? a.record.address.left(12) + "..." : a.label).arg(a.record.k).arg(a.record.n), a.record.address);
+            u.cmbAccount->addItem(tr("%1 (%2 of %3)").arg(a.label.isEmpty() ? a.record.address.left(12) + "..." : a.label, QString::number(a.record.k), QString::number(a.record.n)), a.record.address);
         if (payFrom.isEmpty()) payFrom = u.cmbAccount->currentData().toString();    // the first one, until the user chooses
         u.cmbAccount->setCurrentIndex(u.cmbAccount->findData(payFrom));             // -1, never another address than the one chosen
     }
@@ -779,13 +812,16 @@ void MultisigTab::newPayment() {
             bool fits = d->address == address && d->signers.isEmpty();
             for (const Payee& p : payees) {
                 const qint64 amount = subtract ? p.amount - d->fee : p.amount;
-                const auto at = std::find_if(rest.begin(), rest.end(), [&](const auto& o) { return o.address == p.address && o.amount == amount; });
+                auto is = [&](const auto& o) { return o.address == p.address && o.amount == amount; };
+                // Paid to the shared address itself, the change can have the same amount: the marked one is left for it
+                auto at = std::find_if(rest.begin(), rest.end(), [&](const auto& o) { return is(o) && !o.change; });
+                if (at == rest.end()) at = std::find_if(rest.begin(), rest.end(), is);
                 fits = fits && at != rest.end();
                 if (at != rest.end()) rest.erase(at);
             }
             fits = fits && (rest.isEmpty() || (rest.size() == 1 && rest.first().change));
             if (!fits) { say(payFlow, tr("The node made another payment than the one you entered. It was discarded, and nothing is signed."), true); return; }
-            if (!d->fitsNewTx(reply)) {
+            if (!d->fitsNewTx(reply, rest.isEmpty() ? 0 : rest.first().amount)) {
                 say(payFlow, tr("The node says two different things about the fee, the change, the coins or the expiry of this payment. It was discarded, and nothing is signed."), true);
                 return;
             }
@@ -823,11 +859,18 @@ std::optional<Description> MultisigTab::describe(const json& reply, QString* why
 }
 
 void MultisigTab::take(const QString& container, const Description& d, bool unsaved) {
-    current = Current{ container, d, unsaved, QString(), false };
+    // With a payment open, it is the same one with more signatures
+    const bool maybeSent = current && current->maybeSent;
+    current = Current{ container, d, unsaved };
+    current->maybeSent = maybeSent;
 }
 
 void MultisigTab::openFiles(QList<File> files) {
-    if (files.isEmpty() || reviewFlow.busy || payFlow.busy) return;
+    if (files.isEmpty()) return;
+    if (reviewFlow.busy || payFlow.busy) {      // a refresh began to check the open payment while the dialog was open
+        say(reviewFlow, tr("The node was still checking a payment, so nothing was opened. Open the files again."), true);
+        return;
+    }
     const File first = files.takeFirst();
     addFile(first, [=, this]() { openFiles(files); });
 }
@@ -890,11 +933,15 @@ void MultisigTab::addFile(const File& file, const std::function<void()>& next) {
 }
 
 void MultisigTab::closePayment() {
-    if (current && current->unsaved && current->sentTxid.isEmpty() &&
-        !confirmFn(tr("Close this payment"), tr("The payment file with the newest signatures is not saved. Close it anyway?"))) return;
+    if (current && current->sending) return;        // the answer is waited for: it says whether the payment is sent
+    const bool open = current && current->sentTxid.isEmpty(), maybeSent = open && current->maybeSent;
+    QStringList ask;
+    if (maybeSent) ask << maybeSentText();
+    if (open && current->unsaved) ask << tr("The payment file with the newest signatures is not saved.");
+    if (!ask.isEmpty() && !confirmFn(tr("Close this payment"), ask.join("\n\n") + "\n\n" + tr("Close it anyway?"))) return;
     restart(reviewFlow);
     current.reset();
-    say(payFlow, QString());
+    say(payFlow, maybeSent ? maybeSentText() : QString(), maybeSent);
     updateSpend();
 }
 
@@ -978,7 +1025,7 @@ void MultisigTab::showReview() {
     u.boxReview->setVisible(current.has_value());
     u.btnOpen->setEnabled(idle && !network().isEmpty() && !unsupported);
     u.btnPaste->setEnabled(u.btnOpen->isEnabled());
-    u.btnClose->setEnabled(current.has_value());
+    u.btnClose->setEnabled(current && !current->sending);
     const QString noSign = signRefusal(), noSend = sendRefusal();
     u.btnSign->setEnabled(idle && noSign.isEmpty());
     u.btnSend->setEnabled(idle && noSend.isEmpty());
@@ -986,6 +1033,7 @@ void MultisigTab::showReview() {
     if (!current) {
         // Nothing of an earlier payment stays behind
         for (QTableWidget* t : { u.tblOutputs, u.tblInputs, u.tblSigners }) t->setRowCount(0);
+        fitRows(u.tblOutputs);
         for (QLabel* l : { u.lblSource, u.lblTotal, u.lblFee, u.lblExpiry, u.lblAmounts, u.lblProgress, u.lblSignHint, u.lblSendHint }) l->clear();
         return;
     }
@@ -1000,6 +1048,9 @@ void MultisigTab::showReview() {
         rows << QStringList{ o.change ? tr("Change") : tr("Recipient"), o.address, formatYec(o.amount) };
     }
     setRows(u.tblOutputs, rows);
+    fitRows(u.tblOutputs);
+    u.lblOutputs->setText(tr("Recipients. Change goes back to the shared address.") +
+                          (rows.size() > ROWS_IN_SIGHT ? " " + tr("There are %1 lines: scroll in the table to see every one.").arg(rows.size()) : QString()));
     rows.clear();
     for (const auto& i : d.inputs) rows << QStringList{ i.txid + ":" + QString::number(i.vout), formatYec(i.amount) };
     setRows(u.tblInputs, rows);
@@ -1007,7 +1058,7 @@ void MultisigTab::showReview() {
     u.lblSource->setText(tr("%1 (%2 of %3)").arg(d.address).arg(d.k).arg(d.n) + (a != nullptr && !a->label.isEmpty() ? "\n" + a->label : QString()));
     u.lblTotal->setText(tr("%1 to %2 recipient(s), and the fee").arg(formatYec(paid)).arg(recipients));
     u.lblFee->setText(formatYec(d.fee) + (d.fee > HIGH_FEE ? "\n" + tr("WARNING: this fee is unusually high.") : QString()));
-    u.lblExpiry->setText(d.expiryText(tip()));
+    u.lblExpiry->setText(d.expiryText(tip()) + (d.expiresTooLate(tip()) ? "\n" + tr("WARNING: this is no usual time. Whoever holds the signatures can send the payment until then, also when you no longer expect it.") : QString()));
     u.lblAmounts->setText(d.amountsChecked() ? tr("checked: the node found every coin in its own copy of the chain")
                                              : tr("NOT CHECKED: the amounts and the fee may be false"));
     u.lblAmounts->setStyleSheet(d.amountsChecked() ? QString() : "color: #c62828; font-weight: bold;");
@@ -1023,7 +1074,12 @@ void MultisigTab::showReview() {
     setRows(u.tblSigners, rows);
     u.lblProgress->setText(tr("%1 of %2 signed (%3 needed)").arg(d.have).arg(d.n).arg(d.need));
     u.lblSignHint->setText(noSign.isEmpty() ? tr("Sign only if you know every recipient and amount above.") : noSign);
-    u.lblSendHint->setText(noSend.isEmpty() ? tr("There are enough signatures. One co-signer sends the payment.") : noSend);
+    const bool maybeSent = current->maybeSent && current->sentTxid.isEmpty();
+    u.lblSendHint->setText(!current->sentTxid.isEmpty() ? tr("This payment is sent. Transaction: %1").arg(current->sentTxid)
+                           : (maybeSent ? maybeSentText() + "\n" : QString()) +
+                             (current->sending ? tr("The payment is being sent. Wait for the answer of the node.")
+                              : noSend.isEmpty() ? tr("There are enough signatures. One co-signer sends the payment.") : noSend));
+    u.lblSendHint->setStyleSheet(maybeSent ? "color: #c62828; font-weight: bold;" : QString());
 }
 
 // ── Sign and send ─────────────────────────────────────────────────────────────────────────
@@ -1033,7 +1089,8 @@ void MultisigTab::sign() {
     const QString no = signRefusal();
     if (!no.isEmpty()) { say(reviewFlow, no, true); return; }
     say(reviewFlow, QString());
-    run(reviewFlow, Rpc::SIGN, json::array({ current->container.toStdString() }), [this](const json& reply) {
+    const QStringList own = accountOf(current->d.address)->mykeys;      // there is one: signRefusal() is empty
+    run(reviewFlow, Rpc::SIGN, json::array({ current->container.toStdString() }), [=, this](const json& reply) {
         const QString container = textField(reply, Rpc::CONTAINER);
         int added = -1;
         read(reply, Rpc::ADDED, &added);
@@ -1044,12 +1101,13 @@ void MultisigTab::sign() {
             const QStringList before = current->d.signedBy(), after = d ? d->signedBy() : QStringList();
             bool fits = why.isEmpty() && added >= 0 && after.size() == before.size() + added;
             for (const QString& key : before) fits = fits && after.contains(key);
+            for (const QString& key : after) fits = fits && (before.contains(key) || own.contains(key));    // new: only by keys of this wallet
             if (!fits) {
                 say(reviewFlow, tr("The signed file does not fit the payment you checked. It was discarded: do not go on with this payment. %1").arg(why), true);
                 return;
             }
             take(container, *d, current->unsaved || added > 0);
-            say(reviewFlow, added == 0 ? tr("This wallet had already signed. Nothing was added.")
+            say(reviewFlow, added == 0 ? tr("The node added no signature of this wallet. Nothing was added.")
                           : d->complete ? tr("Signed. There are enough signatures: the payment can be sent.")
                           : tr("Signed. Save the payment file and give it to the next co-signer."));
         });
@@ -1072,13 +1130,20 @@ void MultisigTab::send() {
     }
     const int gen = reviewFlow.gen;
     if (!confirmFn(tr("Send the payment"), tr("This cannot be undone.") + "\n\n" + lines.join("\n") + "\n\n" + tr("Fee: %1").arg(formatYec(current->d.fee)))) return;
-    if (gen != reviewFlow.gen || !sendRefusal().isEmpty()) return;      // changed while the question was open
+    if (gen != reviewFlow.gen || !sendRefusal().isEmpty()) {
+        say(reviewFlow, tr("The connection or the payment changed while the question was open. Nothing was sent now."), true);
+        return;
+    }
     say(reviewFlow, QString());
+    // From here to the answer nothing closes or replaces the payment, except a new connection: see onConnected()
+    current->sending = true;
     run(reviewFlow, Rpc::FINALIZE, json::array({ current->container.toStdString(), true }), [this](const json& reply) {
+        current->sending = false;
         static const QRegularExpression hash("^[0-9a-f]{64}\\z");
         const QString txid = textField(reply, Rpc::TXID);
         const bool sent = field(reply, Rpc::SENT) == json(true);
         if (!sent || !hash.match(txid).hasMatch()) {
+            current->maybeSent = true;
             say(reviewFlow, tr("The node did not confirm that it sent the payment. Look at the balance of the shared address before you try again."), true);
             return;
         }
@@ -1087,8 +1152,9 @@ void MultisigTab::send() {
         say(reviewFlow, tr("Sent. Transaction: %1").arg(txid));
         QTimer::singleShot(0, this, [this]() { refresh(); });
     }, [this](const QString& message, int code) {
-        QString text = explain(message, code);
-        if (code == 0) text += " " + tr("It is not known whether the payment was sent. Look at the balance of the shared address before you try again.");
-        say(reviewFlow, text, true);
+        current->sending = false;
+        if (code == 0) current->maybeSent = true;
+        // A refusal is about this try only: it does not tell what became of an earlier one
+        say(reviewFlow, explain(message, code) + (current->maybeSent ? " " + maybeSentText() : QString()), true);
     });
 }

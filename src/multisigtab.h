@@ -87,7 +87,7 @@ private:
     void updateCreate();
     void newKey();
     void addKeys(const QString& text);
-    void askHolder(const QString& key);
+    void askHolders();                          // for each co-signer that the connected node was not asked about
     void resetMade();
     void make();
     void saveRecord();
@@ -133,8 +133,9 @@ private:
 
     Ui::MultisigCreate* createUi;
     Flow                createFlow, joinFlow;
-    struct Seat { QString address, holder; bool mine = false; };
+    struct Seat { QString address, holder; bool asked = false; };   // asked: the connected node was asked who holds it
     QList<Seat>         seats;
+    int                 connections = 0;        // counts the new connections: an answer of an earlier one is dropped
     std::optional<Multisig::Record> made;       // the address made, before and after it is saved
     bool                madeSaved = false;      // its file is written and the wallet has it: only now it is shown
     std::optional<Multisig::Record> joining;
@@ -153,6 +154,8 @@ private:
         // The connection is new, or the node described it in another way: not signed or sent before the node
         // describes it again as it is shown
         bool                    recheck = false;
+        bool                    sending = false;        // pqmultisig_finalize is on its way
+        bool                    maybeSent = false;      // an earlier one ended without a clear answer
     };
     std::optional<Current> current;
 };

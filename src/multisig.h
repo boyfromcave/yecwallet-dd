@@ -86,8 +86,10 @@ struct Description {
     static std::optional<Description> fromJson(const json& j, const QString& network, QString* why);
     // How `other` differs in what it pays; empty when only the signatures do
     QString     difference(const Description& other) const;
-    // The fee, coins, change and expiry that pqmultisig_newtx said beside its file are the ones of this description
-    bool        fitsNewTx(const json& newtx) const;
+    // The fee, coins, change and expiry that pqmultisig_newtx said beside its file are the ones of this description.
+    // `change` is what goes back besides the recipients asked for. The mark cannot tell it: the node also marks a
+    // recipient that is the shared address itself.
+    bool        fitsNewTx(const json& newtx, qint64 change) const;
     // Why this is not a payment of `account`; empty when it is
     QString     refuseFor(const Account& account) const;
     QStringList signedBy() const;           // the keys with a valid signature
@@ -95,9 +97,14 @@ struct Description {
     bool        amountsChecked() const;
     // No block after `tip` can hold it. With `tip` below 0 (not known) false.
     bool        expired(int tip) const { return expiryheight != 0 && tip >= 0 && expiryheight < tip + 1; }
+    // It never expires, or later than any wallet makes a payment: its signatures stay usable for that long
+    bool        expiresTooLate(int tip) const;
     QString     expiryText(int tip) const;
 };
 
+// Text of somebody else (a file name, a field of a file) for use inside a message: on one line, without marks that
+// turn the direction of the text, and at most `max` characters long
+QString oneLine(const QString& text, int max);
 // "about 24 hours", at 75 seconds a block
 QString blocksText(int blocks);
 // A node's error in plain words
