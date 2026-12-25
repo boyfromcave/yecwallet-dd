@@ -1,0 +1,60 @@
+[
+ {
+  "address": "rqk3hu6h6ZYezJauVy2Qg9GE218oU3hnt7RCjaU8G4toYWbis8r8A",
+  "label": "Club money",
+  "k": 2,
+  "n": 3,
+  "keys": [
+   "rqf2tVDcDiCv1rkjYDuyxrQmKPpe6jAdAHaKRaBFJqsdwojAnGHL4",
+   "rqf3GFAQX1DyGJMZA2ppMoCpriZ2XiEJ9gd6D2u1qBn7o8eP1HJhx",
+   "rqf4B9nKyV57BMRgimpMQe5CqRmZYddnWx4SHb1uXxi5VsDqrWYYU"
+  ],
+  "mykeys": [
+   "rqf2tVDcDiCv1rkjYDuyxrQmKPpe6jAdAHaKRaBFJqsdwojAnGHL4"
+  ],
+  "balance": 1.00000000,
+  "unconfirmed": 0.25000000,
+  "utxocount": 2,
+  "record": {
+   "type": "ycash-pqmultisig",
+   "version": 1,
+   "network": "regtest",
+   "scheme": 2,
+   "k": 2,
+   "n": 3,
+   "keys": [
+    "rqf2tVDcDiCv1rkjYDuyxrQmKPpe6jAdAHaKRaBFJqsdwojAnGHL4",
+    "rqf3GFAQX1DyGJMZA2ppMoCpriZ2XiEJ9gd6D2u1qBn7o8eP1HJhx",
+    "rqf4B9nKyV57BMRgimpMQe5CqRmZYddnWx4SHb1uXxi5VsDqrWYYU"
+   ],
+   "address": "rqk3hu6h6ZYezJauVy2Qg9GE218oU3hnt7RCjaU8G4toYWbis8r8A"
+  }
+ },
+ {
+  "address": "rqk3Z4YYRQhxhFNHekp3R9AWVC7NFpf2Xr6nruq8fmHQCokDfq7QG",
+  "label": "",
+  "k": 1,
+  "n": 2,
+  "keys": [
+   "rqf3GFAQX1DyGJMZA2ppMoCpriZ2XiEJ9gd6D2u1qBn7o8eP1HJhx",
+   "rqf4B9nKyV57BMRgimpMQe5CqRmZYddnWx4SHb1uXxi5VsDqrWYYU"
+  ],
+  "mykeys": [],
+  "balance": 0.50000000,
+  "unconfirmed": 0.00000000,
+  "utxocount": 1,
+  "record": {
+   "type": "ycash-pqmultisig",
+   "version": 1,
+   "network": "regtest",
+   "scheme": 2,
+   "k": 1,
+   "n": 2,
+   "keys": [
+    "rqf3GFAQX1DyGJMZA2ppMoCpriZ2XiEJ9gd6D2u1qBn7o8eP1HJhx",
+    "rqf4B9nKyV57BMRgimpMQe5CqRmZYddnWx4SHb1uXxi5VsDqrWYYU"
+   ],
+   "address": "rqk3Z4YYRQhxhFNHekp3R9AWVC7NFpf2Xr6nruq8fmHQCokDfq7QG"
+  }
+ }
+]

@@ -347,7 +347,8 @@ if(TARGET Qt6::Test AND NOT QT_STATIC)
     # (tests/data/blockchaininfo) and, for its calls, a loopback mock ycashd.
     # hideinactive_test: a MainWindow against a loopback mock ycashd: what is shown of an upgrade the
     # network does not have, has scheduled or has active.
-    foreach(test_name yellowback_test nodecompat_test nodedatacheck_test connection_test featuregate_test hideinactive_test)
+    # multisig_test: the shared-address screens against the contract's answers (tests/data/multisig).
+    foreach(test_name yellowback_test nodecompat_test nodedatacheck_test connection_test featuregate_test hideinactive_test multisig_test)
         if(test_name STREQUAL "yellowback_test")
             set(test_source tests/yellowbacktab_test.cpp)
         else()

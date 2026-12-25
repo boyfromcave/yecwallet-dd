@@ -1,0 +1,28 @@
+{
+ "address": "rqk3hu6h6ZYezJauVy2Qg9GE218oU3hnt7RCjaU8G4toYWbis8r8A",
+ "policyhash": "d123af0380a8583003619588ebfcfb19201a8ad2b611df3bfaae29ccb8e7ecaa",
+ "scriptPubKey": "20d123af0380a8583003619588ebfcfb19201a8ad2b611df3bfaae29ccb8e7ecaa52c3",
+ "scheme": 2,
+ "k": 2,
+ "n": 3,
+ "keys": [
+  "rqf2tVDcDiCv1rkjYDuyxrQmKPpe6jAdAHaKRaBFJqsdwojAnGHL4",
+  "rqf3GFAQX1DyGJMZA2ppMoCpriZ2XiEJ9gd6D2u1qBn7o8eP1HJhx",
+  "rqf4B9nKyV57BMRgimpMQe5CqRmZYddnWx4SHb1uXxi5VsDqrWYYU"
+ ],
+ "record": {
+  "type": "ycash-pqmultisig",
+  "version": 1,
+  "network": "regtest",
+  "scheme": 2,
+  "k": 2,
+  "n": 3,
+  "keys": [
+   "rqf2tVDcDiCv1rkjYDuyxrQmKPpe6jAdAHaKRaBFJqsdwojAnGHL4",
+   "rqf3GFAQX1DyGJMZA2ppMoCpriZ2XiEJ9gd6D2u1qBn7o8eP1HJhx",
+   "rqf4B9nKyV57BMRgimpMQe5CqRmZYddnWx4SHb1uXxi5VsDqrWYYU"
+  ],
+  "address": "rqk3hu6h6ZYezJauVy2Qg9GE218oU3hnt7RCjaU8G4toYWbis8r8A"
+ },
+ "spendsize": 3293
+}

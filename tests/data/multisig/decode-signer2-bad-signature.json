@@ -1,0 +1,44 @@
+{
+ "version": 1,
+ "network": "regtest",
+ "branchid": "59474e30",
+ "address": "rqk3hu6h6ZYezJauVy2Qg9GE218oU3hnt7RCjaU8G4toYWbis8r8A",
+ "k": 2,
+ "n": 3,
+ "inputs": [
+  {
+   "txid": "257df4b3bfab3e3eda535a7fe91d71e5189161de80b12ac8bad649f029a9c73c",
+   "vout": 0,
+   "amount": 0.60000000
+  },
+  {
+   "txid": "257df4b3bfab3e3eda535a7fe91d71e5189161de80b12ac8bad649f029a9c73c",
+   "vout": 1,
+   "amount": 0.40000000
+  }
+ ],
+ "outputs": [
+  {
+   "address": "rqf2nDZBpMsCN23uccnAhB8ZmQLCHZZbhd9g57VwPk5HRmskCZHgm",
+   "amount": 0.30000000,
+   "ismultisigchange": false
+  },
+  {
+   "address": "rqk3hu6h6ZYezJauVy2Qg9GE218oU3hnt7RCjaU8G4toYWbis8r8A",
+   "amount": 0.69966485,
+   "ismultisigchange": true
+  }
+ ],
+ "fee": 0.00033515,
+ "expiryheight": 1462,
+ "signers": [
+  {
+   "key": "rqf3GFAQX1DyGJMZA2ppMoCpriZ2XiEJ9gd6D2u1qBn7o8eP1HJhx",
+   "valid": false
+  }
+ ],
+ "have": 0,
+ "need": 2,
+ "complete": false,
+ "amounts": "checked"
+}
