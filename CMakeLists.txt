@@ -89,6 +89,8 @@ set(APP_SOURCES
     src/controller.cpp
     src/featuregate.cpp
     src/zcashdrpc.cpp
+    src/multisig.cpp
+    src/multisigtab.cpp
     # Yellowback
     src/yellowbackcontroller.cpp
     src/yellowbackmodels.cpp
@@ -125,6 +127,9 @@ set(APP_HEADERS
     src/controller.h
     src/featuregate.h
     src/zcashdrpc.h
+    src/multisig.h
+    src/multisigrpc.h
+    src/multisigtab.h
     src/nodecompat.h
     src/nodedatacheck.h
     src/yellowbackrpc.h
@@ -157,6 +162,8 @@ set(APP_FORMS
     src/addressbook.ui
     src/createzcashconfdialog.ui
     src/requestdialog.ui
+    src/multisigcreate.ui
+    src/multisigspend.ui
     src/yellowbacktab.ui
     src/yellowbackoverview.ui
     src/yellowbackreceive.ui
@@ -340,7 +347,8 @@ if(TARGET Qt6::Test AND NOT QT_STATIC)
     # (tests/data/blockchaininfo) and, for its calls, a loopback mock ycashd.
     # hideinactive_test: a MainWindow against a loopback mock ycashd: what is shown of an upgrade the
     # network does not have, has scheduled or has active.
-    foreach(test_name yellowback_test nodecompat_test nodedatacheck_test connection_test featuregate_test hideinactive_test)
+    # multisig_test: the shared-address screens against the contract's answers (tests/data/multisig).
+    foreach(test_name yellowback_test nodecompat_test nodedatacheck_test connection_test featuregate_test hideinactive_test multisig_test)
         if(test_name STREQUAL "yellowback_test")
             set(test_source tests/yellowbacktab_test.cpp)
         else()

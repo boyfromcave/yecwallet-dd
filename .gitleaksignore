@@ -34,3 +34,21 @@ fa1fcfcadf44e0951c95f49f201915c2c39de4b4:tests/yellowbacktab_test.cpp:generic-ap
 7f78aa7db365ca112d973fbaf49f4b75dd00b492:tests/data/pq_address_vectors.json:generic-api-key:600
 7f78aa7db365ca112d973fbaf49f4b75dd00b492:tests/data/pq_address_vectors.json:generic-api-key:645
 7f78aa7db365ca112d973fbaf49f4b75dd00b492:tests/data/pq_address_vectors.json:generic-api-key:654
+
+# Public test vectors of the shared-address screens: regtest signer addresses, public key hashes and a dummy redaction marker.
+10694f102ca1d8d67a4bf4ca38552e4680ddf2c6:tests/data/multisig/decode-signer1.json:generic-api-key:36
+10694f102ca1d8d67a4bf4ca38552e4680ddf2c6:tests/data/multisig/decode-signer2-bad-signature.json:generic-api-key:36
+10694f102ca1d8d67a4bf4ca38552e4680ddf2c6:tests/data/multisig/decode-signer2-changed-amount.json:generic-api-key:36
+10694f102ca1d8d67a4bf4ca38552e4680ddf2c6:tests/data/multisig/decode-signer2-changed-coin-amount.json:generic-api-key:36
+10694f102ca1d8d67a4bf4ca38552e4680ddf2c6:tests/data/multisig/decode-signer2-changed-recipient.json:generic-api-key:36
+10694f102ca1d8d67a4bf4ca38552e4680ddf2c6:tests/data/multisig/decode-signer2-other-payment.json:generic-api-key:36
+10694f102ca1d8d67a4bf4ca38552e4680ddf2c6:tests/data/multisig/decode-signer2.json:generic-api-key:36
+10694f102ca1d8d67a4bf4ca38552e4680ddf2c6:tests/data/multisig/decode-signer3.json:generic-api-key:36
+10694f102ca1d8d67a4bf4ca38552e4680ddf2c6:tests/data/multisig/decode-signers12.json:generic-api-key:36
+10694f102ca1d8d67a4bf4ca38552e4680ddf2c6:tests/data/multisig/decode-signers12.json:generic-api-key:40
+10694f102ca1d8d67a4bf4ca38552e4680ddf2c6:tests/data/multisig/getkey.json:generic-api-key:5
+10694f102ca1d8d67a4bf4ca38552e4680ddf2c6:tests/data/multisig/newkey.json:generic-api-key:5
+10694f102ca1d8d67a4bf4ca38552e4680ddf2c6:tests/multisig_test.cpp:generic-api-key:32
+10694f102ca1d8d67a4bf4ca38552e4680ddf2c6:tests/multisig_test.cpp:generic-api-key:43
+10694f102ca1d8d67a4bf4ca38552e4680ddf2c6:tests/multisig_test.cpp:generic-api-key:44
+10694f102ca1d8d67a4bf4ca38552e4680ddf2c6:tests/multisig_test.cpp:generic-api-key:45

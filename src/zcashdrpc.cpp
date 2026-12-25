@@ -360,7 +360,7 @@ void ZcashdRPC::sendZTransaction(json params, const std::function<void(json)>& c
     };
 
     conn->doRPCSafe(payload, cb,  [=, this](auto reply, auto parsed) {
-        if (!parsed.is_discarded() && !parsed["error"]["message"].is_null()) {
+        if (parsed.is_object() && parsed["error"].is_object() && parsed["error"]["message"].is_string()) {
             err(QString::fromStdString(parsed["error"]["message"]));    
         } else {
             err(reply->errorString());

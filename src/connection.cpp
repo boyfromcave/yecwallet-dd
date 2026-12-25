@@ -968,14 +968,17 @@ void Connection::doRPCDirect(const json& payload, const std::function<void(json)
         
         if (reply->error() != QNetworkReply::NoError) {
             auto parsed = json::parse(reply->readAll(), nullptr, false);
+            // The error handlers look for fields: anything but an object goes to them as "no JSON"
+            if (!parsed.is_object()) parsed = json(json::value_t::discarded);
             ne(reply, parsed);
             
             return;
         } 
         
         auto parsed = json::parse(reply->readAll(), nullptr, false);
-        if (parsed.is_discarded()) {
-            ne(reply, "Unknown error");
+        if (!parsed.is_object()) {
+            ne(reply, json(json::value_t::discarded));
+            return;
         }
         
         cb(parsed["result"]);        
@@ -1036,7 +1039,7 @@ void Connection::doRPCWithDefaultErrorHandling(const json& payload, const std::f
                                                const std::function<void()>& failed) {
     doRPCSafe(payload, cb, [=, this](auto reply, auto parsed) {
         if (failed) failed();
-        if (!parsed.is_discarded() && !parsed["error"]["message"].is_null()) {
+        if (parsed.is_object() && parsed["error"].is_object() && parsed["error"]["message"].is_string()) {
             this->showTxError(QString::fromStdString(parsed["error"]["message"]));    
         } else {
             this->showTxError(reply->errorString());

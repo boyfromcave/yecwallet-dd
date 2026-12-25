@@ -1,0 +1,4 @@
+{
+ "code": -13,
+ "message": "Error: Please enter the wallet passphrase with walletpassphrase first."
+}

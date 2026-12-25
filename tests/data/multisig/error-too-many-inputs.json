@@ -1,0 +1,4 @@
+{
+ "code": -8,
+ "message": "pqmultisig-too-many-inputs: at most 100 inputs, which can send 12.50000000"
+}
