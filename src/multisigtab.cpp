@@ -341,7 +341,7 @@ void MultisigTab::setupCreate() {
     say(createFlow, QString());
     say(joinFlow, QString());
     qr = new QRCodeLabel(createUi->grpAddress);
-    qr->setMinimumSize(160, 160);
+    qr->setFixedSize(200, 200);
     createUi->grpAddressLayout->addWidget(qr);
     pages->addTab(scrolled(page), tr("Make or load"));
 
@@ -431,8 +431,7 @@ void MultisigTab::updateCreate() {
         for (const QString& key : joining->keys)
             rows << QStringList{ key, !joinAsked ? tr("not checked yet") : joinMine.contains(key) ? tr("this wallet") : tr("another co-signer") };
     setRows(u.tblJoin, rows);
-    for (QWidget* w : { static_cast<QWidget*>(u.lblJoin), static_cast<QWidget*>(u.tblJoin), static_cast<QWidget*>(u.txtJoinLabel), static_cast<QWidget*>(u.chkRescan),
-                        static_cast<QWidget*>(u.spinRescan), static_cast<QWidget*>(u.btnJoin) }) w->setVisible(joining.has_value());
+    u.boxJoin->setVisible(joining.has_value());
     u.btnJoin->setEnabled(joinReady && joining && joinAsked);
     u.btnJoin->setText(joinAsked && joinMine.isEmpty() ? tr("Add as watch only") : tr("Add to this wallet"));
     if (joining) {

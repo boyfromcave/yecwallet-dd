@@ -799,6 +799,23 @@ private slots:
         QVERIFY(text("lblTotal").contains("to 2 recipient(s)"));
     }
 
+    // On a window of the wallet's size, and on a narrow one, no text of the review is cut off
+    void reviewIsReadable() {
+        open({ "unsigned" });
+        qInstallMessageHandler(nullptr);        // the offscreen platform complains about size hints
+        tab->findChild<QTabWidget*>()->setCurrentIndex(2);
+        tab->show();
+        for (int width : { 1000, 700 }) {
+            tab->resize(width, 700);
+            QTest::qWait(50);
+            for (const char* name : { "lblSource", "lblTotal", "lblFee", "lblExpiry", "lblAmounts", "lblProgress", "lblSignHint", "lblSendHint", "lblExpiryTime" }) {
+                auto* l = get<QLabel>(name);
+                QVERIFY2(l->isVisible() && l->height() >= l->heightForWidth(l->width()), qPrintable(QString("%1 at %2").arg(name).arg(width)));
+            }
+        }
+        tab->hide();
+    }
+
     // ── 5. Combine and send ───────────────────────────────────────────────────────────────
 
     void combineAndSend() {
