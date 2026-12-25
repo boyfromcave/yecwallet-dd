@@ -62,6 +62,7 @@ struct FakeNode {
             decodes[str(it.value())] = ms("decode-" + QString::fromStdString(it.key()));
         for (const char* m : { "create", "newkey", "import", "list", "newtx", "sign", "combine", "finalize" })
             results[QString("pqmultisig_") + m] = ms(m);
+        results[Rpc::TIP] = 309;
         holders[KEY1] = ms("getkey");
     }
 
@@ -96,6 +97,20 @@ struct FakeNode {
         return json();
     }
 };
+
+#ifdef Q_OS_LINUX
+#include <fcntl.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+// QSaveFile puts its file in place with rename(). With `spoil` set, the disk then holds something else
+// than what was written, and only reading the file again can tell.
+static bool spoil = false;
+extern "C" int rename(const char* from, const char* to) noexcept {
+    const int r = int(syscall(SYS_renameat2, AT_FDCWD, from, AT_FDCWD, to, 0));
+    if (r == 0 && spoil && truncate(to, 5) != 0) return -1;
+    return r;
+}
+#endif
 
 static QStringList logged;
 static void takeLog(QtMsgType, const QMessageLogContext&, const QString& m) { logged << m; }
@@ -156,6 +171,7 @@ class MultisigTest : public QObject {
         list();             // as the wallet does at every refresh
     }
     QString container(const char* name) { return str(ms("containers")[name]); }
+    json& decoded(const char* name) { return node->decodes[container(name)]; }
     QString file(const QString& name, const QByteArray& data) {
         QFile f(dir.filePath(name));
         if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(data) != data.size()) qFatal("cannot write");
@@ -224,6 +240,14 @@ private slots:
         QCOMPARE(zatOf(json::parse("20999999.99999999")), std::optional<qint64>(2099999999999999));
         QCOMPARE(zatOf(json::parse("0")), std::optional<qint64>(0));
         for (const char* bad : { "-0.1", "21000001", "\"1\"", "null", "true" }) QVERIFY2(!zatOf(json::parse(bad)), bad);
+        // Every 8-decimal amount is read exactly (0.29 * 1e8 is 28999999.999999996 as a double) ...
+        for (const char* good : { "0.00000001", "0.29", "0.57", "1.15", "4.35", "0.12345678", "1234567.89012345", "20999999.99999998", "20999999.99999999", "21000000" }) {
+            const auto zat = zatOf(json::parse(good));
+            QVERIFY2(zat && zat == parseAmount(good), good);
+        }
+        // ... and more decimals are refused, not rounded
+        for (const char* bad : { "1.123456789", "0.000000004", "0.000000009", "1e-9", "0.123456785", "1.000000001", "21000000.00000001" })
+            QVERIFY2(!zatOf(json::parse(bad)), bad);
         QCOMPARE(plainYec(5), QString("0.00000005"));
         QCOMPARE(plainYec(123456789012), QString("1234.56789012"));
     }
@@ -265,6 +289,25 @@ private slots:
         row("scheme",          [](json& r) { r["scheme"] = 1; },                "damaged");
         row("a field more",    [](json& r) { r["note"] = "x"; },                "damaged");
         row("a field less",    [](json& r) { r.erase("scheme"); },              "damaged");
+        row("k as text",       [](json& r) { r["k"] = "2"; },                   "damaged");
+        row("k 2.0",           [](json& r) { r["k"] = 2.0; },                   "damaged");
+        row("k -1",            [](json& r) { r["k"] = -1; },                    "damaged");
+        row("k 2^32 + 2",      [](json& r) { r["k"] = 4294967298LL; },          "damaged");
+        row("k 4 of 3",        [](json& r) { r["k"] = 4; },                     "number of co-signers");
+        // No address belongs to these two, so an empty one must not count as the right one
+        row("k 4 of 3, no address", [](json& r) { r["k"] = 4; r["address"] = ""; }, "number of co-signers");
+        row("17 keys",         [](json& r) { r = record(2, 17); },              "number of co-signers");
+        row("6 of 16",         [](json& r) { r = record(6, 16); },              "number of co-signers");
+        row("1 of 1",          [](json& r) { r = record(1, 1); },               "number of co-signers");
+        row("brackets in a text", [](json& r) { r["network"] = "\"[[[{{{"; },   "another network");
+        const QByteArray good = QByteArray::fromStdString(ms("create")["record"].dump());
+        QTest::newRow("k twice")          << QByteArray(good).replace("\"k\":2", "\"k\":1,\"k\":2") << "a field is there twice";
+        QTest::newRow("k twice, escaped") << QByteArray(good).replace("\"k\":2", "\"\\u006b\":1,\"k\":2") << "a field is there twice";
+        QTest::newRow("too large")        << good + QByteArray(65536, ' ') << "too large";
+        QTest::newRow("60,000 lists")     << QByteArray(60000, '[') << "not an account file";
+        QTest::newRow("12,000 objects")   << QByteArray("{\"a\":").repeated(12000 - 1) << "not an account file";
+        QTest::newRow("nested after a \\") << "{\"type\":\"\\\\\",\"x\":" + QByteArray(60000, '[') << "not an account file";
+        QTest::newRow("nested after a \"") << "{\"type\":\"\\\"\",\"x\":" + QByteArray(60000, '[') << "not an account file";
     }
     void accountFileRefused() {
         QFETCH(QByteArray, data);
@@ -274,6 +317,60 @@ private slots:
         QVERIFY2(text("lblJoinStatus").contains(says), qPrintable(text("lblJoinStatus")));
         QVERIFY(!shown("btnJoin"));
         QCOMPARE(node->count(Rpc::IMPORT), 0);
+    }
+
+    // The largest that a wallet makes
+    void accountFileTaken() {
+        for (const auto& [k, n] : { std::pair(5, 16), std::pair(1, 2) }) {
+            QString why;
+            const auto r = Record::fromFile(QByteArray::fromStdString(record(k, n).dump()), "regtest", &why);
+            QVERIFY2(r && r->k == k && r->n == n, qPrintable(why));
+        }
+    }
+
+    void vectorPolicies_data() {
+        QTest::addColumn<QString>("row");
+        const json rows = ms("vectors")["policies"];
+        for (const json& p : rows) QTest::newRow(p["name"].get<std::string>().c_str()) << QString::fromStdString(p.dump());
+    }
+    void vectorPolicies() {
+        QFETCH(QString, row);
+        const json p = json::parse(row.toStdString());
+        for (const auto& [network, version] : { std::pair("main", "4ddd04"), std::pair("test", "4f6519"), std::pair("regtest", "4c54ef") }) {
+            QStringList keys;
+            for (const json& h : p["keyhashes"]) keys << pq(version, QByteArray::fromHex(str(h).toLatin1()));
+            const QString address = str(p["addresses"][network]);
+            QCOMPARE(sharedAddress(network, p["k"], keys), address);
+            QCOMPARE(decodeAddress(address).kind, Address::Shared);
+            QCOMPARE(decodeAddress(address).network, QString(network));
+            Record r;
+            r.network = network; r.address = address; r.k = p["k"]; r.n = p["n"]; r.keys = policyOrder(keys);
+            QString why;
+            QCOMPARE(Record::fromFile(r.toFile(), network, &why).has_value(), p["create_error"] == "");
+        }
+    }
+
+    void vectorRecords_data() {
+        QTest::addColumn<QString>("row");
+        const json rows = ms("vectors")["records"];
+        for (const json& r : rows) QTest::newRow(r["name"].get<std::string>().c_str()) << QString::fromStdString(r.dump());
+    }
+    void vectorRecords() {
+        QFETCH(QString, row);
+        const json r = json::parse(row.toStdString());
+        QString why;
+        const auto got = Record::fromFile(QByteArray::fromStdString(r["record"].dump()), str(r["network"]), &why);
+        QVERIFY2(got.has_value() == (r["error"] == ""), qPrintable(why));
+        QCOMPARE(why.isEmpty(), got.has_value());
+    }
+
+    void vectorInvalidAddresses() {
+        const json rows = ms("vectors")["invalid_addresses"];
+        QCOMPARE(rows.size(), size_t(18));
+        for (const json& r : rows) {
+            const Address a = decodeAddress(str(r["address"]));
+            QVERIFY2(a.kind != Address::Shared || a.network != str(r["network"]), r.dump().c_str());
+        }
     }
 
     void everyErrorHasWords() {
@@ -469,22 +566,60 @@ private slots:
         addKey(KEY1);
         QCOMPARE(column("tblKeys", 1), QStringList({ "not known" }));
         // Any other refusal means: not in this wallet
-        node->errors[Rpc::GETKEY] = { {"code", -4}, {"message", "not in this wallet"} };
-        click("btnLoadRecord");
-        QCOMPARE(button("btnJoin")->text(), QString("Add as watch only"));
-        QVERIFY(button("btnJoin")->isEnabled());
+        for (int code : { -4, -5, -8 }) {
+            node->errors[Rpc::GETKEY] = { {"code", code}, {"message", "not in this wallet"} };
+            click("btnLoadRecord");
+            QCOMPARE(button("btnJoin")->text(), QString("Add as watch only"));
+            QVERIFY(button("btnJoin")->isEnabled());
+        }
+        click("btnClearKeys");
+        addKey(KEY1);
+        QCOMPARE(column("tblKeys", 1), QStringList({ "another co-signer" }));
+        // These say nothing about the key: an internal error, a node that starts, any other one
+        for (int code : { -32603, -28, -1 }) {
+            node->errors[Rpc::GETKEY] = { {"code", code}, {"message", "something"} };
+            click("btnLoadRecord");
+            QVERIFY2(!button("btnJoin")->isEnabled(), qPrintable(QString::number(code)));
+            click("btnClearKeys");
+            addKey(KEY1);
+            QCOMPARE(column("tblKeys", 1), QStringList({ "not known" }));
+        }
+    }
+
+    // "This wallet" needs an answer about this very key
+    void getkeyAnswersAnother() {
+        toOpen = { file("account.json", QByteArray::fromStdString(ms("create")["record"].dump())) };
+        json other = ms("getkey");
+        other["address"] = OUTSIDER.toStdString();
+        for (const json& reply : { json(), json::object(), json(true), json::array({ KEY1.toStdString() }), other }) {
+            node->holders[KEY1] = reply;
+            click("btnLoadRecord");
+            QVERIFY2(!button("btnJoin")->isEnabled(), reply.dump().c_str());
+            QVERIFY(text("lblJoinStatus").contains("did not answer whether this wallet holds " + KEY1));
+            click("btnClearKeys");
+            addKey(KEY1);
+            QCOMPARE(column("tblKeys", 1), QStringList({ "not known" }));
+        }
     }
 
     // The node answers for another address, or claims a key that is not one of the co-signers
     void importAnswersAnother_data() {
         QTest::addColumn<QString>("field");
-        QTest::newRow("address") << "address";
-        QTest::newRow("mykeys")  << "mykeys";
+        QTest::addColumn<QString>("value");
+        QTest::newRow("address")       << "address" << "\"rqk2j3U1KEg5HGXCUtpjrWH9yvw9ztGbVdfisJ395ecTE4dcWRiW6\"";
+        QTest::newRow("mykeys")        << "mykeys"  << "[\"" + OUTSIDER + "\"]";
+        QTest::newRow("mykeys 1")      << "mykeys"  << "1";
+        QTest::newRow("mykeys null")   << "mykeys"  << "null";
+        QTest::newRow("mykeys true")   << "mykeys"  << "true";
+        QTest::newRow("mykeys [1]")    << "mykeys"  << "[1]";
+        QTest::newRow("k")             << "k"       << "1";
+        QTest::newRow("k null")        << "k"       << "null";
+        QTest::newRow("n")             << "n"       << "4";
     }
     void importAnswersAnother() {
         QFETCH(QString, field);
-        if (field == "address") node->results[Rpc::IMPORT]["address"] = "rqk2j3U1KEg5HGXCUtpjrWH9yvw9ztGbVdfisJ395ecTE4dcWRiW6";
-        else node->results[Rpc::IMPORT]["mykeys"] = json::array({ OUTSIDER.toStdString() });
+        QFETCH(QString, value);
+        node->results[Rpc::IMPORT][field.toStdString()] = json::parse(value.toStdString());
         for (const QString& k : { KEY1, KEY2, KEY3 }) addKey(k);
         click("btnMake");
         toSave = dir.filePath("another.json");
@@ -512,6 +647,37 @@ private slots:
         click("btnJoin");
         QCOMPARE(began.count(), 2); QCOMPARE(ended.count(), 2);
         QVERIFY(text("lblJoinStatus").contains("was not added"));
+        // A new connection while it runs: its answer is not waited for, and the busy state ends once
+        node->errors.clear();
+        click("btnLoadRecord");
+        get<QCheckBox>("chkRescan")->setChecked(true);
+        button("btnJoin")->click();
+        QCOMPARE(began.count(), 3); QCOMPARE(ended.count(), 2);
+        tab->onConnected();
+        QCOMPARE(ended.count(), 3);
+        node->settle();
+        QCOMPARE(began.count(), 3); QCOMPARE(ended.count(), 3);
+        // Refused before it was on its way: neither
+        list();
+        click("btnLoadRecord");
+        get<QCheckBox>("chkRescan")->setChecked(true);
+        tab->setTransport(Client::Transport());
+        click("btnJoin");
+        QVERIFY(text("lblJoinStatus").contains("was not added"));
+        QCOMPARE(began.count(), 3); QCOMPARE(ended.count(), 3);
+    }
+
+    // The connection changes while the save dialog is open: nothing is saved or added for the address that is gone
+    void createConnectionChangesInTheDialog() {
+        for (const QString& k : { KEY1, KEY2, KEY3 }) addKey(k);
+        click("btnMake");
+        const QString path = dir.filePath("gone.json");
+        tab->saveFn = [&](const QString&, const QString&, const QString&) { tab->onConnected(); list(); return path; };
+        click("btnSaveRecord");
+        QVERIFY(text("lblCreateStatus").contains("Nothing was saved"));
+        QVERIFY(!QFile::exists(path));
+        QCOMPARE(node->count(Rpc::IMPORT), 0);
+        QVERIFY(!shown("txtAddress"));
     }
 
     // ── 3. Spend ──────────────────────────────────────────────────────────────────────────
@@ -584,11 +750,29 @@ private slots:
     // The node makes something else than what was entered
     void newPaymentIsAnother_data() {
         QTest::addColumn<QString>("name");
-        for (const char* n : { "signer2-changed-amount", "signer2-changed-recipient", "signer2" }) QTest::newRow(n) << n;
+        QTest::addColumn<bool>("isSigned");
+        for (const char* n : { "signer2-changed-amount", "signer2-changed-recipient" }) QTest::newRow(n) << n << false;
+        QTest::newRow("signed") << "signer2" << true;
+        QTest::newRow("another shared address") << "address" << false;
+        QTest::newRow("no change, but another recipient") << "unmarked" << false;
+        QTest::newRow("the change is not marked") << "unmarked change" << false;
     }
     void newPaymentIsAnother() {
         QFETCH(QString, name);
-        node->results[Rpc::NEWTX]["container"] = ms("containers")[name.toStdString()];
+        QFETCH(bool, isSigned);
+        json d = ms("decode-unsigned");
+        if (name.startsWith("signer2")) d = ms("decode-" + name);
+        else if (name == "address") {               // the other account of this wallet
+            d["address"] = d["outputs"][1]["address"] = ms("list")[1]["address"];
+            d["k"] = d["need"] = 1;
+            d["n"] = 2;
+        } else {
+            if (name == "unmarked") d["outputs"][1]["address"] = OUTSIDER.toStdString();
+            d["outputs"][1]["ismultisigchange"] = false;
+        }
+        if (!isSigned) { d["signers"] = json::array(); d["have"] = 0; }     // so that not the signature gives it away
+        decoded("unsigned") = d;
+        newTxSays(d);
         payTo(0, RECIPIENT, "0.3");
         click("btnNewPayment");
         QVERIFY(text("lblPayStatus").contains("another payment than the one you entered"));
@@ -598,11 +782,96 @@ private slots:
         json& d = node->decodes[container("unsigned")];
         d["outputs"][1]["amount"] = 0.5;
         d["outputs"].push_back({ {"address", OUTSIDER.toStdString()}, {"amount", 0.19966485}, {"ismultisigchange", false} });
+        newTxSays(d);
         payTo(0, RECIPIENT, "0.3");
         click("btnNewPayment");
         QVERIFY(text("lblPayStatus").contains("another payment than the one you entered"));
         QVERIFY(!shown("tblOutputs"));
     }
+    void newPaymentFeeFromAnotherAmount() {
+        get<QCheckBox>("chkSubtractFee")->setChecked(true);
+        payTo(0, RECIPIENT, "0.5");             // the node's payment gives 0.3
+        click("btnNewPayment");
+        QVERIFY(text("lblPayStatus").contains("another payment than the one you entered"));
+        QVERIFY(!shown("tblOutputs"));
+    }
+
+    // What pqmultisig_newtx says beside its file is what the file does
+    void newPaymentSaysTwoThings_data() {
+        QTest::addColumn<QString>("field");
+        QTest::addColumn<QString>("value");         // empty: the field is missing
+        QTest::newRow("fee")           << "fee"          << "0.7";
+        QTest::newRow("no fee")        << "fee"          << "";
+        QTest::newRow("change")        << "change"       << "0.5";
+        QTest::newRow("no change")     << "change"       << "";
+        QTest::newRow("expiry")        << "expiryheight" << "1461";
+        QTest::newRow("no expiry")     << "expiryheight" << "";
+        QTest::newRow("inputs")        << "inputs"       << "[]";
+        QTest::newRow("odd input")     << "inputs"       << "[1]";
+        QTest::newRow("no inputs")     << "inputs"       << "";
+    }
+    void newPaymentSaysTwoThings() {
+        QFETCH(QString, field);
+        QFETCH(QString, value);
+        json& n = node->results[Rpc::NEWTX];
+        if (value.isEmpty()) n.erase(field.toStdString());
+        else n[field.toStdString()] = json::parse(value.toStdString());
+        payTo(0, RECIPIENT, "0.3");
+        click("btnNewPayment");
+        QVERIFY(text("lblPayStatus").contains("two different things"));
+        QVERIFY(!shown("tblOutputs"));
+    }
+    void newPaymentInputs() {
+        json& inputs = node->results[Rpc::NEWTX]["inputs"];
+        std::swap(inputs[0], inputs[1]);            // another order is no difference
+        payTo(0, RECIPIENT, "0.3");
+        click("btnNewPayment");
+        QVERIFY(shown("tblOutputs"));
+        click("btnClose");
+        inputs[0]["vout"] = 7;
+        payTo(0, RECIPIENT, "0.3");
+        click("btnNewPayment");
+        QVERIFY(text("lblPayStatus").contains("two different things"));
+    }
+    // The file drops the change into the fee, and newtx said otherwise
+    void newPaymentDropsTheChange() {
+        json& d = decoded("unsigned");
+        d["outputs"].erase(1);
+        d["fee"] = 0.7;
+        payTo(0, RECIPIENT, "0.3");
+        click("btnNewPayment");
+        QVERIFY(text("lblPayStatus").contains("two different things"));
+        QVERIFY(!shown("tblOutputs"));
+    }
+
+    // The chain is at 309 and 1,152 blocks were asked for: 1462 at most
+    void newPaymentExpiry_data() {
+        QTest::addColumn<int>("height");
+        QTest::addColumn<int>("nodeTip");       // -1: no answer
+        QTest::addColumn<bool>("taken");
+        QTest::newRow("never")                      << 0     << 309 << false;
+        QTest::newRow("30 days")                    << 34870 << 309 << false;
+        QTest::newRow("one block later")            << 1463  << 309 << false;
+        QTest::newRow("past")                       << 309   << 309 << false;
+        QTest::newRow("the node is a block ahead")  << 1463  << 310 << true;
+        QTest::newRow("not known")                  << 1463  << -1  << false;
+        QTest::newRow("sooner, before an upgrade")  << 400   << 309 << true;
+    }
+    void newPaymentExpiry() {
+        QFETCH(int, height);
+        QFETCH(int, nodeTip);
+        QFETCH(bool, taken);
+        json& d = decoded("unsigned");
+        d["expiryheight"] = height;
+        newTxSays(d);
+        node->results[Rpc::TIP] = nodeTip;
+        if (nodeTip < 0) node->errors[Rpc::TIP] = ms("error-method-not-found");
+        payTo(0, RECIPIENT, "0.3");
+        click("btnNewPayment");
+        QCOMPARE(shown("tblOutputs"), taken);
+        QCOMPARE(text("lblPayStatus").contains("expires at another time than you asked for"), !taken);
+    }
+
     void newPaymentRefusedByNode() {
         node->errors[Rpc::NEWTX] = ms("error-too-many-inputs");
         payTo(0, RECIPIENT, "0.3");
@@ -650,10 +919,17 @@ private slots:
         click("btnSign");
         QCOMPARE(node->count(Rpc::SIGN), 0);
         // Any other word than "checked" is not "checked"
-        for (const char* word : { "", "Checked", "checked?", "mismatch" }) {
+        for (const char* word : { "", "Checked", "checked?", "mismatch", " checked", "checked ", "checked\n", "\tchecked" }) {
             node->decodes[container("unsigned")]["amounts"] = word;
             click("btnRecheck");
             QVERIFY2(!button("btnSign")->isEnabled(), word);
+            QVERIFY2(text("lblAmounts").contains("NOT CHECKED"), word);
+        }
+        for (const json& odd : { json(), json(true), json(1), json::array({ "checked" }) }) {
+            node->decodes[container("unsigned")]["amounts"] = odd;
+            click("btnRecheck");
+            QVERIFY2(!button("btnSign")->isEnabled(), odd.dump().c_str());
+            QVERIFY2(text("lblReviewStatus").contains("not complete"), odd.dump().c_str());
         }
         // The node has caught up
         node->decodes[container("unsigned")] = ms("decode-unsigned");
@@ -674,9 +950,81 @@ private slots:
         node->decodes[container("unsigned")] = ms("decode-signer2-changed-amount");
         click("btnRecheck");
         QVERIFY(text("lblReviewStatus").contains("an amount is different"));
-        QVERIFY(!shown("tblOutputs"));
+        reviewIsRight("0 of 3 signed (2 needed)");          // what was checked before stays, blocked
         QVERIFY(!button("btnSign")->isEnabled());
+        QVERIFY(text("lblSignHint").contains("described this payment in another way"));
+        // The node refuses to describe it
+        node->errors[Rpc::DECODE] = ms("error-amount-mismatch");
+        click("btnRecheck");
+        QVERIFY(text("lblReviewStatus").contains("false amount"));
+        QVERIFY(!button("btnSign")->isEnabled());
+        node->errors.clear();
+        // Described as before again
+        decoded("unsigned") = ms("decode-unsigned");
+        list();
+        QVERIFY(button("btnSign")->isEnabled());
     }
+
+    // Signatures that are nowhere else survive an answer that does not fit
+    void recheckKeepsUnsavedSignatures() {
+        open({ "signer1", "signer2" });
+        QVERIFY(button("btnSend")->isEnabled());
+        decoded("signers12").erase("amounts");
+        for (int again : { 1, 2 }) {
+            click("btnRecheck");
+            QVERIFY(text("lblReviewStatus").contains("not complete"));
+            reviewIsRight("2 of 3 signed (2 needed)");
+            QVERIFY2(!button("btnSend")->isEnabled(), qPrintable(QString::number(again)));
+        }
+        toSave = dir.filePath("kept.ypmt");
+        click("btnSaveTx");
+        QCOMPARE(QString::fromLatin1(contents(toSave)), container("signers12"));
+    }
+
+    // The payment is closed while the save dialog is open, or closed and another one opened
+    void paymentGoesWhileSaving() {
+        for (bool another : { false, true }) {
+            open({ "signer1", "signer2" });
+            const QString path = dir.filePath("dialog.ypmt");
+            QFile::remove(path);
+            tab->saveFn = [&](const QString&, const QString&, const QString&) {
+                click("btnClose");
+                if (another) { open({ "unsigned" }); click("btnSign"); }
+                return path;
+            };
+            click("btnSaveTx");
+            QCOMPARE(QString::fromLatin1(contents(path)), container("signers12"));
+            QVERIFY(text("lblReviewStatus").contains("It changed while the dialog was open"));
+            QCOMPARE(shown("tblOutputs"), another);
+            const int before = asked.size();
+            click("btnClose");
+            QCOMPARE(asked.size(), before + (another ? 1 : 0));     // the other one is not saved
+        }
+    }
+
+#ifdef Q_OS_LINUX
+    // The disk holds something else than what was written
+    void filesAreReadAgain() {
+        const auto off = qScopeGuard([]() { spoil = false; });
+        open({ "signer1", "signer2" });
+        toSave = file("spoilt.ypmt", "before");             // there already, so it is replaced with rename()
+        spoil = true;
+        click("btnSaveTx");
+        QCOMPARE(contents(toSave).size(), 5);
+        QVERIFY(text("lblReviewStatus").contains("could not be saved"));
+        spoil = false;
+        click("btnClose");
+        QCOMPARE(asked.size(), 1);                          // it does not count as saved
+        for (const QString& k : { KEY1, KEY2, KEY3 }) addKey(k);
+        click("btnMake");
+        toSave = file("spoilt.json", "before");
+        spoil = true;
+        click("btnSaveRecord");
+        QVERIFY(text("lblCreateStatus").contains("could not be saved"));
+        QCOMPARE(node->count(Rpc::IMPORT), 0);
+        QVERIFY(!shown("txtAddress"));
+    }
+#endif
 
     void expiry() {
         chain(1461);
@@ -764,6 +1112,76 @@ private slots:
         reviewIsRight("1 of 3 signed (2 needed)");
     }
 
+    // The review shows the node's description of the signed file, not that of the file before
+    void signedFileIsDescribedAnew() {
+        open({ "unsigned" });
+        decoded("signer1")["amounts"] = "unknown";
+        click("btnSign");
+        QCOMPARE(text("lblProgress"), QString("1 of 3 signed (2 needed)"));
+        QVERIFY(text("lblAmounts").contains("NOT CHECKED"));
+    }
+
+    void signAnswerIsOdd_data() {
+        QTest::addColumn<QString>("field");
+        QTest::addColumn<QString>("value");         // empty: the field is missing
+        QTest::newRow("no container")    << "container" << "";
+        QTest::newRow("container null")  << "container" << "null";
+        QTest::newRow("no added")        << "added" << "";
+        for (const char* v : { "null", "\"1\"", "1.0", "true", "-1", "0", "2", "4294967297" }) QTest::newRow(v) << "added" << v;
+    }
+    void signAnswerIsOdd() {
+        QFETCH(QString, field);
+        QFETCH(QString, value);
+        open({ "unsigned" });
+        json& s = node->results[Rpc::SIGN];
+        if (value.isEmpty()) s.erase(field.toStdString());
+        else s[field.toStdString()] = json::parse(value.toStdString());
+        click("btnSign");
+        QVERIFY(text("lblReviewStatus").contains(field == "added" ? "does not fit the payment you checked" : "not a payment file"));
+        reviewIsRight("0 of 3 signed (2 needed)");
+    }
+
+    // A second file, the signed file or the combined file that differs in one thing only
+    void differsInOneThing_data() {
+        QTest::addColumn<QString>("what");
+        QTest::addColumn<int>("way");
+        for (const char* what : { "shared address", "branch", "k", "n", "change mark", "output less", "output more", "amount", "fee and change" })
+            for (int way : { 0, 1, 2 })
+                QTest::newRow(qPrintable(QString("%1, %2").arg(what, way == 0 ? "file" : way == 1 ? "signed" : "combined"))) << what << way;
+    }
+    void differsInOneThing() {
+        QFETCH(QString, what);
+        QFETCH(int, way);
+        // With the account known, k, n and the address are compared with it as well: here only the files are.
+        // This wallet can sign only for an account that it knows.
+        if (way != 1) node->results[Rpc::LIST] = json::array();
+        list();
+        if (what == "shared address")
+            for (const char* n : { "signer1", "signer2", "signers12" }) decoded(n)["outputs"][1]["ismultisigchange"] = false;
+        json& d = decoded(way == 0 ? "signer2" : "signers12");
+        if (what == "shared address") d["address"] = "rqk2j3U1KEg5HGXCUtpjrWH9yvw9ztGbVdfisJ395ecTE4dcWRiW6";
+        if (what == "branch")         d["branchid"] = "50515231";
+        if (what == "k")              { d["k"] = d["need"] = 1; d["complete"] = true; }
+        if (what == "n")              d["n"] = 4;
+        if (what == "change mark")    d["outputs"][1]["ismultisigchange"] = false;
+        if (what == "output less")    { d["outputs"].erase(1); d["fee"] = 0.7; }
+        if (what == "output more")    d["outputs"].push_back({ {"address", OUTSIDER.toStdString()}, {"amount", 0}, {"ismultisigchange", false} });
+        if (what == "amount")         { d["outputs"][0]["amount"] = 0.4; d["outputs"][1]["amount"] = 0.59966485; }
+        if (what == "fee and change") { d["outputs"][1]["amount"] = 0.6; d["fee"] = 0.1; }
+        const QString before = container(way == 1 ? "signer2" : "signer1");
+        if (way == 1) {
+            node->results[Rpc::SIGN]["container"] = container("signers12").toStdString();
+            open({ "signer2" });
+            QVERIFY(button("btnSign")->isEnabled());
+            click("btnSign");
+        } else open({ "signer1", "signer2" });
+        QVERIFY(text("lblReviewStatus").contains(way == 0 ? "does not belong to the open payment" : way == 1 ? "does not fit the payment you checked" : "The open payment is unchanged"));
+        QCOMPARE(node->count(Rpc::COMBINE), way == 2 ? 1 : 0);
+        QCOMPARE(text("lblProgress"), QString("1 of 3 signed (2 needed)"));
+        click("btnCopyTx");
+        QCOMPARE(QGuiApplication::clipboard()->text(), before);
+    }
+
     void nothingAdded() {
         open({ "unsigned" });
         node->results[Rpc::SIGN] = ms("sign-nothing-added");
@@ -804,6 +1222,20 @@ private slots:
         QTest::newRow("change not said")           << 9 << "not complete";
         QTest::newRow("no answer")                 << 10 << "not complete";
         QTest::newRow("need")                      << 11 << "contradict";
+        QTest::newRow("shared address of another network") << 12 << "not complete";
+        QTest::newRow("from the address of one key")       << 13 << "not complete";
+        QTest::newRow("inputs above all coins")            << 14 << "not complete";
+        QTest::newRow("outputs wrap in 64 bits")           << 15 << "not complete";
+        QTest::newRow("four signers of three")             << 16 << "not complete";
+        QTest::newRow("the same coin twice")               << 17 << "a coin of this payment twice";
+        QTest::newRow("txid too short")                    << 18 << "a coin of this payment twice, or not as a coin";
+        QTest::newRow("txid not hex")                      << 19 << "a coin of this payment twice, or not as a coin";
+        QTest::newRow("recipient is no address")           << 20 << "not an address of this network";
+        QTest::newRow("recipient of another network")      << 21 << "not an address of this network";
+        QTest::newRow("transparent, another network")      << 22 << "not an address of this network";
+        QTest::newRow("recipient mistyped")                << 23 << "not an address of this network";
+        QTest::newRow("recipient is YED")                  << 24 << "not an address of this network";
+        QTest::newRow("more decimals than an amount has")  << 25 << "not complete";
     }
     void oddDescription() {
         QFETCH(int, what);
@@ -822,11 +1254,69 @@ private slots:
             case 9: d["outputs"][1].erase("ismultisigchange"); break;
             case 10: d = json(); break;
             case 11: d["need"] = 1; d["complete"] = true; break;
+            case 12: d["address"] = "sqk3hf4p9rhj63GKpZmJnCX3Xpgx7NPsYK7pKBf5pNLzh2ikthyy1"; d["outputs"][1]["ismultisigchange"] = false; break;
+            case 13: d["address"] = KEY1.toStdString(); d["outputs"][1]["ismultisigchange"] = false; break;
+            case 14: d["inputs"][0]["amount"] = d["inputs"][1]["amount"] = d["outputs"][0]["amount"] = 20000000; d["outputs"][1]["amount"] = 0; d["fee"] = 20000000; break;
+            // 8,785 times 21,000,000 is 17,559,262.90448384 in 64 bits (specification 4.4)
+            case 15: d["inputs"].erase(1); d["inputs"][0]["amount"] = 17559262.90448384; d["fee"] = 0;
+                     d["outputs"][0]["amount"] = 21000000; d["outputs"] = json(8785, d["outputs"][0]); break;
+            // An account this wallet does not know: its co-signers cannot be compared
+            case 16: node->results[Rpc::LIST] = json::array(); list(); d["signers"] = json::array();
+                     for (const QString& key : { KEY1, KEY2, KEY3, OUTSIDER }) d["signers"].push_back({ {"key", key.toStdString()}, {"valid", true} });
+                     d["have"] = 4; d["complete"] = true; break;
+            case 17: d["inputs"][1]["vout"] = 0; break;
+            case 18: d["inputs"][0]["txid"] = std::string(63, 'a'); break;
+            case 19: d["inputs"][0]["txid"] = std::string(64, 'g'); break;
+            case 20: d["outputs"][0]["address"] = "nobody"; break;
+            case 21: d["outputs"][0]["address"] = "sqf3G18XaJP3N32yUdZiTrTeNY7BB2vNotKhne5yPVEJwemRE53bU"; break;
+            case 22: d["outputs"][0]["address"] = pq("1c28", QByteArray(20, '\x5a')).toStdString(); break;
+            case 23: d["outputs"][0]["address"] = "rqf2nDZBpMsCN23uccnAhB8ZmQLCHZZbhd9g57VwPk5HRmskCZHgn"; break;
+            case 24: d["outputs"][0]["address"] = pq("571444").toStdString(); break;
+            case 25: d["fee"] = 0.000335149; d["outputs"][1]["amount"] = 0.699664851; break;
         }
         open({ "signer2" });
         QVERIFY2(text("lblReviewStatus").contains(says), qPrintable(text("lblReviewStatus")));
         QVERIFY(!shown("tblOutputs"));
         QVERIFY(!button("btnSign")->isEnabled());
+    }
+
+    // Every kind of address a payment can pay
+    void everyRecipient() {
+        const QByteArray h(20, '\x5a');
+        for (const QString& a : { pq("1c95", h), pq("1c2a", h), pq("4c54ef"), pq("4c5655"), pq("4c5477"), QString("rqk2j3U1KEg5HGXCUtpjrWH9yvw9ztGbVdfisJ395ecTE4dcWRiW6") }) {
+            decoded("unsigned")["outputs"][0]["address"] = a.toStdString();
+            open({ "unsigned" });
+            QVERIFY2(column("tblOutputs", 1).contains(a), qPrintable(a + " " + text("lblReviewStatus")));
+            click("btnClose");
+        }
+        QVERIFY(pq("1c28", h).startsWith("s1") && pq("1c95", h).startsWith("sm"));
+        json d = ms("decode-unsigned");
+        d["network"] = "main";
+        d["address"] = d["outputs"][1]["address"] = "sqk3hf4p9rhj63GKpZmJnCX3Xpgx7NPsYK7pKBf5pNLzh2ikthyy1";
+        for (const char* version : { "1c28", "1c2c", "1c95", "1c2a" }) {
+            QString why;
+            d["outputs"][0]["address"] = pq(version, h).toStdString();
+            QCOMPARE(Description::fromJson(d, "main", &why).has_value(), QByteArray(version) == "1c28" || QByteArray(version) == "1c2c");
+        }
+    }
+
+    void decodeFieldMissing_data() {
+        QTest::addColumn<QString>("list");
+        QTest::addColumn<QString>("field");
+        const json d = ms("decode-signer2");
+        for (auto it = d.begin(); it != d.end(); ++it) QTest::newRow(it.key().c_str()) << "" << QString::fromStdString(it.key());
+        for (const char* l : { "inputs", "outputs", "signers" })
+            for (auto it = d[l][0].begin(); it != d[l][0].end(); ++it)
+                QTest::newRow((std::string(l) + "." + it.key()).c_str()) << l << QString::fromStdString(it.key());
+    }
+    void decodeFieldMissing() {
+        QFETCH(QString, list);
+        QFETCH(QString, field);
+        json& d = decoded("signer2");
+        QCOMPARE((list.isEmpty() ? d : d[list.toStdString()][0]).erase(field.toStdString()), size_t(1));
+        open({ "signer2" });
+        QVERIFY2(text("lblReviewStatus").contains("not complete"), qPrintable(text("lblReviewStatus")));
+        QVERIFY(!shown("tblOutputs"));
     }
 
     // An own address that is not the shared one is a recipient, and so is an unmarked output to the shared one
@@ -852,6 +1342,25 @@ private slots:
                 QVERIFY2(l->isVisible() && l->height() >= l->heightForWidth(l->width()), qPrintable(QString("%1 at %2").arg(name).arg(width)));
             }
         }
+        // Without scrolling to the side: every amount, also the widest there are, and with ordinary amounts every recipient
+        auto inSight = [this](const char* name, int c) {
+            auto* t = get<QTableWidget>(name);
+            QCOMPARE(t->rowCount(), 2);
+            for (int r = 0; r < 2; ++r) {
+                const QRect cell = t->visualItemRect(t->item(r, c));
+                QVERIFY2(cell.left() >= 0 && cell.right() <= t->viewport()->width() && cell.width() + 1 >= static_cast<QAbstractItemView*>(t)->sizeHintForColumn(c),
+                         qPrintable(QString("%1 column %2: %3 to %4 of %5").arg(name).arg(c).arg(cell.left()).arg(cell.right()).arg(t->viewport()->width())));
+            }
+        };
+        inSight("tblOutputs", 0); inSight("tblOutputs", 1); inSight("tblOutputs", 2); inSight("tblInputs", 1);
+        json& d = decoded("unsigned");
+        d["inputs"][0]["amount"] = 20999999; d["inputs"][1]["amount"] = 0.99999999;
+        d["outputs"][0]["amount"] = 10888888.88888888; d["outputs"][1]["amount"] = 10111111.11077596;
+        button("btnClose")->click();
+        open({ "unsigned" });
+        QTest::qWait(50);
+        QVERIFY(column("tblOutputs", 2).contains("10888888.88888888 YEC"));
+        inSight("tblOutputs", 0); inSight("tblOutputs", 2); inSight("tblInputs", 1);
         tab->hide();
     }
 
@@ -923,18 +1432,54 @@ private slots:
         open({ "signer1" });
         QVERIFY(!button("btnSend")->isEnabled());
         QVERIFY(text("lblSendHint").contains("1 more signatures are needed"));
-        // An invalid signature does not count
+        // An invalid signature does not count, also when it becomes invalid later
         click("btnClose");
-        open({ "signer2-bad-signature" });
+        open({ "signer2" });
+        decoded("signer2") = ms("decode-signer2-bad-signature");
+        click("btnRecheck");
         QCOMPARE(text("lblProgress"), QString("0 of 3 signed (2 needed)"));
         QVERIFY(column("tblSigners", 1)[1].contains("NOT VALID"));
         QVERIFY(text("lblSendHint").contains("2 more signatures are needed"));
+        open({ "signer1" });
+        QVERIFY(text("lblReviewStatus").contains("The fault is in the open payment, not in this file"));
+        QCOMPARE(node->count(Rpc::COMBINE), 0);
         // The node has the last word
         click("btnClose");
         open({ "signers12" });
         node->errors[Rpc::FINALIZE] = ms("error-incomplete");
         click("btnSend");
         QVERIFY(text("lblReviewStatus").contains("not enough signatures yet. Nothing was sent"));
+    }
+
+    // Whatever the order, the good files come together and the bad one is named
+    void invalidSignatureInAnyOrder() {
+        const char* bad = "signer2-bad-signature";
+        decoded("signers12")["signers"][1]["key"] = KEY3.toStdString();        // here: signers 1 and 3
+        for (const auto& files : { std::initializer_list<const char*>{ bad, "signer1", "signer3" }, { "signer1", bad, "signer3" }, { "signer1", "signer3", bad } }) {
+            open(files);
+            QCOMPARE(text("lblProgress"), QString("2 of 3 signed (2 needed)"));
+            QVERIFY(button("btnSend")->isEnabled());
+            QVERIFY(text("lblReviewStatus").contains("signer2-bad-signature.ypmt was not taken. The signature of " + KEY2 + " in it is not valid"));
+            QCOMPARE(text("lblReviewStatus").count("was not taken"), 1);
+            click("btnClose");
+        }
+        open({ bad });
+        QVERIFY(!shown("tblOutputs"));
+        // Enough valid ones beside it: the node leaves the invalid one out, so this can be sent
+        json& d = decoded("signers12");
+        d["signers"].push_back({ {"key", KEY2.toStdString()}, {"valid", false} });
+        open({ "signers12" });
+        QVERIFY(column("tblSigners", 1)[1].contains("NOT VALID"));
+        QVERIFY(button("btnSend")->isEnabled());
+    }
+
+    // The review shows the node's description of the combined file, not that of the first one
+    void combinedFileIsDescribedAnew() {
+        decoded("signers12")["amounts"] = "unknown";
+        open({ "signer1", "signer2" });
+        QCOMPARE(text("lblProgress"), QString("2 of 3 signed (2 needed)"));
+        QVERIFY(text("lblAmounts").contains("NOT CHECKED"));
+        QVERIFY(!button("btnSend")->isEnabled());
     }
 
     void combineRefusedByNode() {
@@ -977,6 +1522,17 @@ private slots:
         QGuiApplication::clipboard()->clear();
         click("btnCopyTx");
         QCOMPARE(QGuiApplication::clipboard()->text(), container("signer2"));
+        // The clipboard is no place to keep signatures: it still counts as not saved
+        click("btnClose");
+        QVERIFY(asked.isEmpty());                           // it came from there, nothing is new
+        open({ "unsigned" });
+        click("btnSign");
+        click("btnCopyTx");
+        QVERIFY(text("lblReviewStatus").contains("save the file too"));
+        answer = false;
+        click("btnClose");
+        QCOMPARE(asked.size(), 1);
+        QVERIFY(shown("tblOutputs"));
     }
 
     void sendNotConfirmedByNode() {
@@ -988,6 +1544,41 @@ private slots:
         node->errors[Rpc::FINALIZE] = { {"code", 0}, {"message", "Connection closed"} };
         click("btnSend");
         QVERIFY(text("lblReviewStatus").contains("It is not known whether the payment was sent"));
+    }
+
+    void finalizeAnswerIsOdd_data() {
+        QTest::addColumn<QString>("field");
+        QTest::addColumn<QString>("value");
+        for (const char* v : { "null", "\"true\"", "1", "false" }) QTest::newRow(qPrintable(QString("sent ") + v)) << "sent" << v;
+        QTest::newRow("no txid")     << "txid" << "null";
+        QTest::newRow("a word")      << "txid" << "\"sent\"";
+        QTest::newRow("63 letters")  << "txid" << "\"" + QString(63, 'a') + "\"";
+        QTest::newRow("a line more") << "txid" << "\"" + QString(64, 'a') + "\\n\"";
+        QTest::newRow("not hex")     << "txid" << "\"" + QString(64, 'g') + "\"";
+    }
+    void finalizeAnswerIsOdd() {
+        QFETCH(QString, field);
+        QFETCH(QString, value);
+        open({ "signers12" });
+        node->results[Rpc::FINALIZE][field.toStdString()] = json::parse(value.toStdString());
+        click("btnSend");
+        QVERIFY(text("lblReviewStatus").contains("did not confirm"));
+        QVERIFY(!text("lblReviewStatus").contains("Sent."));
+    }
+
+    // Something changes while the question is open: nothing is sent
+    void changesDuringTheQuestion() {
+        chain(1461);
+        open({ "signers12" });
+        tab->confirmFn = [this](const QString&, const QString&) { chain(1462); return true; };       // expired
+        click("btnSend");
+        QCOMPARE(node->count(Rpc::FINALIZE), 0);
+        chain(-1);
+        tab->confirmFn = [this](const QString&, const QString&) { tab->onConnected(); list(); return true; };    // another node
+        QVERIFY(button("btnSend")->isEnabled());
+        click("btnSend");
+        QVERIFY(button("btnSend")->isEnabled());            // checked again, so only the change itself stops it
+        QCOMPARE(node->count(Rpc::FINALIZE), 0);
     }
 
     // The payment that is signed is the one on the screen
@@ -1020,7 +1611,28 @@ private slots:
         tab->onConnected();
         list();
         QVERIFY(text("lblReviewStatus").contains("a recipient is different"));
-        QVERIFY(!shown("tblOutputs"));
+        QCOMPARE(column("tblOutputs", 1), QStringList({ RECIPIENT, SHARED }));
+        QVERIFY(!button("btnSign")->isEnabled() && !button("btnSend")->isEnabled());
+    }
+
+    // The new connection has given the list, but has not described the open payment again
+    void newConnectionNotChecked() {
+        for (const char* name : { "unsigned", "signers12" }) {
+            const bool send = QString(name) == "signers12";
+            const char* b = send ? "btnSend" : "btnSign";
+            open({ name });
+            QVERIFY(button(b)->isEnabled());
+            tab->onConnected();
+            node->errors[Rpc::DECODE] = { {"code", -28}, {"message", "Loading block index..."} };
+            list();
+            QCOMPARE(tab->accounts().size(), 2);
+            QVERIFY(!button(b)->isEnabled());
+            QVERIFY(text(send ? "lblSendHint" : "lblSignHint").contains("connection to the node is new"));
+            node->errors.clear();
+            list();
+            QVERIFY(button(b)->isEnabled());
+            click("btnClose");
+        }
     }
 
     // The account file is loaded after the payment: its co-signers count from then on
@@ -1077,6 +1689,52 @@ private slots:
         QVERIFY(text("lblSum").contains("has no shared address"));
     }
 
+    // One row cannot be read and another one is new: none is lost, and what can be read is up to date
+    void listWithAnOddRow() {
+        json rows = ms("list");
+        rows[0]["balance"] = "1.0";
+        rows[1]["balance"] = 0.75;
+        json more = ms("list")[0];
+        more["address"] = more["record"]["address"] = "rqk2j3U1KEg5HGXCUtpjrWH9yvw9ztGbVdfisJ395ecTE4dcWRiW6";
+        more["k"] = more["record"]["k"] = 1;
+        rows.push_back(more);
+        node->results[Rpc::LIST] = rows;
+        list();
+        QCOMPARE(column("tblAccounts", 6), QStringList({ SHARED, str(rows[1]["address"]), str(more["address"]) }));
+        QCOMPARE(column("tblAccounts", 2), QStringList({ "1.00000000 YEC", "0.75000000 YEC", "1.00000000 YEC" }));
+        QVERIFY(text("lblListStatus").contains("does not understand"));
+    }
+
+    void listRowIsNotItsRecord_data() {
+        QTest::addColumn<QString>("field");
+        QTest::addColumn<QString>("value");
+        QTest::newRow("address") << "address" << "\"rqk2j3U1KEg5HGXCUtpjrWH9yvw9ztGbVdfisJ395ecTE4dcWRiW6\"";
+        QTest::newRow("k")       << "k"       << "1";
+        QTest::newRow("n")       << "n"       << "4";
+        QTest::newRow("keys")    << "keys"    << "[\"" + KEY1 + "\"]";
+        QTest::newRow("mykeys")  << "mykeys"  << "[\"" + OUTSIDER + "\"]";
+    }
+    void listRowIsNotItsRecord() {
+        QFETCH(QString, field);
+        QFETCH(QString, value);
+        node->results[Rpc::LIST][0][field.toStdString()] = json::parse(value.toStdString());
+        tab->onConnected();
+        list();
+        QCOMPARE(tab->accounts().size(), 1);
+        QVERIFY(text("lblListStatus").contains("does not understand"));
+    }
+
+    // Another network: the list of the one before is forgotten even if the new one cannot be read
+    void listOfAnotherNetwork() {
+        json j = fixture("blockchaininfo/beta7-regtest-in-use");
+        j["chain"] = "test";
+        node->errors[Rpc::LIST] = { {"code", -28}, {"message", "Loading block index..."} };
+        QVERIFY(gate->applyBlockchainInfo(j));
+        list();
+        QCOMPARE(tab->accounts().size(), 0);
+        QVERIFY(column("tblAccounts", 6).isEmpty());
+    }
+
     // The account that is paid from never changes by itself
     void chosenAccountGoes() {
         auto* box = get<QComboBox>("cmbAccount");
@@ -1084,8 +1742,32 @@ private slots:
         QVERIFY(text("lblFromBalance").contains("0.50000000"));
         node->results[Rpc::LIST].erase(1);
         list();
-        QCOMPARE(box->currentIndex(), -1);
-        QVERIFY(!button("btnNewPayment")->isEnabled());
+        for (int again = 0; again < 3; ++again) {
+            QCOMPARE(box->currentIndex(), -1);
+            QVERIFY(!button("btnNewPayment")->isEnabled());
+            list();
+        }
+        // It comes back, as after every new connection
+        payTo(0, RECIPIENT, "0.3");
+        node->results[Rpc::LIST] = ms("list");
+        for (int again = 0; again < 2; ++again) {
+            list();
+            QCOMPARE(box->currentIndex(), 1);
+            QCOMPARE(text("lblFrom"), str(ms("list")[1]["address"]));
+            tab->onConnected();
+        }
+        list(); list();
+        click("btnNewPayment");
+        QCOMPARE(node->last(Rpc::NEWTX)[0], ms("list")[1]["address"]);
+        // The first account, shown without a choice, is not replaced by the next one either
+        tab = std::make_unique<MultisigTab>();
+        tab->setTransport(node->transport());
+        tab->setFeatureGate(gate.get());
+        list();
+        QCOMPARE(text("lblFrom"), SHARED);
+        node->results[Rpc::LIST].erase(0);
+        list(); list();
+        QCOMPARE(text("lblFrom"), QString("-"));
     }
 
     // ── 7. When it is shown ───────────────────────────────────────────────────────────────
@@ -1179,14 +1861,14 @@ private slots:
     void overHttp() {
         QTcpServer server;
         QVERIFY(server.listen(QHostAddress::LocalHost, 0));
-        QByteArray got, status = "200 OK";
+        QByteArray got, raw, status = "200 OK";
         json reply = { {"result", ms("newkey")}, {"error", nullptr}, {"id", "multisig"} };
         QObject::connect(&server, &QTcpServer::newConnection, &server, [&]() {
             auto* s = server.nextPendingConnection();
             QObject::connect(s, &QTcpSocket::readyRead, s, [&, s]() {
                 got += s->readAll();
                 if (!got.endsWith("}")) return;
-                const QByteArray out = QByteArray::fromStdString(reply.dump());
+                const QByteArray out = raw.isEmpty() ? QByteArray::fromStdString(reply.dump()) : raw;
                 s->write("HTTP/1.1 " + status + "\r\nConnection: close\r\nContent-Length: " + QByteArray::number(out.size()) + "\r\n\r\n" + out);
                 s->disconnectFromHost();
             });
@@ -1218,6 +1900,26 @@ private slots:
         QCOMPARE(why, QString("pqmultisig-expired"));
         QCOMPARE(code, -8);
 
+        // 200 with something that is no answer: a failure, once
+        status = "200 OK";
+        for (const char* body : { "<html>", "[1]", "\"x\"" }) {
+            got.clear(); raw = body;
+            const int before = done;
+            c.call(Rpc::NEWKEY, json::array(), ok, failed);
+            QTRY_COMPARE(done, before + 1);
+            QCOMPARE(code, 0);
+        }
+        // The same behind the client: Connection calls one of the two, once
+        int good = 0, bad = 0;
+        for (const char* body : { "<html>", "[1]", "null" }) {
+            got.clear(); raw = body;
+            conn.doRPCDirect(json{ {"method", "x"} }, [&](const json&) { ++good; }, [&](QNetworkReply*, const json&) { ++bad; });
+            const int before = bad;
+            QTRY_COMPARE(bad, before + 1);
+            QCOMPARE(good, 0);
+        }
+        done = 2;
+
         conn.syncRescanInFlight = true;         // Connection would drop the call without a word
         c.call(Rpc::SIGN, json::array({ "x" }), ok, failed);
         QCOMPARE(done, 3); QCOMPARE(code, 0);
@@ -1228,9 +1930,27 @@ private slots:
     }
 
 private:
-    // An address of these 3 version bytes over a fixed hash
-    static QString pq(const char* version) {
-        QByteArray d = QByteArray::fromHex(version) + QByteArray(32, '\x5a');
+    // The rest of what newtx says, so that it fits this description
+    void newTxSays(const json& d) {
+        json& n = node->results[Rpc::NEWTX];
+        n["fee"] = d["fee"]; n["inputs"] = d["inputs"]; n["expiryheight"] = d["expiryheight"];
+        n["change"] = 0;
+        for (const json& o : d["outputs"]) if (o["ismultisigchange"] == true) n["change"] = o["amount"];
+    }
+
+    // A policy record of n made-up keys on regtest, with its right address where there is one
+    static json record(int k, int n) {
+        Record r;
+        for (int i = 0; i < n; ++i) r.keys << pq("4c54ef", QByteArray(32, char(i + 1)));
+        r.keys = policyOrder(r.keys);
+        r.network = "regtest"; r.k = k; r.n = n;
+        r.address = sharedAddress("regtest", k, r.keys);
+        return r.toJson();
+    }
+
+    // An address of these version bytes over this hash
+    static QString pq(const char* version, const QByteArray& hash = QByteArray(32, '\x5a')) {
+        QByteArray d = QByteArray::fromHex(version) + hash;
         auto sha = [](const QByteArray& x) { return QCryptographicHash::hash(x, QCryptographicHash::Sha256); };
         d += sha(sha(d)).left(4);
         static const char B58[] = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
@@ -1252,7 +1972,7 @@ private:
     // Everything a co-signer has to see of the fixtures' payment
     void reviewIsRight(const char* progress) {
         for (const char* w : { "tblOutputs", "tblInputs", "tblSigners", "lblFee", "lblExpiry", "lblAmounts", "lblProgress", "lblTotal", "lblSource" }) QVERIFY2(shown(w), w);
-        QCOMPARE(column("tblOutputs", 0), QStringList({ "Recipient", "Change, back to the shared address" }));
+        QCOMPARE(column("tblOutputs", 0), QStringList({ "Recipient", "Change" }));
         QCOMPARE(column("tblOutputs", 1), QStringList({ RECIPIENT, SHARED }));
         QCOMPARE(column("tblOutputs", 2), QStringList({ "0.30000000 YEC", "0.69966485 YEC" }));
         QCOMPARE(column("tblInputs", 1), QStringList({ "0.60000000 YEC", "0.40000000 YEC" }));

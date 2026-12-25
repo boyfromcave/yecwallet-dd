@@ -5,6 +5,7 @@ One file per answer of the `pqmultisig_*` RPCs, written from the contract (works
 CL-24 of the beta7 plan replaces them by recorded answers.
 
 - `<call>.json`: the result. `decode-<name>.json` is the answer for the container `<name>` of `containers.json`.
+- `vectors.json`: the policies, records and invalid addresses of `pq_multisig_static.json`, copied from the workspace.
 - `error-<name>.json`: the `error` object of a refusal.
 - Network regtest, a 2-of-3 of the public test keys of `pq_multisig_static.json`. The containers are real:
   made and signed with the workspace's `scripts/pq_multisig.py`. "This wallet" holds the first key.
