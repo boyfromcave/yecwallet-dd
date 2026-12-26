@@ -90,9 +90,24 @@ void ZcashdRPC::fetchZAddresses(const std::function<void(json)>& cb, const std::
     conn->doRPCWithDefaultErrorHandling(payload, cb, failed);
 }
 
-void ZcashdRPC::fetchTransparentUnspent(const std::function<void(json)>& cb) {
-    if (conn == nullptr)
+// The node's own words, or the network's when it gave none
+QString ZcashdRPC::errorText(QNetworkReply* reply, const json& parsed) {
+    if (parsed.is_object() && parsed.count("error") && parsed["error"].is_object()) {
+        const QString text = textOf(parsed["error"], "message");
+        if (!text.isEmpty()) return text;
+    }
+    return reply->errorString();
+}
+
+static QString rescanning() {
+    return QObject::tr("The wallet is rescanning. Try again when the rescan is done.");
+}
+
+void ZcashdRPC::fetchTransparentUnspent(const std::function<void(json, QSet<QString>)>& cb, const std::function<void(QString)>& err) {
+    if (conn == nullptr) {
+        if (err) err(QObject::tr("No Connection"));
         return;
+    }
 
     json payload = {
         {"jsonrpc", "1.0"},
@@ -101,7 +116,29 @@ void ZcashdRPC::fetchTransparentUnspent(const std::function<void(json)>& cb) {
         {"params", {0}}             // Get UTXOs with 0 confirmations as well.
     };
 
-    conn->doRPCWithDefaultErrorHandling(payload, cb);
+    auto answered = [=, this](const json& reply) {
+        fetchOwnUnconfirmed(reply, [=](const QSet<QString>& own) { cb(reply, own); });
+    };
+    if (!err) return conn->doRPCWithDefaultErrorHandling(payload, answered);
+    conn->doRPCSafe(payload, answered, [=](auto reply, auto parsed) { err(errorText(reply, parsed)); }, [=]() { err(rescanning()); });
+}
+
+void ZcashdRPC::fetchOwnUnconfirmed(const json& listunspent, const std::function<void(QSet<QString>)>& cb) {
+    QSet<QString> txids;
+    if (listunspent.is_array())
+        for (const json& it : listunspent)
+            if (it.is_object() && numberOf(it, "confirmations").value_or(1) < 1 && Settings::isPQTAddress(textOf(it, "address")))
+                txids.insert(textOf(it, "txid"));
+    if (txids.isEmpty()) return cb({});
+
+    auto own  = std::make_shared<QSet<QString>>();
+    auto left = std::make_shared<int>(txids.size());
+    for (const QString& txid : txids)
+        fetchTransaction(txid, [=](const json& tx) {
+            // The node gives a fee for the wallet's own only. Without an answer it may be one: the amount is never too low
+            if (!tx.is_object() || numberOf(tx, "fee")) own->insert(txid);
+            if (--*left == 0) cb(*own);
+        });
 }
 
 void ZcashdRPC::fetchZUnspent(const std::function<void(json)>& cb) {
@@ -237,7 +274,7 @@ void ZcashdRPC::createNewZaddr(bool sapling, const std::function<void(json)>& cb
     conn->doRPCWithDefaultErrorHandling(payload, cb);
 }
 
-void ZcashdRPC::createNewTaddr(const std::function<void(json)>& cb) {
+void ZcashdRPC::createNewTaddr(const std::function<void(json)>& cb, const char* type) {
     if (conn == nullptr)
         return;
 
@@ -246,6 +283,7 @@ void ZcashdRPC::createNewTaddr(const std::function<void(json)>& cb) {
         {"id", "someid"},
         {"method", "getnewaddress"},
     };
+    if (type != nullptr) payload["params"] = json::array({ "", type });
 
     conn->doRPCWithDefaultErrorHandling(payload, cb);
 }
@@ -348,24 +386,49 @@ void ZcashdRPC::fetchTransactions(const std::function<void(json)>& cb) {
 }
 
 void ZcashdRPC::sendZTransaction(json params, const std::function<void(json)>& cb, 
-    const std::function<void(QString)>& err) {
+    const std::function<void(QString)>& err, const char* method) {
+    if (conn == nullptr)
+        return err(QObject::tr("No Connection"));
+
+    json payload = {
+        {"jsonrpc", "1.0"},
+        {"id", "someid"},
+        {"method", method},
+        {"params", params}
+    };
+
+    conn->doRPCSafe(payload, cb, [=](auto reply, auto parsed) { err(errorText(reply, parsed)); }, [=]() { err(rescanning()); });
+}
+
+void ZcashdRPC::fetchTransaction(const QString& txid, const std::function<void(json)>& cb) {
     if (conn == nullptr)
         return;
 
     json payload = {
         {"jsonrpc", "1.0"},
         {"id", "someid"},
-        {"method", "z_sendmany"},
-        {"params", params}
+        {"method", "gettransaction"},
+        {"params", { txid.toStdString() }}
     };
 
-    conn->doRPCSafe(payload, cb,  [=, this](auto reply, auto parsed) {
-        if (parsed.is_object() && parsed["error"].is_object() && parsed["error"]["message"].is_string()) {
-            err(QString::fromStdString(parsed["error"]["message"]));    
-        } else {
-            err(reply->errorString());
-        }
-    });
+    conn->doRPCSafe(payload, cb, [=](auto, auto) { cb(nullptr); }, [=]() { cb(nullptr); });
+}
+
+void ZcashdRPC::fetchCoinbaseStep(const std::function<void(std::optional<int>)>& cb) {
+    if (conn == nullptr)
+        return;
+
+    json payload = {
+        {"jsonrpc", "1.0"},
+        {"id", "someid"},
+        {"method", "getblocktemplate"}
+    };
+
+    conn->doRPCSafe(payload, [=](const json& reply) {
+        auto it = reply.find("pqcoinbase");
+        const auto step = it != reply.end() && it->is_object() ? numberOf(*it, "step") : std::nullopt;
+        cb(step && *step >= 0 && *step <= 2 ? std::optional<int>((int)*step) : std::nullopt);
+    }, [=](auto, auto) { cb(std::nullopt); });
 }
 
 void ZcashdRPC::fetchInfo(const std::function<void(json)>& cb, 
@@ -587,6 +650,9 @@ void ZcashdRPC::fetchAllPrivKeys(const std::function<void(QList<QPair<QString, Q
             for (auto addr : resp.get<json::array_t>()) {   
                 addrs.push_back(QString::fromStdString(addr.get<json::string_t>()));
             }
+            // The node exports no key of a post-quantum address
+            addrs.removeIf([](const QString& a) { return Settings::isPQTAddress(a); });
+            if (addrs.isEmpty()) return fnCombineTwoLists({});
 
             // Then, do a batch request to get all the private keys
             conn->doBatchRPC<QString>(

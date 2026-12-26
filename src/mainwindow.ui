@@ -699,6 +699,13 @@
                  </property>
                 </widget>
                </item>
+               <item>
+                <widget class="QRadioButton" name="rdioPQAddr">
+                 <property name="text">
+                  <string>Post-quantum</string>
+                 </property>
+                </widget>
+               </item>
               </layout>
              </item>
              <item>
@@ -714,6 +721,23 @@
                  <property name="duplicatesEnabled">
                   <bool>false</bool>
                  </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QComboBox" name="cmbPQScheme">
+                 <property name="toolTip">
+                  <string>The signature scheme of a new address</string>
+                 </property>
+                 <item>
+                  <property name="text">
+                   <string>Falcon</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>SLH-DSA (larger, hash-based)</string>
+                  </property>
+                 </item>
                 </widget>
                </item>
                <item>
@@ -1260,6 +1284,7 @@
   <tabstop>cancelSendButton</tabstop>
   <tabstop>rdioZSAddr</tabstop>
   <tabstop>rdioTAddr</tabstop>
+  <tabstop>rdioPQAddr</tabstop>
   <tabstop>listReceiveAddresses</tabstop>
   <tabstop>btnReceiveNewAddr</tabstop>
   <tabstop>txtReceive</tabstop>

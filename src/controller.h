@@ -10,6 +10,7 @@
 #include "mainwindow.h"
 #include "zcashdrpc.h"
 #include "connection.h"
+#include "pqspend.h"
 
 using json = nlohmann::json;
 
@@ -56,10 +57,26 @@ public:
 
     void executeStandardUITransaction(Tx tx); 
 
+    // `answered` gets the node's answer to the call itself, before `submitted`
     void executeTransaction(Tx tx, 
         const std::function<void(QString opid)> submitted,
         const std::function<void(QString opid, QString txid)> computed,
-        const std::function<void(QString opid, QString errStr)> error);
+        const std::function<void(QString opid, QString errStr)> error,
+        const std::function<void(const json&)> answered = nullptr);
+    // In the status bar; from a post-quantum address with the fee that the node took, and with what Max or
+    // Shield moved, as the node said it
+    void showSent(const Tx& tx, const QString& txid, std::optional<double> moved = std::nullopt);
+
+    // ── Post-quantum addresses, apart from the s-addresses of the DataModel ───────────────
+    const QList<QString>&   getAllPQAddresses() const { return pqAddresses; }
+    const QMap<QString, PqSpend::Coins>& getPQCoins() const { return pqCoins; }
+    // The coins of one address, asked of the node now
+    void readPQCoins(const QString& addr, const std::function<void(const PqSpend::Coins&)>& cb, const std::function<void(QString)>& err);
+    // Of the post-quantum coinbase rule at the next block; empty when not known
+    std::optional<int>      getCoinbaseStep() const { return coinbaseStep; }
+    PqSpend::Actions        pqActions(const QString& addr);
+    // Sapling takes no more deposits from the next block on
+    bool                    isSaplingClosed() const;
 
     void fillTxJsonParams(json& params, Tx tx);
     
@@ -96,7 +113,7 @@ public:
     bool isEmbedded() { return ezcashd != nullptr; }
 
     void createNewZaddr(bool sapling, const std::function<void(json)>& cb) { zrpc->createNewZaddr(sapling, cb); }
-    void createNewTaddr(const std::function<void(json)>& cb) { zrpc->createNewTaddr(cb); }
+    void createNewTaddr(const std::function<void(json)>& cb, const char* type = nullptr) { zrpc->createNewTaddr(cb, type); }
 
     void validateAddress(QString address, const std::function<void(json)>& cb) { zrpc->validateAddress(address, cb); }
 
@@ -149,6 +166,11 @@ private:
     struct YugenSend { double amount; int height; };    // with its fee
     QList<YugenSend> yugenSends;        // in the last listtransactions
     int  yugenSendsRound = -1;          // the balanceRound it was asked for in
+    QList<QString>                pqAddresses;
+    QMap<QString, PqSpend::Coins> pqCoins;
+    std::optional<int>            coinbaseStep;
+    void forgetPostQuantum();
+    void refreshCoinbaseStep();
     bool refreshAll = false;            // the connection was lost: the next refresh is a full one
 
     void refreshTransactions();    

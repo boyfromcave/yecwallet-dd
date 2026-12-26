@@ -60,7 +60,7 @@ Controller::Controller(MainWindow* main) {
 
     // Which upgrades the node's network has; fed by the getblockchaininfo of every refresh
     featureGate = new FeatureGate();
-    QObject::connect(featureGate, &FeatureGate::featureStateChanged, featureGate, [=, this]() { showShieldedBalance(); });
+    QObject::connect(featureGate, &FeatureGate::featureStateChanged, featureGate, [=, this]() { showShieldedBalance(); main->updatePQAddrType(); });
     QObject::connect(featureGate, &FeatureGate::countdownChanged,    featureGate, [=, this]() { showShieldedBalance(); });
 
     // Yellowback: every yed_* call goes through this, on the same Connection
@@ -116,6 +116,7 @@ void Controller::setConnection(Connection* c) {
     this->zrpc->setConnection(c);
     featureGate->reset();
     heldYugen.reset();
+    forgetPostQuantum();
 
     ui->statusBar->showMessage("Ready!");
 
@@ -201,6 +202,7 @@ void Controller::noConnection() {
     refreshAll = true;
     featureGate->reset();
     heldYugen.reset();
+    forgetPostQuantum();
 
     // Clear balances
     balanceReply  = nullptr;
@@ -472,13 +474,17 @@ void Controller::refreshAddresses(const std::function<void(std::optional<bool>)>
     
     auto newtaddresses = new QList<QString>();
     zrpc->fetchTAddresses([=, this](json reply) {
+        pqAddresses.clear();
         for (auto& it : reply.get<json::array_t>()) {   
             auto addr = QString::fromStdString(it.get<json::string_t>());
             if (Settings::isTAddress(addr))
                 newtaddresses->push_back(addr);
+            else if (Settings::isPQTAddress(addr))
+                pqAddresses.push_back(addr);
         }
 
         model->replaceTaddresses(newtaddresses);
+        main->updatePQAddrType();
     });
 }
 
@@ -759,8 +765,9 @@ void Controller::refreshBalances(int height) {
     auto newBalances = new QMap<QString, double>();
 
     // Call the Transparent and Z unspent APIs serially and then, once they're done, update the UI
-    zrpc->fetchTransparentUnspent([=, this](json reply) {
+    zrpc->fetchTransparentUnspent([=, this](json reply, const QSet<QString>& own) {
         auto anyTUnconfirmed = processUnspent(reply, newBalances, newUtxos);
+        const auto newPQCoins = PqSpend::readCoins(reply, own);
 
         zrpc->fetchZUnspent([=, this](json reply) {
             auto anyZUnconfirmed = processUnspent(reply, newBalances, newUtxos);
@@ -774,6 +781,9 @@ void Controller::refreshBalances(int height) {
             // Swap out the balances and UTXOs
             model->replaceBalances(newBalances);
             model->replaceUTXOs(newUtxos);
+            pqCoins = newPQCoins;
+            refreshCoinbaseStep();
+            main->updatePQAddrType();
 
             updateUI(anyTUnconfirmed || anyZUnconfirmed);
 
@@ -866,7 +876,7 @@ void Controller::executeStandardUITransaction(Tx tx) {
             ui->statusBar->showMessage(QObject::tr("Computing Tx: ") % opid);
         },
         [=, this](QString, QString txid) { 
-            ui->statusBar->showMessage(Settings::txidStatusMessage + " " + txid);
+            showSent(tx, txid);
         },
         [=, this](QString opid, QString errStr) {
             ui->statusBar->showMessage(QObject::tr(" Tx ") % opid % QObject::tr(" failed"), 15 * 1000);
@@ -884,14 +894,22 @@ void Controller::executeStandardUITransaction(Tx tx) {
 void Controller::executeTransaction(Tx tx, 
         const std::function<void(QString opid)> submitted,
         const std::function<void(QString opid, QString txid)> computed,
-        const std::function<void(QString opid, QString errStr)> error) {
+        const std::function<void(QString opid, QString errStr)> error,
+        const std::function<void(const json&)> answered) {
     // First, create the json params
     json params = json::array();
-    fillTxJsonParams(params, tx);
+    if (tx.call == Tx::SendMany)
+        fillTxJsonParams(params, tx);
+    else
+        params = PqSpend::params(tx);
     std::cout << std::setw(2) << params << std::endl;
 
     zrpc->sendZTransaction(params, [=, this](const json& reply) {
-        QString opid = QString::fromStdString(reply.get<json::string_t>());
+        QString opid = PqSpend::opidOf(reply);
+        // Nothing to watch: whether it was sent is not known
+        if (opid.isEmpty())
+            return error("", QObject::tr("The node's answer names no operation. Look at the Transactions tab before you send again."));
+        if (answered) answered(reply);
 
         // And then start monitoring the transaction
         addNewTxToWatch( opid, WatchedTx { opid, tx, computed, error} );
@@ -899,6 +917,18 @@ void Controller::executeTransaction(Tx tx,
     },
     [=, this](QString errStr) {
         error("", errStr);
+    }, PqSpend::method(tx));
+}
+
+void Controller::showSent(const Tx& tx, const QString& txid, std::optional<double> moved) {
+    const QString sent = Settings::txidStatusMessage + " " + txid +
+        (moved ? " " + QObject::tr("(%1 moved)").arg(Settings::getZECDisplayFormat(*moved)) : QString());
+    ui->statusBar->showMessage(sent);
+    if (!Settings::isPQTAddress(tx.fromAddr)) return;
+    zrpc->fetchTransaction(txid, [=, this](const json& reply) {
+        if (ui->statusBar->currentMessage() != sent) return;     // something newer is said there
+        if (const auto fee = PqSpend::feeOf(reply))
+            ui->statusBar->showMessage(sent % " " % QObject::tr("(fee %1)").arg(Settings::getZECDisplayFormat(*fee)));
     });
 }
 
@@ -1136,6 +1166,32 @@ void Controller::shutdownZcashd() {
             QThread::sleep(1);
         }
     }
+}
+
+void Controller::forgetPostQuantum() {
+    pqAddresses.clear();
+    pqCoins.clear();
+    coinbaseStep.reset();
+}
+
+bool Controller::isSaplingClosed() const {
+    const auto rule = featureGate->saplingNoDeposit();
+    return rule && rule->nextblock;
+}
+
+// Asked only while it decides something: an address with mining rewards alone, and the rule not known to have changed
+void Controller::refreshCoinbaseStep() {
+    if (coinbaseStep.value_or(0) > 0) return;
+    const bool needed = std::any_of(pqCoins.begin(), pqCoins.end(), [](const PqSpend::Coins& c) { return c.rewards > 0 && c.other <= 0; });
+    if (needed) zrpc->fetchCoinbaseStep([=, this](std::optional<int> step) { coinbaseStep = step; });
+}
+
+void Controller::readPQCoins(const QString& addr, const std::function<void(const PqSpend::Coins&)>& cb, const std::function<void(QString)>& err) {
+    zrpc->fetchTransparentUnspent([=](const json& reply, const QSet<QString>& own) { cb(PqSpend::readCoins(reply, own).value(addr)); }, err);
+}
+
+PqSpend::Actions Controller::pqActions(const QString& addr) {
+    return PqSpend::actions(pqCoins.value(addr), coinbaseStep, isSaplingClosed(), !getDefaultSaplingAddress().isEmpty());
 }
 
 /** 

@@ -6,12 +6,22 @@
 #include "settings.h"
 #include "controller.h"
 #include "featuregate.h"
+#include "pqspend.h"
 
 using json = nlohmann::json;
 
+// A decimal comma becomes a point: dropped, it would make 15 of a typed 1,5
+struct AmountValidator : public QRegularExpressionValidator {
+    AmountValidator() : QRegularExpressionValidator(QRegularExpression("[0-9]{0,8}\\.?[0-9]{0,8}")) {}
+    State validate(QString& input, int& pos) const override {
+        input.replace(',', '.');
+        return QRegularExpressionValidator::validate(input, pos);
+    }
+};
+
 void MainWindow::setupSendTab() {
     // Create the validator for send to/amount fields
-    amtValidator = new QRegularExpressionValidator(QRegularExpression("[0-9]{0,8}\\.?[0-9]{0,8}"));    
+    amtValidator = new AmountValidator();
 
     ui->Amount1->setValidator(amtValidator);
 
@@ -74,7 +84,7 @@ void MainWindow::setupSendTab() {
     });
     
     //Fees validator
-    feesValidator = new QRegularExpressionValidator(QRegularExpression("[0-9]{0,8}\\.?[0-9]{0,8}")); 
+    feesValidator = new AmountValidator();
     ui->minerFeeAmt->setValidator(feesValidator);
 
     // Font for the first Memo label
@@ -141,6 +151,8 @@ void MainWindow::updateFromCombo() {
 
     auto lastFromAddr = ui->inputsCombo->currentText();
 
+    // Rebuilding the list is not a change of the from address
+    const bool wasBlocked = ui->inputsCombo->blockSignals(true);
     ui->inputsCombo->clear();
     auto i = rpc->getModel()->getAllBalances().constBegin();
 
@@ -158,6 +170,15 @@ void MainWindow::updateFromCombo() {
     else {
         ui->inputsCombo->setCurrentText(lastFromAddr);
     }
+    ui->inputsCombo->blockSignals(wasBlocked);
+
+    // The from address is gone and the list went on to another: its whole balance was not asked for
+    const QString now = ui->inputsCombo->currentText();
+    if (!lastFromAddr.isEmpty() && now != lastFromAddr && ui->Max1->isChecked() && (Settings::isPQTAddress(lastFromAddr) || Settings::isPQTAddress(now))) {
+        ui->Max1->setChecked(false);
+        ui->Amount1->clear();
+    }
+    inputComboTextChanged(ui->inputsCombo->currentIndex());
 }
 
 void MainWindow::inputComboTextChanged(int index) {
@@ -167,6 +188,13 @@ void MainWindow::inputComboTextChanged(int index) {
 
     ui->sendAddressBalance->setText(balFmt);
     ui->sendAddressBalanceUSD->setText(Settings::getUSDFromZecAmount(bal));
+
+    if (addr.isEmpty()) return;
+    const bool wasPQ = Settings::isPQTAddress(sendSource), isPQ = Settings::isPQTAddress(addr);
+    sendSource = addr;
+    // by what the field shows: an empty list may have put the wallet's own fee there
+    if (isPQ == ui->minerFeeAmt->placeholderText().isEmpty()) recalcFee();
+    if ((wasPQ || isPQ) && ui->Max1->isChecked()) maxAmountChecked(Qt::Checked);
 }
 
     
@@ -286,13 +314,25 @@ void MainWindow::setMemoEnabled(int number, bool enabled) {
     }
 }
 
+// Whether the change of a send goes to a Sapling address. Not from a post-quantum address, whose change
+// returns to it, and not once Sapling takes no more deposits.
+bool MainWindow::shieldsChange(const QString& fromAddr) {
+    return Settings::getInstance()->getAutoShield() && Settings::isTAddress(fromAddr) && !(rpc && rpc->isSaplingClosed());
+}
+
+// The node sets the fee from a post-quantum address, so the field then has no number
+void MainWindow::showMinerFee(double fee) {
+    const bool byNode = Settings::isPQTAddress(ui->inputsCombo->currentText());
+    ui->minerFeeAmt->setReadOnly(byNode || !Settings::getInstance()->getAllowCustomFees());
+    ui->minerFeeAmt->setPlaceholderText(byNode ? tr("Set by node") : QString());
+    ui->minerFeeAmt->setText(byNode ? QString() : Settings::getDecimalString(fee));
+}
+
 void MainWindow::recalcFee()
 {
-    bool sendChangeToSapling = Settings::getInstance()->getAutoShield();
-
     // Gather the from / to addresses
     QString fromAddr = ui->inputsCombo->currentText();
-    sendChangeToSapling = sendChangeToSapling && Settings::isTAddress(fromAddr);
+    bool sendChangeToSapling = shieldsChange(fromAddr);
 
     // For each addr in the sendTo tab
     int totalItems = ui->sendToWidgets->children().size() - 2;   // The last one is a spacer, so ignore that
@@ -313,7 +353,7 @@ void MainWindow::recalcFee()
        totalSaplingOuts++;
     }
 
-    ui->minerFeeAmt->setText(Settings::getDecimalString(Settings::getMinerFee(totalSaplingOuts)));
+    showMinerFee(Settings::getMinerFee(totalSaplingOuts));
 }
 
 void MainWindow::memoButtonClicked(int number, bool includeReplyTo) {
@@ -390,7 +430,7 @@ void MainWindow::clearSendForm() {
     setMemoEnabled(1, false);
 
     // Reset the fee
-    ui->minerFeeAmt->setText(Settings::getDecimalString(Settings::getMinerFee()));
+    showMinerFee(Settings::getMinerFee());
 
     // Start the deletion after the first item, since we want to keep 1 send field there all there
     for (int i=1; i < totalItems; i++) {
@@ -404,6 +444,14 @@ void MainWindow::maxAmountChecked(int checked) {
     if (checked == Qt::Checked) {
         ui->Amount1->setReadOnly(true);
         if (rpc == nullptr) return;
+
+        // All its coins but the mining rewards; the node takes its fee out of them
+        const QString from = ui->inputsCombo->currentText();
+        if (Settings::isPQTAddress(from)) {
+            recalcFee();
+            ui->Amount1->setText(Settings::getDecimalString(rpc->getPQCoins().value(from).other));
+            return;
+        }
            
         // Calculate maximum amount
         double sumAllAmounts = 0.0;
@@ -436,11 +484,9 @@ void MainWindow::maxAmountChecked(int checked) {
 Tx MainWindow::createTxFromSendPage() {
     Tx tx;
 
-    bool sendChangeToSapling = Settings::getInstance()->getAutoShield();
-
     // Gather the from / to addresses 
     tx.fromAddr = ui->inputsCombo->currentText();
-    sendChangeToSapling = sendChangeToSapling && Settings::isTAddress(tx.fromAddr);
+    bool sendChangeToSapling = shieldsChange(tx.fromAddr);
 
     // For each addr/amt in the sendTo tab
     int totalItems = ui->sendToWidgets->children().size() - 2;   // The last one is a spacer, so ignore that        
@@ -466,6 +512,9 @@ Tx MainWindow::createTxFromSendPage() {
     }
 
     tx.fee = ui->minerFeeAmt->text().toDouble();
+
+    if (ui->Max1->isChecked() && Settings::isPQTAddress(tx.fromAddr))
+        tx.call = Tx::Merge;        // askStep sets the amount and the note
 
     if (Settings::getInstance()->getAutoShield() && sendChangeToSapling) {
         auto saplingAddr = std::find_if(rpc->getModel()->getAllZAddresses().begin(), rpc->getModel()->getAllZAddresses().end(), [=, this](auto i) -> bool { 
@@ -547,6 +596,8 @@ bool MainWindow::confirmTx(Tx tx) {
     delete confirm.sendToAddrs->findChild<QLabel*>("minerFee");
     delete confirm.sendToAddrs->findChild<QLabel*>("minerFeeUSD");
     
+    auto upTo = [&](const QString& amount) { return tx.atMost && !amount.isEmpty() ? tr("up to %1").arg(amount) : amount; };
+
     // For each addr/amt/memo, construct the JSON and also build the confirm dialog box    
     int row = 0;
     double totalSpending = 0;
@@ -566,7 +617,7 @@ bool MainWindow::confirmTx(Tx tx) {
             // Amount (ZEC)
             auto Amt = new QLabel(confirm.sendToAddrs);
             Amt->setObjectName(QString("Amt") % QString::number(i + 1));
-            Amt->setText(Settings::getZECDisplayFormat(toAddr.amount));
+            Amt->setText(upTo(Settings::getZECDisplayFormat(toAddr.amount)));
             Amt->setAlignment(Qt::AlignRight | Qt::AlignTrailing | Qt::AlignVCenter);
             confirm.gridLayout->addWidget(Amt, row, 1, 1, 1);
             totalSpending += toAddr.amount;
@@ -574,7 +625,7 @@ bool MainWindow::confirmTx(Tx tx) {
             // Amount (USD)
             auto AmtUSD = new QLabel(confirm.sendToAddrs);
             AmtUSD->setObjectName(QString("AmtUSD") % QString::number(i + 1));
-            AmtUSD->setText(Settings::getUSDFromZecAmount(toAddr.amount));
+            AmtUSD->setText(upTo(Settings::getUSDFromZecAmount(toAddr.amount)));
             AmtUSD->setAlignment(Qt::AlignRight | Qt::AlignTrailing | Qt::AlignVCenter);
             confirm.gridLayout->addWidget(AmtUSD, row, 2, 1, 1);            
 
@@ -600,6 +651,24 @@ bool MainWindow::confirmTx(Tx tx) {
             confirm.gridLayout->addWidget(spacer, row, 0, 1, 1);
 
             row++;
+        }
+    }
+
+    auto addNote = [&](const char* name, const QString& text) {
+        auto label = new QLabel(text, confirm.sendToAddrs);
+        label->setObjectName(name);
+        label->setWordWrap(true);
+        confirm.gridLayout->addWidget(label, row++, 0, 1, 3);
+    };
+    if (!tx.note.isEmpty()) addNote("coinsNote", tx.note);
+
+    // Said once per network: auto-shield is on, but Sapling takes no more deposits
+    if (Settings::getInstance()->getAutoShield() && Settings::isTAddress(tx.fromAddr) && rpc->isSaplingClosed()) {
+        const QString said = "ui/saplingClosedSaid/" + rpc->getFeatureGate()->network();
+        if (!QSettings().value(said, false).toBool()) {
+            addNote("saplingClosedNote", tr("Sapling takes no more deposits on this network: the change stays "
+                                            "transparent, and the wallet no longer offers to shield."));
+            QSettings().setValue(said, true);
         }
     }
 
@@ -644,11 +713,13 @@ bool MainWindow::confirmTx(Tx tx) {
 
     // And FromAddress in the confirm dialog 
     confirm.sendFrom->setText(fnSplitAddressForWrap(tx.fromAddr));
-    QString tooltip = tr("Current balance      : ") +
-        Settings::getZECUSDDisplayFormat(rpc->getModel()->getAllBalances().value(tx.fromAddr));
-    tooltip += "\n" + tr("Balance after this Tx: ") +
-        Settings::getZECUSDDisplayFormat(rpc->getModel()->getAllBalances().value(tx.fromAddr) - totalSpending);
-    confirm.sendFrom->setToolTip(tooltip);
+    if (tx.call == Tx::SendMany) {      // the others are asked with a newer balance than the model's
+        QString tooltip = tr("Current balance      : ") +
+            Settings::getZECUSDDisplayFormat(rpc->getModel()->getAllBalances().value(tx.fromAddr));
+        tooltip += "\n" + tr("Balance after this Tx: ") +
+            Settings::getZECUSDDisplayFormat(rpc->getModel()->getAllBalances().value(tx.fromAddr) - totalSpending);
+        confirm.sendFrom->setToolTip(tooltip);
+    }
 
     // Show the dialog and submit it if the user confirms
     return d.exec() == QDialog::Accepted;        
@@ -672,32 +743,139 @@ void MainWindow::sendButton() {
         return;
     }
 
-    // Show a dialog to confirm the Tx
-    if (confirmTx(tx)) {
-        // Delete the additional fields from the sendTo tab
-        clearSendForm();
+    sendSteps({ tx }, true);
+}
 
-        // And send the Tx
-        rpc->executeTransaction(tx, 
-            // Submitted
-            [=, this](QString opid) {
-                ui->statusBar->showMessage(tr("Computing Tx: ") % opid);
-            },
-            // Accepted
-            [=, this](QString, QString txid) { 
-                ui->statusBar->showMessage(Settings::txidStatusMessage + " " + txid);
-            },
-            // Errored out
-            [=, this](QString opid, QString errStr) {
-                ui->statusBar->showMessage(QObject::tr(" Tx ") % opid % QObject::tr(" failed"), 15 * 1000);
+struct MainWindow::SendRun {
+    QList<Tx> steps;            // still to be done
+    bool      fromSendTab;      // clear the form with the first call
+    int       click;            // of sendClicks; 0 once a dialog is confirmed: then nothing replaces the run
+    QString   form;             // of the Send tab when the user clicked
+    bool      told = false;     // a call was made or an error shown
+    int       left = 0;         // coins that did not fit into the call before, by the node's answer
+};
 
-                if (!opid.isEmpty())
-                    errStr = QObject::tr("The transaction with id ") % opid % QObject::tr(" failed. The error was") + ":\n\n" + errStr;
+// What a Max of the Send tab was asked with. Its amount is not in it: a refresh changes that, and to type one the user
+// unticks Max.
+QString MainWindow::sendFormState() {
+    QStringList state{ ui->inputsCombo->currentText(), ui->Max1->isChecked() ? "Max" : "" };
+    for (int i = 1; i <= ui->sendToWidgets->children().size() - 2; i++) {      // the last one is a spacer
+        const QString n = QString::number(i);
+        state << ui->sendToWidgets->findChild<QLineEdit*>("Address" + n)->text() << ui->sendToWidgets->findChild<QLabel*>("MemoTxt" + n)->text();
+    }
+    return state.join("\n");
+}
 
-                QMessageBox::critical(this, QObject::tr("Transaction Error"), errStr, QMessageBox::Ok);            
+// Each step is confirmed by itself, and only after the one before it is sent. A step is asked again while the
+// node reports coins that did not fit into the transaction.
+void MainWindow::sendSteps(const QList<Tx>& steps, bool fromSendTab) {
+    askStep(std::make_shared<SendRun>(SendRun{ steps, fromSendTab, ++sendClicks, sendFormState() }));
+}
+
+// The amount of Max and Shield is read from the node before the dialog, and again after it: with another amount than
+// the `confirmed` one no call is made, and the user is asked again. A confirmed step ends in a call or in a message.
+void MainWindow::askStep(std::shared_ptr<SendRun> run, const QString& confirmed) {
+    if (run->steps.isEmpty()) return;
+    const Tx step = run->steps.first();
+
+    if (step.call == Tx::SendMany) {
+        if (!confirmTx(step)) return;
+        run->steps.removeFirst();
+        return callStep(run, step);
+    }
+
+    rpc->readPQCoins(step.fromAddr, [=, this](const PqSpend::Coins& coins) {
+        if (run->click != 0 && run->click != sendClicks) return;
+
+        Tx tx = step;
+        tx.toAddrs[0].amount = PqSpend::amountOf(tx, coins);
+        tx.atMost = PqSpend::isAtMost(tx, coins);
+        tx.note = PqSpend::note(tx, coins);
+        const QString amount = Settings::getDecimalString(tx.toAddrs[0].amount);
+        const QString before = Settings::getZECDisplayFormat(confirmed.toDouble());
+        const int     left   = std::exchange(run->left, 0);
+
+        if (tx.toAddrs[0].amount <= 0) {
+            run->steps.removeFirst();
+            if (!confirmed.isEmpty()) {
+                run->told = true;
+                showTxFailed("", tr("The coins of this address changed, so the %1 you confirmed was not sent: nothing of it is left to send.").arg(before));
+            } else if (left > 0) {
+                showNotSent(tr("The node said that %1 more coins of this address are left, but it does not list them as spendable now. They were not sent.").arg(left));
+            } else if (run->steps.isEmpty() && !run->told) {
+                run->told = true;
+                showTxFailed("", PqSpend::nothingToMove(coins));
             }
-        );
-    }        
+            return askStep(run);
+        }
+        // The height may come between two steps, or under the dialog
+        if (Settings::getInstance()->isSaplingAddress(tx.toAddrs[0].addr) && rpc->isSaplingClosed()) {
+            if (!confirmed.isEmpty()) ui->statusBar->clearMessage();
+            return showNotSent(tr("Sapling takes no more deposits on this network, so %1 was not sent. It stays at its address.").arg(Settings::getZECDisplayFormat(tx.toAddrs[0].amount)));
+        }
+        if (amount == confirmed) {
+            run->steps.removeFirst();
+            return callStep(run, tx);
+        }
+        if (!confirmed.isEmpty()) {
+            ui->statusBar->clearMessage();
+            tx.note.prepend(tr("The coins of this address changed, so the %1 you confirmed was not sent. Confirm the new amount.").arg(before) + " ");
+        }
+        if (!confirmTx(tx)) return;
+        run->click = 0;
+        ui->statusBar->showMessage(tr("Confirmed. Reading the balance once more before the send..."));
+        askStep(run, amount);
+    }, [=, this](QString error) {
+        if (run->click != 0 && run->click != sendClicks) return;
+        showTxFailed("", tr("The balance of the address could not be read, so this step was not sent. The error was") + ":\n\n" + error);
+    });
+}
+
+void MainWindow::callStep(std::shared_ptr<SendRun> run, const Tx& tx) {
+    // Empty the form, unless the user has typed another send into it since
+    if (run->fromSendTab && (tx.call == Tx::SendMany || run->form == sendFormState())) clearSendForm();
+    run->fromSendTab = false;
+    run->click = 0;
+    run->told  = true;
+
+    auto rest = std::make_shared<PqSpend::Rest>();
+    rpc->executeTransaction(tx, 
+        // Submitted
+        [=, this](QString opid) {
+            ui->statusBar->showMessage(tr("Computing Tx: ") % opid);
+        },
+        // Accepted
+        [=, this](QString, QString txid) { 
+            rpc->showSent(tx, txid, rest->moved);
+
+            run->left = rest->coins;
+            if (rest->coins > 0) run->steps.prepend(tx);
+            QTimer::singleShot(0, this, [=, this]() { askStep(run); });
+        },
+        // Errored out: the steps after it are not asked, unless this one had only too little to pay its fee
+        [=, this](QString opid, QString errStr) {
+            showTxFailed(opid, errStr);
+            if (PqSpend::leavesNextStep(tx, errStr)) askStep(run);
+        },
+        [=](const json& answer) { *rest = PqSpend::restOf(answer); }
+    );
+}
+
+void MainWindow::showTxFailed(const QString& opid, const QString& error) {
+    ui->statusBar->showMessage(opid.isEmpty() ? tr("The transaction failed") : tr(" Tx ") % opid % tr(" failed"), 15 * 1000);
+
+    QMessageBox msg(QMessageBox::Critical, tr("Transaction Error"),
+                    opid.isEmpty() ? error : tr("The transaction with id ") % opid % tr(" failed. The error was") + ":\n\n" + error,
+                    QMessageBox::Ok, this);
+    msg.setTextFormat(Qt::PlainText);       // the node's text as it is
+    msg.exec();
+}
+
+// A step that was not called. What the status bar says of the one before it stays.
+void MainWindow::showNotSent(const QString& text) {
+    QMessageBox msg(QMessageBox::Information, tr("Not sent"), text, QMessageBox::Ok, this);
+    msg.setTextFormat(Qt::PlainText);
+    msg.exec();
 }
 
 QString MainWindow::doSendTxValidations(Tx tx) {
@@ -722,8 +900,7 @@ QString MainWindow::doSendTxValidations(Tx tx) {
         }
     }
 
-
-    return QString();
+    return PqSpend::refusal(tx, rpc->getPQCoins().value(tx.fromAddr), rpc->pqActions(tx.fromAddr));
 }
 
 void MainWindow::cancelButton() {

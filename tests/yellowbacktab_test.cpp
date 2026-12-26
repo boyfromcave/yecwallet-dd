@@ -2799,7 +2799,7 @@ private slots:
         // and on mainnet the Send tab treats it as transparent (no memo)
         for (const QString& a : { make("yrf", 53), make("ybs", 53) }) { QVERIFY(!Settings::isValidAddress(a)); QVERIFY(!Settings::isTAddress(a)); }
         for (const QString& a : { make("rqs", 53), make("sqf", 53) }) QVERIFY(Settings::isValidAddress(a));
-        QVERIFY(Settings::isTAddress(make("sqf", 53)));   // isTAddress is the mainnet "s" test, as for a P2PKH address
+        QVERIFY(!Settings::isTAddress(make("sqf", 53)));  // its fee, change and calls are not a P2PKH address's
         // a Yugen address (yqf/yqtf/yqrf, Bech32m) is a valid recipient, never a z- or t-address; Falcon-1024 forms are not
         for (const QString& a : { "yqf1" + QString(60, 'q'), "yqtf1" + QString(60, 'p'), "yqrf1" + QString(60, 'z') }) {
             QVERIFY(Settings::isYugenAddress(a));

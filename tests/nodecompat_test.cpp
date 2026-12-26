@@ -324,6 +324,25 @@ private slots:
         QCOMPARE(w.node.methods(), QStringList({"getrescaninfo"}));
     }
 
+    // A send that is held back is not silent, on either node; nor is the balance that a Max waits for
+    void aHeldBackSendIsAnError_data() {
+        QTest::addColumn<int>("version");
+        QTest::newRow("v4.5.0") << V450;
+        QTest::newRow("6.20.0") << V620;
+    }
+    void aHeldBackSendIsAnError() {
+        QFETCH(int, version);
+        Wire w(version);
+        w.conn->syncRescanInFlight = version == V620;
+        w.node.results["getrescaninfo"] = json{{"rescanning", true}, {"rescanprogress", "0.42"}};
+        QStringList said;
+        w.rpc.sendZTransaction(json::array(), [](json) {}, [&](QString e) { said << e; });
+        w.rpc.fetchTransparentUnspent([](json, QSet<QString>) {}, [&](QString e) { said << e; });
+        QTRY_COMPARE_WITH_TIMEOUT(said.size(), 2, 5000);
+        for (const QString& e : said) QVERIFY2(e.contains("rescanning"), qPrintable(e));
+        QVERIFY(!w.node.methods().contains("z_sendmany") && !w.node.methods().contains("listunspent"));
+    }
+
     // The import-rescan's own error path (6.20.0 uses it so the busy state always ends)
     void importErrorReachesCaller() {
         for (int v : {V450, V620}) {
