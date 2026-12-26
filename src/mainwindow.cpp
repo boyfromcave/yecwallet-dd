@@ -27,6 +27,7 @@
 #include "yellowbacktab.h"
 #include "yellowbackcontroller.h"
 #include "featuregate.h"
+#include "multisigtab.h"
 #include <QRegularExpression>
 
 using json = nlohmann::json;
@@ -151,9 +152,16 @@ MainWindow::MainWindow(QWidget *parent) :
     setupTurnstileDialog();
     setupZcashdTab();
     setupYellowbackTab();
+    multisigTab = new MultisigTab(this);
+    multisigTab->hide();
 
     rpc = new Controller(this);
     yellowbackTab->setController(rpc->getYellowback());
+    multisigTab->setTransport(Multisig::Client::overConnection([this]() { return rpc->getConnection(); }));
+    multisigTab->setFeatureGate(rpc->getFeatureGate());
+    QObject::connect(multisigTab, &MultisigTab::shownChanged,  this, &MainWindow::updateMultisigShown);
+    QObject::connect(multisigTab, &MultisigTab::rescanStarted, this, [this](const QString& what) { rpc->beginSyncRescan(what); });
+    QObject::connect(multisigTab, &MultisigTab::rescanEnded,   this, [this]() { rpc->endSyncRescan(); });
     if (auto* yb = rpc->getYellowback()) {
         QObject::connect(yb, &YellowbackController::balanceUpdated,   this, &MainWindow::updateYellowbackBalanceLines);
         QObject::connect(yb, &YellowbackController::positionsUpdated, this, &MainWindow::updateYellowbackBalanceLines);
@@ -1413,6 +1421,18 @@ void MainWindow::setupYellowbackTab() {
     addRow(tr("Yellowback (YED)"), &balYed, tr("Your confirmed YED balance, from the Yellowback tab's own ledger. One YED is one US dollar."));
     addRow(tr("YEC in vaults"), &balVaultCollateral, tr("YEC locked as collateral in your active vaults. It returns to you when you redeem; it is not part of the spendable balance above."));
     updateYellowbackBalanceLines();
+}
+
+void MainWindow::updateMultisigShown() {
+    if (multisigTab == nullptr) return;
+    const auto show = multisigTab->shouldShow();
+    if (!show) return;      // not known yet: leave the tab as it is
+    const int at = ui->tabWidget->indexOf(multisigTab);
+    if (*show && at == -1) {
+        const int yb = ui->tabWidget->indexOf(yellowbackTab);
+        ui->tabWidget->insertTab(yb == -1 ? ui->tabWidget->count() : yb, multisigTab, tr("Shared addresses"));
+    } else if (!*show && at != -1)
+        ui->tabWidget->removeTab(at);
 }
 
 void MainWindow::updateYellowbackShown() {

@@ -9,6 +9,7 @@
 class Controller;
 class Settings;
 class YellowbackTab;
+class MultisigTab;
 class QRadioButton;
 
 using json = nlohmann::json;
@@ -83,6 +84,8 @@ public:
     QLabel* balVaultCollateral = nullptr;    // Balance tab: YEC locked in this wallet's active vaults
     QList<QWidget*> yellowbackRows;          // the widgets of those two rows
     void updateYellowbackBalanceLines();
+    MultisigTab*           multisigTab = nullptr;      // shared addresses (k of n), by MultisigTab::shouldShow
+    void updateMultisigShown();
     void updateYellowbackShown();            // the tab and the rows, by YellowbackController::shouldShow
 
     Logger*      logger;

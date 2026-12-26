@@ -1,4 +1,5 @@
 #include "controller.h"
+#include "multisigtab.h"
 
 #include "addressbook.h"
 #include "featuregate.h"
@@ -135,6 +136,8 @@ void Controller::setConnection(Connection* c) {
 
     // Yellowback: version check and conf repair offer, then its own first refresh
     yellowback->onConnected();
+    // Shared addresses: another node, perhaps another wallet (every reconnect)
+    if (main->multisigTab != nullptr) main->multisigTab->onConnected();
 
     // Force update, because this might be coming from a settings update
     // where we need to immediately refresh
@@ -371,6 +374,7 @@ void Controller::getInfoThenRefresh(bool force) {
             yellowback->chainRead();
             updateHeldYugen();
             showShieldedBalance();
+            if (main->multisigTab != nullptr) { main->multisigTab->refresh(); main->updateMultisigShown(); }
 
             Settings::getInstance()->setSyncing(isSyncing);
             Settings::getInstance()->setBlockNumber(blockNumber);
