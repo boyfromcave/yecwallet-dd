@@ -95,6 +95,15 @@ bool Settings::isPQTAddress(QString addr) {
     return pqt.match(addr).hasMatch();
 }
 
+bool Settings::isBonsaiAddress(QString addr) {
+    static const QRegularExpression bonsai("^[str]qb[1-9A-HJ-NP-Za-km-z]{50}$");
+    return bonsai.match(addr).hasMatch();
+}
+
+QString Settings::displayAddress(QString addr) {
+    return isBonsaiAddress(addr) ? addr + " (Bonsai)" : addr;
+}
+
 bool Settings::isYugenAddress(QString addr) {
     // Bech32m, HRP yqf (main), yqtf (test), yqrf (regtest); the length varies (short ~66 to full ~2,660).
     // yqk/yqtk/yqrk (Falcon-1024) are left out until the node pays them; the node refuses them anyway.
@@ -481,7 +490,7 @@ bool Settings::isValidAddress(QString addr) {
     QRegularExpression zrsexp("^yregtestsapling[a-z0-9]{76}$", QRegularExpression::CaseInsensitiveOption);   // regtest Sapling
     QRegularExpression texp("^s[a-z0-9]{34}$", QRegularExpression::CaseInsensitiveOption);
 
-    if (isYugenAddress(addr) || isPQTAddress(addr)) return true;   // checked first: a short yq... could fit zsexp
+    if (isYugenAddress(addr) || isPQTAddress(addr) || isBonsaiAddress(addr)) return true;   // checked first: a short yq... could fit zsexp
     return  zcexp.match(addr).hasMatch()  || texp.match(addr).hasMatch() ||
             ztsexp.match(addr).hasMatch() || zsexp.match(addr).hasMatch() || zrsexp.match(addr).hasMatch();
 }

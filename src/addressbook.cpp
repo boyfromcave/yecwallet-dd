@@ -311,7 +311,7 @@ QString AddressBook::writeableFile() {
 
 // Add a new address/label to the database
 bool AddressBook::isBookAddress(const QString& address) {
-    if (Settings::isValidAddress(address) || Settings::isPQTAddress(address)) return true;
+    if (Settings::isValidAddress(address) || Settings::isPQTAddress(address) || Settings::isBonsaiAddress(address)) return true;
     for (const char* network : { "main", "test", "regtest" })
         if (YellowbackController::looksLikeYellowbackAddressOn(network, address)) return true;
     return false;
@@ -403,7 +403,10 @@ QString AddressBook::addLabelToAddress(QString addr) {
 }
 
 QString AddressBook::addressFromAddressLabel(const QString& lblAddr) { 
-    return lblAddr.trimmed().split("/").last(); 
+    QString addr = lblAddr.trimmed().split("/").last();
+    if (addr.endsWith(" (Bonsai)"))
+        addr.chop(9);
+    return addr;
 }
 
 AddressBook* AddressBook::instance = nullptr;
