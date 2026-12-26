@@ -478,7 +478,7 @@ void Controller::refreshAddresses(const std::function<void(std::optional<bool>)>
         pqAddresses.clear();
         for (auto& it : reply.get<json::array_t>()) {   
             auto addr = QString::fromStdString(it.get<json::string_t>());
-            if (Settings::isTAddress(addr) || Settings::isBonsaiAddress(addr))
+            if (Settings::isTAddress(addr))
                 newtaddresses->push_back(addr);
             else if (Settings::isPQTAddress(addr))
                 pqAddresses.push_back(addr);

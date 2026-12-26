@@ -17,6 +17,7 @@
 #include "bonsaitab.h"
 #include "connection.h"
 #include "controller.h"
+#include "datamodel.h"
 #include "featuregate.h"
 #include "mainwindow.h"
 #include "settings.h"
@@ -287,21 +288,60 @@ private slots:
                 QVERIFY2(Settings::isBonsaiAddress(a), qPrintable(a));
                 QVERIFY2(Settings::isValidAddress(a), qPrintable(a));
                 QVERIFY2(!Settings::isPQTAddress(a), qPrintable(a));
+                QVERIFY2(!Settings::isTAddress(a), qPrintable(a));
                 QCOMPARE(Settings::displayAddress(a), a + " (Bonsai)");
                 QCOMPARE(FeatureGate::featureOf(a).value_or(FeatureGate::PQREADY), FeatureGate::BONSAI);
                 QVERIFY(AddressBook::isBookAddress(a));
             }
         }
+        // Mainnet sqb is Bonsai, not a transparent s-address
+        const QString mainSqb = QString::fromStdString(v["keys"][0]["addresses"]["main"].get<std::string>());
+        QVERIFY(mainSqb.startsWith("sqb"));
+        QVERIFY(Settings::isBonsaiAddress(mainSqb));
+        QVERIFY(!Settings::isTAddress(mainSqb));
+
         for (const auto& c : v["invalid_addresses"]) {
             const QString a = QString::fromStdString(c["address"].get<std::string>());
             const std::string reason = c["reason"].get<std::string>();
-            if (reason == "bad-checksum" || reason == "unknown-version" || reason == "network-main"
-                || reason == "network-test" || reason == "network-regtest" || reason == "no-bonsai-height")
-                continue;   // shape may still look like Bonsai; the node refuses these
+            if (reason == "network-main" || reason == "network-test" || reason == "network-regtest"
+                || reason == "no-bonsai-height")
+                continue;   // still a Bonsai address; the node refuses these on this network or height
             QVERIFY2(!Settings::isBonsaiAddress(a), qPrintable(a + " (" + QString::fromStdString(reason) + ")"));
         }
+        const QString badChecksum = QStringLiteral("sqb2eq4ebJfMmF1dtsV1xs7uoAmpzqArUm4cJ5ukL8HwmQomC7b22");
+        QVERIFY(!Settings::isBonsaiAddress(badChecksum));
+        QVERIFY(!Settings::isValidAddress(badChecksum));
+        QVERIFY(!Settings::isTAddress(badChecksum));
         QVERIFY(!Settings::isBonsaiAddress("sqf" + QString(50, '2')));
         QVERIFY(!Settings::isBonsaiAddress("sqk" + QString(50, '2')));
+    }
+
+    void bonsaiStaysOutOfTAddressLists() {
+        const json v = bonsaiVectors();
+        const QString bonsai = QString::fromStdString(v["keys"][0]["addresses"]["regtest"].get<std::string>());
+        const QString mainSqb = QString::fromStdString(v["keys"][0]["addresses"]["main"].get<std::string>());
+        const QString taddr  = "s1" + QString(33, '3');
+        node->results["getaddressesbyaccount"] = json::array({ taddr.toStdString(), bonsai.toStdString(), mainSqb.toStdString() });
+        node->results["listunspent"] = json::array({
+            { {"address", taddr.toStdString()}, {"txid", QString(64, 'b').toStdString()}, {"amount", 1.0}, {"confirmations", 10}, {"spendable", true} },
+            { {"address", bonsai.toStdString()}, {"txid", QString(64, 'c').toStdString()}, {"amount", 1.25}, {"confirmations", 10}, {"spendable", true} },
+        });
+
+        open();
+        QTRY_VERIFY(w->getRPC()->getModel()->getAllTAddresses().contains(taddr));
+        const QList<QString> listed = w->getRPC()->getModel()->getAllTAddresses();
+        QVERIFY(!listed.contains(bonsai));
+        QVERIFY(!listed.contains(mainSqb));
+
+        w->ui->rdioTAddr->setChecked(true);
+        w->updateTAddrCombo(true);
+        QStringList receive;
+        for (int i = 0; i < w->ui->listReceiveAddresses->count(); i++)
+            receive << w->ui->listReceiveAddresses->itemText(i);
+        QVERIFY(receive.contains(taddr));
+        QVERIFY(!receive.contains(bonsai));
+        QVERIFY(!receive.contains(mainSqb));
+        QVERIFY(!receive.contains(bonsai + " (Bonsai)"));
     }
 
     void balancesAndHistoryShowBonsai() {
