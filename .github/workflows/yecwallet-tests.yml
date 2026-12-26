@@ -194,6 +194,25 @@ jobs:
       # Every registered suite (CMakeLists.txt): the Yellowback tab, the node-compatibility calls
       # against a loopback mock node (an ephemeral port, so the suites run in parallel), and the
       # data directory upgrade check (audit F-6).
+      # multisig_live_test needs a ycashd: ycash6's node-bin artifact (its yellowback-tests run on upgrade/pqready,
+      # built on ubuntu-22.04), downloaded, never built here. Found: YCASHD and YECWALLET_LIVE_REQUIRED are set,
+      # and the test fails without a working node. Not found: the test skips, and the summary says so.
+      - name: Fetch ycash6's ycashd (node-bin of upgrade/pqready)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          runs=$(gh run list -R "$NODE_REPO_YCASH6" -w yellowback-tests.yml -b upgrade/pqready -s success -L 10 \
+            --json databaseId,event -q '.[] | select(.event == "push" or .event == "schedule" or .event == "workflow_dispatch") | .databaseId' || true)
+          for r in $runs; do
+            if gh run download "$r" -R "$NODE_REPO_YCASH6" -n node-bin -D "$RUNNER_TEMP/node-bin" 2>/dev/null \
+               && tar xzf "$RUNNER_TEMP/node-bin/node-bin.tgz" -C "$RUNNER_TEMP/node-bin" src/ycashd; then
+              { echo "YCASHD=$RUNNER_TEMP/node-bin/src/ycashd"; echo "YECWALLET_LIVE_REQUIRED=1"; } >> "$GITHUB_ENV"
+              echo "- multisig_live_test: ycashd from \`$NODE_REPO_YCASH6\` run $r (node-bin)" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "- multisig_live_test: no node-bin of $NODE_REPO_YCASH6 upgrade/pqready found; the test skips" >> "$GITHUB_STEP_SUMMARY"
       - name: Run the QTest suites offscreen (ctest)
         run: ctest --test-dir build --output-on-failure -j3
       - name: Upload the test log on failure

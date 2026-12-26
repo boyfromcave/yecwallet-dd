@@ -34,6 +34,8 @@ static QString findYcashd() {
     return QString();
 }
 
+static const int STEP = 10000;      // each button's result, in ms: an unwired button fails in seconds
+
 static int freePort() {
     QTcpServer s;
     s.listen(QHostAddress::LocalHost, 0);
@@ -102,7 +104,12 @@ class MultisigLiveTest : public QObject {
 private slots:
     void initTestCase() {
         ycashd = findYcashd();
-        if (ycashd.isEmpty()) QSKIP("no ycashd: set YCASHD, or build wt/b7-wallet-all/src/ycashd");
+        if (ycashd.isEmpty()) {
+            // Where a node is provided (the CI job that fetches one sets YECWALLET_LIVE_REQUIRED), a missing one is a failure
+            if (!qEnvironmentVariableIsEmpty("YECWALLET_LIVE_REQUIRED"))
+                QFAIL("YECWALLET_LIVE_REQUIRED is set but no executable ycashd: set YCASHD");
+            QSKIP("no ycashd: set YCASHD, or build wt/b7-wallet-all/src/ycashd");
+        }
         QVERIFY(dir.isValid());
         QCoreApplication::setOrganizationName("yecwallet-test");
         QCoreApplication::setApplicationName("multisig-live-test");
@@ -157,19 +164,19 @@ private slots:
     void createSignSend() {
         // Create: "My key", two more keys of the node, Make, Save
         button("btnMyKey")->click();
-        QTRY_VERIFY_WITH_TIMEOUT(!get<QLineEdit>("txtMyKey")->text().isEmpty(), 60000);
+        QTRY_VERIFY2_WITH_TIMEOUT(!get<QLineEdit>("txtMyKey")->text().isEmpty(), "My key: no key shown", STEP);
         for (int i = 0; i < 2; ++i) {
             const Answer k = call("pqmultisig_newkey");
             QVERIFY(k.error.is_null());
             get<QLineEdit>("txtKey")->setText(QString::fromStdString(k.result["address"].get<std::string>()));
             button("btnAddKey")->click();
         }
-        QTRY_VERIFY_WITH_TIMEOUT(button("btnMake")->isEnabled(), 60000);
+        QTRY_VERIFY2_WITH_TIMEOUT(button("btnMake")->isEnabled(), "Add key: Make stays off", STEP);
         button("btnMake")->click();
-        QTRY_VERIFY_WITH_TIMEOUT(button("btnSaveRecord")->isEnabled(), 60000);
+        QTRY_VERIFY2_WITH_TIMEOUT(button("btnSaveRecord")->isEnabled(), "Make: no address made", STEP);
         toSave = dir.filePath("shared.json");
         button("btnSaveRecord")->click();
-        QTRY_VERIFY_WITH_TIMEOUT(!get<QLineEdit>("txtAddress")->text().isEmpty(), 60000);
+        QTRY_VERIFY2_WITH_TIMEOUT(!get<QLineEdit>("txtAddress")->text().isEmpty(), "Save: the address is not shown", STEP);
         const QString shared = get<QLineEdit>("txtAddress")->text();
         QVERIFY(shared.startsWith("rqk"));
 
@@ -190,18 +197,20 @@ private slots:
         pay->setItem(0, 0, new QTableWidgetItem(QString::fromStdString(to.result.get<std::string>())));
         pay->setItem(0, 1, new QTableWidgetItem("0.5"));
         get<QSpinBox>("spinExpiry")->setValue(1152);
-        QTRY_VERIFY_WITH_TIMEOUT(button("btnNewPayment")->isEnabled(), 60000);
+        QTRY_VERIFY2_WITH_TIMEOUT(button("btnNewPayment")->isEnabled(), "Pay: New payment stays off", STEP);
         button("btnNewPayment")->click();
-        QTRY_VERIFY_WITH_TIMEOUT(button("btnSign")->isEnabled(), 120000);
+        QTRY_VERIFY2_WITH_TIMEOUT(button("btnSign")->isEnabled(), "New payment: no payment to sign", STEP);
         QVERIFY(!button("btnSend")->isEnabled());
+        QVERIFY2(text("lblProgress").contains("0 of 3 signed"), qPrintable(text("lblProgress")));
 
         // Sign: this wallet holds all three keys, so one click gives k signatures
         button("btnSign")->click();
-        QTRY_VERIFY_WITH_TIMEOUT(button("btnSend")->isEnabled(), 120000);
+        QTRY_VERIFY2_WITH_TIMEOUT(text("lblProgress").contains("3 of 3 signed"), qPrintable("Sign: " + text("lblProgress")), STEP);
+        QVERIFY(button("btnSend")->isEnabled());
 
         // Send
         button("btnSend")->click();
-        QTRY_VERIFY_WITH_TIMEOUT(text("lblReviewStatus").contains("Sent. Transaction: "), 120000);
+        QTRY_VERIFY2_WITH_TIMEOUT(text("lblReviewStatus").contains("Sent. Transaction: "), qPrintable("Send: " + text("lblReviewStatus")), STEP);
         const QString txid = text("lblReviewStatus").section("Sent. Transaction: ", 1).left(64);
         const Answer mem = call("getrawmempool");
         QVERIFY(mem.error.is_null());

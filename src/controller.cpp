@@ -649,7 +649,13 @@ void Controller::updateHeldYugen() {
 // ycashd and yewd make the account with the wallet's first Yugen address, and until then answer 0 without
 // an error: also for a wallet that was restored from its phrase and has money there. So a 0 counts only
 // from a wallet with a Yugen address. One that never used Yugen looks the same, and is not told of a loss.
-QString Controller::pqBalanceText(const json& own, const json& withWatchOnly) {
+qint64 Controller::sharedBalance(const QList<Multisig::Account>& accounts) {
+    qint64 sum = 0;
+    for (const auto& a : accounts) sum += a.balance + a.unconfirmed;
+    return sum;
+}
+
+QString Controller::pqBalanceText(const json& own, qint64 shared) {
     auto amount = [](const json& r) -> std::optional<qint64> {
         if (!r.is_object()) return std::nullopt;
         const auto it = r.find("transparent_pq");
@@ -659,9 +665,9 @@ QString Controller::pqBalanceText(const json& own, const json& withWatchOnly) {
         if (!ok || v < 0) return std::nullopt;
         return std::optional<qint64>(qRound64(v * 1e8));
     };
-    const auto mine = amount(own), all = amount(withWatchOnly);
+    const auto mine = amount(own);
     if (!mine) return QString();
-    const qint64 shared = all && *all > *mine ? *all - *mine : 0;
+    if (shared < 0) shared = 0;
     QString text = Settings::getZECDisplayFormat((*mine + shared) / 1e8);
     if (shared > 0)
         text += " " + QObject::tr("(of which %1 on shared addresses: needs co-signers, not in the spendable total)")
@@ -779,10 +785,9 @@ void Controller::refreshBalances(int height) {
             showShieldedBalance();
             ui->balTransparent->setText(Settings::getZECDisplayFormat(balT));
             ui->balTransparent->setToolTip(Settings::getZECDisplayFormat(balT));
-            zrpc->fetchBalanceWithWatchOnly([=, this](json all) {
-                if (round != balanceRound) return;
-                main->setPqBalanceText(pqBalanceText(reply, all));
-            });
+            // only the addresses the shared-address tab lists, never other watch-only coins
+            const qint64 shared = main->multisigTab != nullptr ? sharedBalance(main->multisigTab->accounts()) : 0;
+            main->setPqBalanceText(pqBalanceText(reply, shared));
         });
     });
 

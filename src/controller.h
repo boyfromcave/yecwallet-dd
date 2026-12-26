@@ -2,6 +2,7 @@
 #define RPCCLIENT_H
 
 #include "precompiled.h"
+#include "multisig.h"
 
 #include "datamodel.h"
 #include "balancestablemodel.h"
@@ -108,9 +109,11 @@ public:
         bool restoring;                     // from its phrase
         bool locked;                        // the node answers with the account as it was at the last unlock
     };
-    // The Balance tab's post-quantum line from z_gettotalbalance 0 (own) and 0 true (with the shared addresses).
-    // Empty when the node reports no post-quantum split.
-    static QString pqBalanceText(const json& own, const json& withWatchOnly);
+    // The Balance tab's post-quantum line: transparent_pq of z_gettotalbalance 0 (own coins) plus `shared`, the
+    // coins of this wallet's shared addresses (pqmultisig_list, in zatoshi). Empty when the node reports no split.
+    static QString pqBalanceText(const json& own, qint64 shared);
+    // The coins of the shared addresses the shared-address tab lists (balance and unconfirmed), in zatoshi
+    static qint64 sharedBalance(const QList<Multisig::Account>& accounts);
     static ShieldedText shieldedText(const json& reply, const FeatureGate& gate, bool showUpcoming,
                                      const std::optional<HeldYugen>& held, const YugenWallet& wallet);
     bool isEmbedded() { return ezcashd != nullptr; }

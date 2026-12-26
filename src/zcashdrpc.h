@@ -58,7 +58,6 @@ public:
     void setMigrationStatus(bool enabled);
 
     void fetchBalance(const std::function<void(json)>& cb);
-    void fetchBalanceWithWatchOnly(const std::function<void(json)>& cb);   // z_gettotalbalance 0 true: shared addresses too
 
     void createNewZaddr(bool sapling, const std::function<void(json)>& cb);
     // `type`: "pq" or "pqslh" for a post-quantum address; null for an ordinary one
