@@ -391,6 +391,46 @@ private slots:
         QCOMPARE(refusalTo(from, bonsai), QString());
         QVERIFY(refusalTo(bonsai, from).contains("does not spend"));
     }
+    // CL-5 step 2: the payee names its scheme by the third character; a ybb... string is no YED address.
+    void payeeSchemeTableAndNoBonsaiYed() {
+        const QString tail(50, 'A');
+        QCOMPARE(YellowbackController::describePayee("rqb" + tail), "rqb" + tail + " (post-quantum, Bonsai)");
+        QCOMPARE(YellowbackController::describePayee("tqk" + tail), "tqk" + tail + " (post-quantum, shared, FN-DSA-512)");
+        QCOMPARE(YellowbackController::describePayee("sqf" + tail), "sqf" + tail + " (post-quantum, FN-DSA-512)");
+        for (const QString net : { "main", "test", "regtest" }) {
+            const QString yb = net == "main" ? "ybb" : net == "test" ? "ytb" : "yrb";
+            QVERIFY2(!YellowbackController::looksLikeYellowbackAddressOn(net, yb + tail), qPrintable(net));
+            QVERIFY(YellowbackController::looksLikeYellowbackAddressOn(net, (net == "main" ? "ybf" : net == "test" ? "ytf" : "yrf") + tail));
+        }
+    }
+
+    // CL-5 step 3: the tab is "Bonsai (test networks only)", never on mainnet, and shows the node's signature count.
+    void bonsaiTestNetworksOnlyWithSignatureCount() {
+        const QString bonsai = QString::fromStdString(bonsaiVectors()["keys"][0]["addresses"]["regtest"].get<std::string>());
+        json on = fixture("beta7-regtest-before-use");
+        on["pqfeatures"]["bonsai"]["nextblock"] = true;
+        node->results["getblockchaininfo"] = on;
+        node->results["validateaddress"] = { {"isvalid", true}, {"address", bonsai.toStdString()}, {"pqscheme", 3},
+                                             {"pqsignatures", { {"used", 1100000}, {"limit", 2097152}, {"mode", "regular"}, {"exact", true} }} };
+        node->results["getnewaddress"] = bonsai.toStdString();
+        open();
+        QTRY_VERIFY(hasBonsaiTab());
+        const int at = w->ui->tabWidget->indexOf(w->bonsaiTab);
+        QCOMPARE(w->ui->tabWidget->tabText(at), QString("Bonsai (test networks only)"));
+        w->bonsaiTab->findChild<QPushButton*>("btnBonsaiNewAddr")->click();
+        auto* sigs = w->bonsaiTab->findChild<QLabel*>("lblBonsaiSignatures");
+        QTRY_VERIFY(sigs->text().contains("1100000 of 2097152 signatures used"));
+        QVERIFY(sigs->text().contains("warning"));
+        QVERIFY(!BonsaiTab::signaturesText(bonsai, 1048575, 2097152).contains("warning"));
+        QVERIFY(BonsaiTab::signaturesText(bonsai, 1048576, 2097152).contains("warning"));
+
+        json main = on;
+        main["chain"] = "main";
+        node->results["getblockchaininfo"] = main;
+        w->getRPC()->refresh();
+        QTRY_COMPARE(gate().chain(), QString("main"));
+        QTRY_VERIFY(!hasBonsaiTab());
+    }
 };
 
 QTEST_MAIN(BonsaiTest)

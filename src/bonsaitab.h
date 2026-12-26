@@ -17,6 +17,10 @@ public:
 
     void setController(Controller* rpc);
     void refresh();
+    // Bonsai is for the test networks only: on while the node reports it on, never on mainnet
+    static bool offered(const FeatureGate& gate);
+    // The node's signature count of a key (validateaddress pqsignatures): "used of limit", with a warning from half
+    static QString signaturesText(const QString& addr, qint64 used, qint64 limit);
 
 private:
     Controller* rpc = nullptr;
@@ -24,6 +28,9 @@ private:
     QLabel*     current = nullptr;
     QListWidget* list = nullptr;
     QPushButton* btnNew = nullptr;
+    QLabel*     sigs = nullptr;
+    int         gen = 0;            // a reply of an earlier refresh is dropped
+    void askSignatures(const QStringList& addrs);
 };
 
 #endif

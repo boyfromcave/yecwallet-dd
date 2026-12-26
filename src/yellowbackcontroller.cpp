@@ -1100,10 +1100,17 @@ bool YellowbackController::isPqYecAddressOn(const QString& network, const QStrin
 
 QString YellowbackController::describePayee(const QString& addr) {
     const QString a = addr.trimmed();
-    static const QRegularExpression pq("^[str]q([fs])[1-9A-HJ-NP-Za-km-z]{50}$");
+    // The scheme letter, third character: f FN-DSA-512, s SLH-DSA-SHA2-128s, b Bonsai, k a shared address (Falcon keys)
+    static const QRegularExpression pq("^[str]q([fsbk])[1-9A-HJ-NP-Za-km-z]{50}$");
     const QRegularExpressionMatch m = pq.match(a);
     if (!m.hasMatch()) return addr;
-    return tr("%1 (post-quantum, %2)").arg(a, m.captured(1) == "f" ? QStringLiteral("FN-DSA-512") : QStringLiteral("SLH-DSA-SHA2-128s"));
+    static const QHash<QString, QString> schemes = {
+        { "f", QStringLiteral("FN-DSA-512") },
+        { "s", QStringLiteral("SLH-DSA-SHA2-128s") },
+        { "b", QStringLiteral("Bonsai") },
+        { "k", QStringLiteral("shared, FN-DSA-512") },
+    };
+    return tr("%1 (post-quantum, %2)").arg(a, schemes.value(m.captured(1)));
 }
 
 bool YellowbackController::isPqYecAddress(const QString& addr) const {

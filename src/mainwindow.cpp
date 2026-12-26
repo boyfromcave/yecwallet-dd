@@ -1493,11 +1493,11 @@ void MainWindow::updatePqFeaturesShown() {
     }
     if (bonsaiTab != nullptr) {
         bonsaiTab->refresh();
-        const bool on = rpc->getFeatureGate()->isActive(FeatureGate::BONSAI);
+        const bool on = BonsaiTab::offered(*rpc->getFeatureGate());
         const int at = ui->tabWidget->indexOf(bonsaiTab);
         if (on && at == -1)
             ui->tabWidget->insertTab(ui->tabWidget->indexOf(yellowbackTab) == -1 ? ui->tabWidget->count() : ui->tabWidget->indexOf(yellowbackTab),
-                                     bonsaiTab, tr("Bonsai"));
+                                     bonsaiTab, tr("Bonsai (test networks only)"));
         else if (!on && at != -1)
             ui->tabWidget->removeTab(at);
     }
