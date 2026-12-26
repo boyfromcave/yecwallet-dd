@@ -52,3 +52,12 @@ fa1fcfcadf44e0951c95f49f201915c2c39de4b4:tests/yellowbacktab_test.cpp:generic-ap
 10694f102ca1d8d67a4bf4ca38552e4680ddf2c6:tests/multisig_test.cpp:generic-api-key:43
 10694f102ca1d8d67a4bf4ca38552e4680ddf2c6:tests/multisig_test.cpp:generic-api-key:44
 10694f102ca1d8d67a4bf4ca38552e4680ddf2c6:tests/multisig_test.cpp:generic-api-key:45
+
+# tests/data/pq_bonsai_vectors.json: the shared Bonsai address vectors (scheme 3): public key hashes, no secrets;
+# matched by generic-api-key. Checked 2026-12-26.
+7ec8843f01fb86a303b95630d30aa7a36ba307e8:tests/data/pq_bonsai_vectors.json:generic-api-key:15
+7ec8843f01fb86a303b95630d30aa7a36ba307e8:tests/data/pq_bonsai_vectors.json:generic-api-key:32
+7ec8843f01fb86a303b95630d30aa7a36ba307e8:tests/data/pq_bonsai_vectors.json:generic-api-key:49
+7ec8843f01fb86a303b95630d30aa7a36ba307e8:tests/data/pq_bonsai_vectors.json:generic-api-key:66
+7ec8843f01fb86a303b95630d30aa7a36ba307e8:tests/data/pq_bonsai_vectors.json:generic-api-key:83
+7ec8843f01fb86a303b95630d30aa7a36ba307e8:tests/data/pq_bonsai_vectors.json:generic-api-key:100
