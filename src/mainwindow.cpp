@@ -1418,9 +1418,35 @@ void MainWindow::setupYellowbackTab() {
         const int after = ui->verticalLayout->indexOf(ui->horizontalLayout_18);
         ui->verticalLayout->insertLayout(after < 0 ? ui->verticalLayout->count() : after + 1 + (balYed != nullptr && value != &balYed ? 1 : 0), row);
     };
+    // Post-quantum coins: the node's z_gettotalbalance split, shared (Falcon multisig) addresses counted too
+    {
+        auto* row = new QHBoxLayout();
+        auto* label = new QLabel(tr("Post-quantum"), ui->tab);
+        label->setFont(ui->label_15->font());
+        balPq = new QLabel("-", ui->tab);
+        balPq->setObjectName("balPq");
+        balPq->setFont(ui->balTotalUsd->font());
+        balPq->setAlignment(ui->balTotalUsd->alignment());
+        balPq->setWordWrap(true);
+        balPq->setToolTip(tr("Coins on post-quantum addresses, shared (k of n) addresses included. Coins of a shared address move only when k co-signers sign."));
+        balPq->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        row->addWidget(label);
+        row->addStretch();
+        row->addWidget(balPq);
+        pqRows = { label, balPq };
+        for (QWidget* w : pqRows) w->hide();
+        const int after = ui->verticalLayout->indexOf(ui->horizontalLayout_18);
+        ui->verticalLayout->insertLayout(after < 0 ? ui->verticalLayout->count() : after + 1, row);
+    }
     addRow(tr("Yellowback (YED)"), &balYed, tr("Your confirmed YED balance, from the Yellowback tab's own ledger. One YED is one US dollar."));
     addRow(tr("YEC in vaults"), &balVaultCollateral, tr("YEC locked as collateral in your active vaults. It returns to you when you redeem; it is not part of the spendable balance above."));
     updateYellowbackBalanceLines();
+}
+
+void MainWindow::setPqBalanceText(const QString& text) {
+    if (balPq == nullptr) return;
+    balPq->setText(text);
+    for (QWidget* w : pqRows) w->setVisible(!text.isEmpty());
 }
 
 void MainWindow::updateMultisigShown() {

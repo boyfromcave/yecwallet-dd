@@ -372,6 +372,20 @@ void ZcashdRPC::fetchBalance(const std::function<void(json)>& cb) {
     conn->doRPCWithDefaultErrorHandling(payload, cb);
 }
 
+void ZcashdRPC::fetchBalanceWithWatchOnly(const std::function<void(json)>& cb) {
+    if (conn == nullptr)
+        return;
+
+    json payload = {
+        {"jsonrpc", "1.0"},
+        {"id", "someid"},
+        {"method", "z_gettotalbalance"},
+        {"params", {0, true}}       // watch-only included: the node counts Falcon multisig coins as post-quantum (FN-DSA-512)
+    };
+
+    conn->doRPCWithDefaultErrorHandling(payload, cb);
+}
+
 void ZcashdRPC::fetchTransactions(const std::function<void(json)>& cb) {
     if (conn == nullptr)
         return;

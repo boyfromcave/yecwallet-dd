@@ -211,6 +211,7 @@ void Controller::noConnection() {
     balanceReply  = nullptr;
     balanceHeight = balanceAsked = -1;
     balanceRound++;
+    main->setPqBalanceText(QString());
     ui->balSheilded->setText("");
     ui->balTransparent->setText("");
     ui->balTotal->setText("");
@@ -648,6 +649,26 @@ void Controller::updateHeldYugen() {
 // ycashd and yewd make the account with the wallet's first Yugen address, and until then answer 0 without
 // an error: also for a wallet that was restored from its phrase and has money there. So a 0 counts only
 // from a wallet with a Yugen address. One that never used Yugen looks the same, and is not told of a loss.
+QString Controller::pqBalanceText(const json& own, const json& withWatchOnly) {
+    auto amount = [](const json& r) -> std::optional<qint64> {
+        if (!r.is_object()) return std::nullopt;
+        const auto it = r.find("transparent_pq");
+        if (it == r.end() || !it->is_string()) return std::nullopt;
+        bool ok = false;
+        const double v = QString::fromStdString(it->get<std::string>()).toDouble(&ok);
+        if (!ok || v < 0) return std::nullopt;
+        return std::optional<qint64>(qRound64(v * 1e8));
+    };
+    const auto mine = amount(own), all = amount(withWatchOnly);
+    if (!mine) return QString();
+    const qint64 shared = all && *all > *mine ? *all - *mine : 0;
+    QString text = Settings::getZECDisplayFormat((*mine + shared) / 1e8);
+    if (shared > 0)
+        text += " " + QObject::tr("(of which %1 on shared addresses: needs co-signers, not in the spendable total)")
+                          .arg(Settings::getZECDisplayFormat(shared / 1e8));
+    return text;
+}
+
 Controller::ShieldedText Controller::shieldedText(const json& reply, const FeatureGate& gate, bool showUpcoming,
                                                   const std::optional<HeldYugen>& held, const YugenWallet& wallet) {
     const double sapling = amountIn(reply, "private");
@@ -758,6 +779,10 @@ void Controller::refreshBalances(int height) {
             showShieldedBalance();
             ui->balTransparent->setText(Settings::getZECDisplayFormat(balT));
             ui->balTransparent->setToolTip(Settings::getZECDisplayFormat(balT));
+            zrpc->fetchBalanceWithWatchOnly([=, this](json all) {
+                if (round != balanceRound) return;
+                main->setPqBalanceText(pqBalanceText(reply, all));
+            });
         });
     });
 

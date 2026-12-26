@@ -108,6 +108,9 @@ public:
         bool restoring;                     // from its phrase
         bool locked;                        // the node answers with the account as it was at the last unlock
     };
+    // The Balance tab's post-quantum line from z_gettotalbalance 0 (own) and 0 true (with the shared addresses).
+    // Empty when the node reports no post-quantum split.
+    static QString pqBalanceText(const json& own, const json& withWatchOnly);
     static ShieldedText shieldedText(const json& reply, const FeatureGate& gate, bool showUpcoming,
                                      const std::optional<HeldYugen>& held, const YugenWallet& wallet);
     bool isEmbedded() { return ezcashd != nullptr; }

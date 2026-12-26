@@ -19,6 +19,7 @@
 #include <QTextEdit>
 
 #include "connection.h"
+#include "controller.h"
 #include "featuregate.h"
 #include "multisig.h"
 #include "multisigrpc.h"
@@ -226,6 +227,19 @@ private slots:
         QVERIFY2(logged.isEmpty(), qPrintable(logged.join("\n")));      // these screens write no log at all
         seen.clear(); logged.clear();
         tab.reset(); gate.reset(); node.reset();
+    }
+
+    // The Balance tab's post-quantum line: Falcon multisig coins count, but are named as needing co-signers
+    void pqBalanceLine() {
+        const json own  = { {"transparent", "3.00"}, {"transparent_pq", "1.25"} };
+        const json all  = { {"transparent", "8.00"}, {"transparent_pq", "6.25"} };
+        const QString t = Controller::pqBalanceText(own, all);
+        QVERIFY2(t.contains("6.25"), qPrintable(t));
+        QVERIFY(t.contains("of which 5.00") || t.contains("of which 5 "));
+        QVERIFY(t.contains("needs co-signers, not in the spendable total"));
+        QVERIFY(!Controller::pqBalanceText(own, own).contains("shared"));
+        QVERIFY(Controller::pqBalanceText(own, own).contains("1.25"));
+        QVERIFY(Controller::pqBalanceText(json{ {"transparent", "3.00"} }, all).isEmpty());
     }
 
     // ── The model ─────────────────────────────────────────────────────────────────────────
