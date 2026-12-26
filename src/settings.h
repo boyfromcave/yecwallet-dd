@@ -137,11 +137,12 @@ public:
     static QString    paymentURIPretty(PaymentURI);
 
     static bool    isZAddress(QString addr);
-    static bool    isTAddress(QString addr);       // not a post-quantum one: its fee, change and calls differ
+    static bool    isTAddress(QString addr);       // not a post-quantum or Bonsai one: its fee, change and calls differ
     // A post-quantum address of plain YEC: sqf/sqs, tqf/tqs, rqf/rqs (53 characters); spent as in pqspend.h
     static bool    isPQTAddress(QString addr);
-    // Bonsai (scheme 3, 6.25.0-beta7): sqb / tqb / rqb, 53 characters. Display in balances and history;
-    // a payment to one is allowed only when the node reports Bonsai on.
+    // Bonsai (scheme 3, 6.25.0-beta7): Base58Check, 3-byte version 4ddc8c / 4f64a1 / 4c5477
+    // (sqb / tqb / rqb). Display in balances and history; a payment to one is allowed only
+    // when the node reports Bonsai on.
     static bool    isBonsaiAddress(QString addr);
     static bool    isYugenAddress(QString addr);   // Yugen (ruling 14): yqf/yqtf/yqrf, paid through z_sendmany
     // History and balances: the address, with " (Bonsai)" when it is one
