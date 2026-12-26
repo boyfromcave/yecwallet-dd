@@ -2,6 +2,9 @@
 #include "settings.h"
 #include "yellowbackrpc.h"
 
+#include <QCryptographicHash>
+#include <algorithm>
+
 Settings* Settings::instance = nullptr;
 
 Settings* Settings::init() {    
@@ -95,6 +98,48 @@ bool Settings::isPQTAddress(QString addr) {
     return pqt.match(addr).hasMatch();
 }
 
+// Base58Check payload without the checksum; empty when the text or the checksum is wrong.
+static QByteArray bonsaiBase58Check(const QString& text) {
+    static const char B58[] = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+    if (text.size() > 128) return {};
+    QByteArray big;                             // little-endian
+    int zeros = 0;
+    for (QChar c : text) {
+        const char* at = c.unicode() > 0 && c.unicode() < 128 ? strchr(B58, c.toLatin1()) : nullptr;
+        if (at == nullptr) return {};
+        int carry = int(at - B58);
+        if (carry == 0 && big.isEmpty()) { ++zeros; continue; }
+        for (char& b : big) {
+            carry += 58 * uchar(b);
+            b = char(carry & 0xff);
+            carry >>= 8;
+        }
+        while (carry > 0) { big.append(char(carry & 0xff)); carry >>= 8; }
+    }
+    std::reverse(big.begin(), big.end());
+    big.prepend(QByteArray(zeros, '\0'));
+    if (big.size() < 5) return {};
+    const QByteArray payload = big.left(big.size() - 4);
+    const QByteArray sum = QCryptographicHash::hash(
+        QCryptographicHash::hash(payload, QCryptographicHash::Sha256), QCryptographicHash::Sha256).left(4);
+    if (sum != big.right(4)) return {};
+    return payload;
+}
+
+bool Settings::isBonsaiAddress(QString addr) {
+    // Version bytes, not the prefix alone: 4ddc8c main, 4f64a1 test, 4c5477 regtest (bonsai.md 4)
+    const QByteArray data = bonsaiBase58Check(addr);
+    if (data.size() != 35) return false;
+    const QByteArray version = data.left(3);
+    return version == QByteArray::fromHex("4ddc8c")
+        || version == QByteArray::fromHex("4f64a1")
+        || version == QByteArray::fromHex("4c5477");
+}
+
+QString Settings::displayAddress(QString addr) {
+    return isBonsaiAddress(addr) ? addr + " (Bonsai)" : addr;
+}
+
 bool Settings::isYugenAddress(QString addr) {
     // Bech32m, HRP yqf (main), yqtf (test), yqrf (regtest); the length varies (short ~66 to full ~2,660).
     // yqk/yqtk/yqrk (Falcon-1024) are left out until the node pays them; the node refuses them anyway.
@@ -103,7 +148,7 @@ bool Settings::isYugenAddress(QString addr) {
 }
 
 bool Settings::isTAddress(QString addr) {
-    if (!isValidAddress(addr) || isPQTAddress(addr))
+    if (!isValidAddress(addr) || isPQTAddress(addr) || isBonsaiAddress(addr))
         return false;
         
     return addr.startsWith("s");
@@ -481,7 +526,7 @@ bool Settings::isValidAddress(QString addr) {
     QRegularExpression zrsexp("^yregtestsapling[a-z0-9]{76}$", QRegularExpression::CaseInsensitiveOption);   // regtest Sapling
     QRegularExpression texp("^s[a-z0-9]{34}$", QRegularExpression::CaseInsensitiveOption);
 
-    if (isYugenAddress(addr) || isPQTAddress(addr)) return true;   // checked first: a short yq... could fit zsexp
+    if (isYugenAddress(addr) || isPQTAddress(addr) || isBonsaiAddress(addr)) return true;   // checked first: a short yq... could fit zsexp
     return  zcexp.match(addr).hasMatch()  || texp.match(addr).hasMatch() ||
             ztsexp.match(addr).hasMatch() || zsexp.match(addr).hasMatch() || zrsexp.match(addr).hasMatch();
 }

@@ -158,8 +158,11 @@ void MainWindow::updateFromCombo() {
 
     // Add all the addresses into the inputs combo box
     while (i != rpc->getModel()->getAllBalances().constEnd()) {
-        ui->inputsCombo->addItem(i.key(), i.value());
-        if (i.key() == lastFromAddr) ui->inputsCombo->setCurrentText(i.key());
+        // Bonsai coins are shown on the Balances tab; this wallet does not spend them
+        if (!Settings::isBonsaiAddress(i.key())) {
+            ui->inputsCombo->addItem(i.key(), i.value());
+            if (i.key() == lastFromAddr) ui->inputsCombo->setCurrentText(i.key());
+        }
 
         ++i;
     }
@@ -879,7 +882,9 @@ void MainWindow::showNotSent(const QString& text) {
 }
 
 QString MainWindow::doSendTxValidations(Tx tx) {
-    if (!Settings::isValidAddress(tx.fromAddr)) return QString(tr("From Address is Invalid"));    
+    if (!Settings::isValidAddress(tx.fromAddr)) return QString(tr("From Address is Invalid"));
+    if (Settings::isBonsaiAddress(tx.fromAddr))
+        return tr("Bonsai coins are shown in the wallet; this wallet does not spend them.");    
 
     for (auto toAddr : tx.toAddrs) {
         // An address of an upgrade that this network does not have yet, or of another network

@@ -371,6 +371,7 @@ void Controller::getInfoThenRefresh(bool force) {
             yellowback->chainRead();
             updateHeldYugen();
             showShieldedBalance();
+            main->updatePqFeaturesShown();
 
             Settings::getInstance()->setSyncing(isSyncing);
             Settings::getInstance()->setBlockNumber(blockNumber);
