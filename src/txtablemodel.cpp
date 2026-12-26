@@ -169,7 +169,7 @@ void TxTableModel::updateAllData() {
                     if (addr.trimmed().isEmpty()) 
                         return "(Shielded)";
                     else 
-                        return addr;
+                        return Settings::displayAddress(addr);
                 }
         case Column::Time: return timeText(dat.datetime);
         case Column::Confirmations: return QString::number(dat.confirmations);
@@ -193,7 +193,7 @@ void TxTableModel::updateAllData() {
                     if (addr.trimmed().isEmpty()) 
                         return "(Shielded)";
                     else 
-                        return addr;
+                        return Settings::displayAddress(addr);
                 }
         case Column::Time: return timeText(modeldata->at(index.row()).datetime);
         case Column::Confirmations: return QString("%1 Network Confirmations").arg(QString::number(dat.confirmations));

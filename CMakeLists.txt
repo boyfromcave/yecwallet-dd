@@ -92,6 +92,7 @@ set(APP_SOURCES
     src/zcashdrpc.cpp
     src/multisig.cpp
     src/multisigtab.cpp
+    src/bonsaitab.cpp
     # Yellowback
     src/yellowbackcontroller.cpp
     src/yellowbackmodels.cpp
@@ -132,6 +133,7 @@ set(APP_HEADERS
     src/multisig.h
     src/multisigrpc.h
     src/multisigtab.h
+    src/bonsaitab.h
     src/nodecompat.h
     src/nodedatacheck.h
     src/yellowbackrpc.h
@@ -351,7 +353,8 @@ if(TARGET Qt6::Test AND NOT QT_STATIC)
     # network does not have, has scheduled or has active.
     # multisig_test: the shared-address screens against the contract's answers (tests/data/multisig).
     # pqspend_test: sending, Max and shielding from a post-quantum address, against the same kind of mock.
-    foreach(test_name yellowback_test nodecompat_test nodedatacheck_test connection_test featuregate_test hideinactive_test multisig_test pqspend_test)
+    # bonsai_test: rpcversion 15, pqfeatures, Bonsai addresses from the node's vectors.
+    foreach(test_name yellowback_test nodecompat_test nodedatacheck_test connection_test featuregate_test hideinactive_test multisig_test pqspend_test bonsai_test)
         if(test_name STREQUAL "yellowback_test")
             set(test_source tests/yellowbacktab_test.cpp)
         else()

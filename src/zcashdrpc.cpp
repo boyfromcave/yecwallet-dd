@@ -288,6 +288,20 @@ void ZcashdRPC::createNewTaddr(const std::function<void(json)>& cb, const char* 
     conn->doRPCWithDefaultErrorHandling(payload, cb);
 }
 
+void ZcashdRPC::createNewBonsaiAddr(const std::function<void(json)>& cb) {
+    if (conn == nullptr)
+        return;
+
+    json payload = {
+        {"jsonrpc", "1.0"},
+        {"id", "someid"},
+        {"method", "getnewaddress"},
+        {"params", { "pqbonsai" }},
+    };
+
+    conn->doRPCWithDefaultErrorHandling(payload, cb);
+}
+
 void ZcashdRPC::fetchZPrivKey(QString addr, const std::function<void(json)>& cb) {
     if (conn == nullptr)
         return;

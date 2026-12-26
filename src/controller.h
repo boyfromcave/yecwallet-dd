@@ -114,6 +114,7 @@ public:
 
     void createNewZaddr(bool sapling, const std::function<void(json)>& cb) { zrpc->createNewZaddr(sapling, cb); }
     void createNewTaddr(const std::function<void(json)>& cb, const char* type = nullptr) { zrpc->createNewTaddr(cb, type); }
+    void createNewBonsaiAddr(const std::function<void(json)>& cb) { zrpc->createNewBonsaiAddr(cb); }
 
     void validateAddress(QString address, const std::function<void(json)>& cb) { zrpc->validateAddress(address, cb); }
 

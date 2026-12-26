@@ -62,6 +62,7 @@ public:
     void createNewZaddr(bool sapling, const std::function<void(json)>& cb);
     // `type`: "pq" or "pqslh" for a post-quantum address; null for an ordinary one
     void createNewTaddr(const std::function<void(json)>& cb, const char* type = nullptr);
+    void createNewBonsaiAddr(const std::function<void(json)>& cb);
     
     void refreshRescanStatus(const std::function<void(json)>& cb);
     void rescanBlockchain(int startHeight, const std::function<void(json)>& cb);
