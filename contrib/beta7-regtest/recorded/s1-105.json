@@ -3,7 +3,7 @@
  "blocks": 105,
  "initial_block_download_complete": true,
  "headers": 105,
- "bestblockhash": "03d0f87f5bb34e08e8a6646106e86e969e9894219e3b734c89386e33f43b9fd9",
+ "bestblockhash": "0aa39b729c2f12f80e9706b01776514e586774b9439ac4c9179173741cba6c30",
  "difficulty": 1,
  "verificationprogress": 1,
  "chainwork": "000000000000000000000000000000000000000000000000000000000000070a",
@@ -227,5 +227,5 @@
   "chaintip": "19bd2d2f",
   "nextblock": "19bd2d2f"
  },
- "fullyNotified": true
+ "fullyNotified": false
 }

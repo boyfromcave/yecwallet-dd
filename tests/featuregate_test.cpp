@@ -148,6 +148,30 @@ private slots:
         QCOMPARE(show(g), expected);
     }
 
+    // Scenarios 1 to 3 of contrib/beta7-regtest/run.py, recorded on ycashd (regtest-run-*) and on koganyd + yewd
+    // (scenario 7, kogany-regtest-run-*) at the same heights: the gate reads both nodes' answers the same way
+    void koganyParity_data() {
+        QTest::addColumn<QString>("point");
+        QTest::addColumn<QString>("expected");
+        auto row = [](const char* point, const char* expected) { QTest::newRow(point) << QString(point) << QString(expected); };
+        row("s1-105", "S110 N N S110 S110 N");
+        row("s1-111", "A110 N N A110 A110 N");
+        row("s2-140", "A110 S150 N A110 A110 N");
+        row("s2-149", "A110 A150 N A110 A110 N");       // one block below Vault: next block counts as active
+        row("s2-150", "A110 A150 N A110 A110 N");
+        row("s3-192", "A110 A150 S208 A110 A110 N");
+        row("s3-208", "A110 A150 A208 A110 A110 N");
+    }
+    void koganyParity() {
+        QFETCH(QString, point);
+        QFETCH(QString, expected);
+        FeatureGate onYcashd, onKogany;
+        QVERIFY(onYcashd.applyBlockchainInfo(fixture("ycash6-regtest-run-" + point)));
+        QVERIFY(onKogany.applyBlockchainInfo(fixture("kogany-regtest-run-" + point)));
+        QCOMPARE(show(onYcashd), expected);
+        QCOMPARE(show(onKogany), expected);
+    }
+
     void oldNodeWithoutUpgrades() {
         FeatureGate g;
         QVERIFY(g.applyBlockchainInfo(edited("ycash6-regtest-pqready-only", [](json& j) { j.erase("upgrades"); j.erase("consensus"); })));

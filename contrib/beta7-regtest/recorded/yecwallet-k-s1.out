@@ -1,0 +1,3 @@
+Loading locale  "en"
+qt.qpa.fonts: Populating font family aliases took 37 ms. Replace uses of missing font family "Sans Serif" with one that exists to avoid this cost. 
+libc++abi: terminating due to uncaught exception of type nlohmann::detail::type_error: [json.exception.type_error.305] cannot use operator[] with a string argument with null

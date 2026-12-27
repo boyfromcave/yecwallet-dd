@@ -1,0 +1,201 @@
+{
+ "chain": "regtest",
+ "blocks": 208,
+ "headers": 208,
+ "difficulty": 1.0,
+ "verificationprogress": 1.0,
+ "chainwork": "0000000000000000000000000000000000000000000000000000000000000de1",
+ "pruned": false,
+ "size_on_disk": 27987,
+ "commitments": 0,
+ "transactions": 211,
+ "transparentPools": {
+  "monitored": true,
+  "transparent": {
+   "monitored": true,
+   "chainValue": 1300.0,
+   "chainValueZat": 130000000000
+  },
+  "pools": [
+   {
+    "id": "transparent_ecc",
+    "monitored": true,
+    "chainValue": 1299.0,
+    "chainValueZat": 129900000000
+   },
+   {
+    "id": "transparent_pq",
+    "monitored": true,
+    "chainValue": 1.0,
+    "chainValueZat": 100000000
+   },
+   {
+    "id": "pq_channel",
+    "monitored": true,
+    "chainValue": 0.0,
+    "chainValueZat": 0
+   },
+   {
+    "id": "vault",
+    "monitored": true,
+    "chainValue": 0.0,
+    "chainValueZat": 0
+   },
+   {
+    "id": "vault_intent",
+    "monitored": true,
+    "chainValue": 0.0,
+    "chainValueZat": 0
+   },
+   {
+    "id": "pq_multisig",
+    "monitored": true,
+    "chainValue": 0.0,
+    "chainValueZat": 0
+   }
+  ],
+  "pq_by_scheme": [
+   {
+    "pqscheme": 1,
+    "pqschemename": "SLH-DSA-SHA2-128s",
+    "monitored": true,
+    "chainValue": 0.0,
+    "chainValueZat": 0
+   },
+   {
+    "pqscheme": 2,
+    "pqschemename": "FN-DSA-512",
+    "monitored": true,
+    "chainValue": 1.0,
+    "chainValueZat": 100000000
+   }
+  ],
+  "vault_by_module": [
+   {
+    "module": "YED",
+    "tag": "59454400",
+    "monitored": true,
+    "chainValue": 0.0,
+    "chainValueZat": 0
+   }
+  ]
+ },
+ "bestblockhash": "10bd3a4f82fa5f339c71d37675c9566cbe0e7d2dab213a733712d0f83e8af9cb",
+ "estimatedheight": 208,
+ "chainSupply": {
+  "chainValue": 1300.0,
+  "chainValueZat": 130000000000,
+  "monitored": true
+ },
+ "valuePools": [
+  {
+   "id": "transparent",
+   "chainValue": 1300.0,
+   "chainValueZat": 130000000000,
+   "monitored": true
+  },
+  {
+   "id": "sprout",
+   "chainValue": 0.0,
+   "chainValueZat": 0,
+   "monitored": true
+  },
+  {
+   "id": "sapling",
+   "chainValue": 0.0,
+   "chainValueZat": 0,
+   "monitored": true
+  },
+  {
+   "id": "orchard",
+   "chainValue": 0.0,
+   "chainValueZat": 0,
+   "monitored": true
+  },
+  {
+   "id": "yugen",
+   "monitored": true,
+   "chainValue": 0.0,
+   "chainValueZat": 0
+  },
+  {
+   "id": "lockbox",
+   "chainValue": 0.0,
+   "chainValueZat": 0,
+   "monitored": true
+  },
+  {
+   "id": "ironwood",
+   "chainValue": 0.0,
+   "chainValueZat": 0,
+   "monitored": true
+  }
+ ],
+ "nsmValueBalanceZat": 0,
+ "upgrades": {
+  "5ba81b19": {
+   "name": "Overwinter",
+   "activationheight": 1,
+   "status": "active"
+  },
+  "76b809bb": {
+   "name": "Sapling",
+   "activationheight": 1,
+   "status": "active"
+  },
+  "374d694f": {
+   "name": "Ycash",
+   "activationheight": 1,
+   "status": "active"
+  },
+  "8e471bd6": {
+   "name": "Blossom",
+   "activationheight": 1,
+   "status": "active"
+  },
+  "66314da3": {
+   "name": "Heartwood",
+   "activationheight": 1,
+   "status": "active"
+  },
+  "19bd2d2f": {
+   "name": "Canopy",
+   "activationheight": 1,
+   "status": "active"
+  },
+  "50515231": {
+   "name": "PQReady",
+   "activationheight": 110,
+   "status": "active"
+  },
+  "6d5b7a31": {
+   "name": "Vault",
+   "activationheight": 150,
+   "status": "active"
+  },
+  "59474e30": {
+   "name": "Yugen",
+   "activationheight": 208,
+   "status": "active"
+  }
+ },
+ "pqfeatures": {
+  "peerminimum": 0,
+  "sharedsignatures": {
+   "height": 110,
+   "useheight": 110,
+   "nextblock": true
+  },
+  "multisig": {
+   "height": 110,
+   "useheight": 110,
+   "nextblock": true,
+   "maxk": 5,
+   "maxn": 16
+  }
+ },
+ "consensus": {
+  "chaintip": "59474e30",
+  "nextblock": "59474e30"
+ }
+}

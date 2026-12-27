@@ -19,11 +19,14 @@ wallet reads checked, and tests/multisig_live_test runs against the same ycashd.
   3  add Yugen at 208 (a multiple of 16): scheduled at 192, active at 208
   4  the datadir of 2, copied, restarted without the Vault height: the node's answer recorded (YecWallet's funds rule)
   6  scenario 1's node with the wallet's "show upcoming" switch on (settings key showUpcoming)
-  5 (fast-testnet profile) is not a regtest scenario and 7 (kogany + yewd) waits for kogany's batch: both are reported
-  as not run.
+  7  scenarios 1, 2 and 3 again with koganyd + yewd as the node (yewd on the RPC port, koganyd behind it): the same
+     checkpoints, the same checks, YecWallet against the pair (gate parity); files k-s<n>-<height>.json
+  5 (fast-testnet profile) is not a regtest scenario: the fast testnet's answers are the featuregate_test fixtures.
 
 Env: YCASHD (default ../ycash6/src/ycashd), YECWALLET (default build/bin/yecwallet), MULTISIG_LIVE_TEST (default
-build/multisig_live_test), OUT (default target/beta7-regtest), WALLET_SECONDS (default 30). Exit 0 = all checks passed.
+build/multisig_live_test), KOGANYD and YEWD (koganyd built with --features "ycash yugen", yewd with yewd-signer beside
+it; both required: scenario 7 is part of the run), OUT (default target/beta7-regtest), WALLET_SECONDS (default 30).
+Exit 0 = all checks passed.
 """
 import base64, json, os, shutil, signal, subprocess, sys, time, urllib.request
 
@@ -34,12 +37,16 @@ YECWALLET = os.environ.get('YECWALLET', REPO + '/build/bin/yecwallet')
 LIVE = os.environ.get('MULTISIG_LIVE_TEST', REPO + '/build/multisig_live_test')
 OUT = os.environ.get('OUT', REPO + '/target/beta7-regtest')
 SECS = int(os.environ.get('WALLET_SECONDS', 30))
+KOGANYD = os.environ.get('KOGANYD', '')
+YEWD = os.environ.get('YEWD', '')
 RPC, P2P = 31420, 31421
+K_RPC, K_ZAKURA, K_INDEXER = 31422, 31423, 31424
 U, P = 'yw', 'ywpass'
 UPGRADES = ['-nuparams=374d694f:1', '-nuparams=8e471bd6:1', '-nuparams=66314da3:1', '-nuparams=19bd2d2f:1']
 PQREADY, VAULT, YUGEN = '50515231', '6d5b7a31', '59474e30'
 fails = []
 log = []
+LEG = ['']       # the node line of the checks: '' ycashd, 'kogany: ' scenario 7
 
 
 def rpc(m, *p):
@@ -63,7 +70,22 @@ def refused(m, *p):
     return None
 
 
+def http_answer(m):
+    """The HTTP status and body of one call, as a client sees them before reading the body (recorded, not checked)."""
+    r = urllib.request.Request('http://127.0.0.1:%d/' % RPC, json.dumps({'id': 1, 'method': m, 'params': []}).encode(),
+                               {'Authorization': 'Basic ' + base64.b64encode(('%s:%s' % (U, P)).encode()).decode()})
+    try:
+        with urllib.request.urlopen(r, timeout=60) as a:
+            status, body = a.status, a.read().decode()
+    except urllib.error.HTTPError as e:
+        status, body = e.code, e.read().decode()
+    print('     %s%s: HTTP %d %s' % (LEG[0], m, status, body.strip()[:160]))
+    log.append({'method': m, 'http_status': status, 'body': body})
+    return status
+
+
 def check(cond, what):
+    what = LEG[0] + what
     print(('ok   ' if cond else 'FAIL ') + what)
     if not cond:
         fails.append(what)
@@ -80,6 +102,7 @@ def wait_op(opid):
 class Node:
     def __init__(self, datadir, args):
         self.dir = datadir
+        self.log = datadir + '/regtest/debug.log'
         os.makedirs(datadir, exist_ok=True)
         self.conf = datadir + '/ycash.conf'
         with open(self.conf, 'w') as f:
@@ -106,6 +129,76 @@ class Node:
             self.p.wait(120)
         except Exception:
             self.p.kill()
+
+
+# koganyd's regtest activation keys (crates/zakura-chain/src/parameters/network/testnet.rs ConfiguredActivationHeights)
+K_UPGRADES = [('5ba81b19', 'Overwinter'), ('76b809bb', 'Sapling'), ('374d694f', 'Ycash'), ('8e471bd6', 'Blossom'),
+              ('66314da3', 'Heartwood'), ('19bd2d2f', 'Canopy'), (PQREADY, 'PQReady'), (VAULT, 'Vault'),
+              (YUGEN, 'Yugen')]
+
+
+class KoganyPair:
+    """The kogany line's node: koganyd, and yewd in front of it on RPC (yewd serves the wallet methods and forwards the
+    rest; yew/yewd/README.md "Running yewd beside koganyd"). The same arguments as Node: -nuparams and -pqfalconheight
+    become koganyd's activation heights; the mined coins go to yewd's coinbase address (yewd -initwallet)."""
+
+    def __init__(self, datadir, args):
+        self.dir = datadir
+        b = datadir + '/backend'
+        os.makedirs(b, exist_ok=True)
+        with open(datadir + '/ycash.conf', 'w') as f:
+            f.write('regtest=1\nrpcuser=%s\nrpcpassword=%s\nrpcport=%d\n' % (U, P, RPC))
+        yewd = [YEWD, '-datadir=' + datadir, '-conf=ycash.conf', '-regtest']
+        mine = datadir + '/mineaddress'
+        if not os.path.exists(mine):
+            out = subprocess.run(yewd + ['-initwallet'], capture_output=True, text=True, check=True).stdout
+            open(mine, 'w').write(json.loads(out)['mineaddress'])
+        given = dict(a[len('-nuparams='):].split(':') for a in UPGRADES + args if a.startswith('-nuparams='))
+        given.update({'5ba81b19': '1', '76b809bb': '1'})
+        heights = ['%s = %s' % (key, given[branch]) for branch, key in K_UPGRADES if branch in given]
+        falcon = [a.split('=', 1)[1] for a in args if a.startswith('-pqfalconheight=')]
+        heights += ['pq_falcon_height = %s' % h for h in falcon]
+        toml = b + '/koganyd.toml'
+        with open(toml, 'w') as f:
+            f.write('\n'.join([
+                '[network]', 'listen_addr = "127.0.0.1:%d"' % P2P, 'initial_testnet_peers = []', 'p2p_stack = "legacy"',
+                'cache_dir = "%s/network"' % b, 'identity_dir = "%s/identity"' % b,
+                '[network.network]', 'regtest = true', '[network.network.params.activation_heights]'] + heights + [
+                '[network.zakura]', 'listen_addr = "127.0.0.1:%d"' % K_ZAKURA,
+                '[rpc]', 'listen_addr = "127.0.0.1:%d"' % K_RPC, 'enable_cookie_auth = true', 'cookie_dir = "%s/rpc"' % b,
+                'indexer_listen_addr = "127.0.0.1:%d"' % K_INDEXER,
+                '[state]', 'cache_dir = "%s/state"' % b, 'ephemeral = false',
+                '[mempool]', 'debug_enable_at_height = 0',
+                '[mining]', 'internal_miner = false', 'miner_address = "%s"' % open(mine).read().strip(),
+                '[tracing]', 'use_color = false', 'filter = "info"']) + '\n')
+        self.k = subprocess.Popen([KOGANYD, '-c', toml, 'start'], stdout=open(b + '/koganyd.out', 'a'),
+                                  stderr=subprocess.STDOUT)
+        self.log = datadir + '/yewd.log'
+        self.p = subprocess.Popen(yewd + ['-backendrpcport=%d' % K_RPC, '-backendrpccookiefile=%s/rpc/.cookie' % b,
+                                          '-backendindexer=127.0.0.1:%d' % K_INDEXER, '-stopbackend', '-debug'] +
+                                  ['-pqfalconheight=%s' % h for h in falcon],
+                                  stdout=open(self.log, 'a'), stderr=subprocess.STDOUT)
+        for _ in range(180):
+            for name, proc, out in (('koganyd', self.k, b + '/koganyd.out'), ('yewd', self.p, self.log)):
+                if proc.poll() is not None:
+                    raise RuntimeError('%s exited %s: %s' % (name, proc.returncode, open(out).read()[-400:]))
+            try:
+                rpc('getblockcount')
+                return
+            except Exception:
+                time.sleep(1)
+        raise RuntimeError('koganyd + yewd did not start')
+
+    def stop(self):
+        try:
+            rpc('stop')
+        except Exception:
+            pass
+        for proc in (self.p, self.k):
+            try:
+                proc.wait(120)
+            except Exception:
+                proc.kill()
 
 
 def mine_to(h):
@@ -147,7 +240,7 @@ def wallet_run(node, name, settings=None):
         for k, v in settings.items():
             subprocess.run(['defaults', 'write', sdir + '/com.yecwallet.yecwallet', k, '-bool', v], env=dict(os.environ, HOME=home))
     env = dict(os.environ, QT_QPA_PLATFORM='offscreen', YECWALLET_TEST_ISOLATE='1', HOME=home)
-    dlog = node.dir + '/regtest/debug.log'
+    dlog = node.log
     pos = os.path.getsize(dlog)
     out = '%s/yecwallet-%s.out' % (OUT, name)
     w = subprocess.Popen([YECWALLET, '--headless', '--no-embedded', '--conf', wconf], env=env,
@@ -171,18 +264,18 @@ def wallet_run(node, name, settings=None):
     check(not bad, '%s: no JSON errors in the wallet output %s' % (name, bad[:3]))
 
 
-def scenario1(base):
+def scenario1(base, make=Node, tag=''):
     d = base + '/s1'
-    n = Node(d, ['-nuparams=%s:110' % PQREADY, '-pqfalconheight=110'])
+    n = make(d, ['-nuparams=%s:110' % PQREADY, '-pqfalconheight=110'])
     try:
         mine_to(105)
-        i = record('s1')
+        i = record(tag + 's1')
         check(status(i, PQREADY) == 'pending', 's1 at 105: PQREADY pending (%s)' % status(i, PQREADY))
         check(status(i, VAULT) is None and status(i, YUGEN) is None, 's1: no Vault or Yugen entry')
         pq = rpc('getnewaddress', '', 'pq') if not refused('getnewaddress', '', 'pq') else None
         print('     getnewaddress pq at 105: %s' % (pq or refused('getnewaddress', '', 'pq')))
         mine_to(111)
-        i = record('s1')
+        i = record(tag + 's1')
         check(status(i, PQREADY) == 'active', 's1 at 111: PQREADY active')
         pq = pq or rpc('getnewaddress', '', 'pq')
         t = rpc('getnewaddress')
@@ -191,26 +284,29 @@ def scenario1(base):
         s = wait_op(rpc('z_sendmany', t, [{'address': pq, 'amount': 1}], 1, None, 'AllowFullyTransparent'))
         check(s['status'] == 'success', 's1: post-quantum send from 110 works (%s)' % s.get('error', {}).get('message', 'ok'))
         mine_to(113)
-        wallet_run(n, 's1')
-        wallet_run(n, 's6', {'showUpcoming': 'true'})
+        for m in ('getrescaninfo', 'nosuchmethod'):    # what YecWallet's startup call (connection.cpp) is answered
+            http_answer(m)
+        wallet_run(n, tag + 's1')
+        if not tag:
+            wallet_run(n, 's6', {'showUpcoming': 'true'})
     finally:
         n.stop()
     return d
 
 
-def scenario2(d):
-    n = Node(d, ['-nuparams=%s:110' % PQREADY, '-pqfalconheight=110', '-nuparams=%s:150' % VAULT])
+def scenario2(d, make=Node, tag=''):
+    n = make(d, ['-nuparams=%s:110' % PQREADY, '-pqfalconheight=110', '-nuparams=%s:150' % VAULT])
     try:
         mine_to(140)
-        i = record('s2')
+        i = record(tag + 's2')
         check(status(i, VAULT) == 'pending', 's2 at 140: Vault pending (%s)' % status(i, VAULT))
         mine_to(149)
-        i = record('s2')
+        i = record(tag + 's2')
         check(status(i, VAULT) == 'pending' and i.get('consensus', {}).get('nextblock') == VAULT,
               's2 at 149: Vault pending, nextblock %s' % i.get('consensus', {}).get('nextblock'))
-        wallet_run(n, 's2-149')
+        wallet_run(n, tag + 's2-149')
         mine_to(150)
-        i = record('s2')
+        i = record(tag + 's2')
         check(status(i, VAULT) == 'active', 's2 at 150: Vault active')
         why = refused('yed_getinfo')
         if why and '-32601' in why:      # yed_* is registered only with an attestor set (rpcversion 5, U-22)
@@ -218,27 +314,27 @@ def scenario2(d):
         else:
             ver = rpc('yed_getinfo').get('rpcversion')
             check(ver == 15, 's2: yed_getinfo rpcversion 15 (%s)' % ver)
-        wallet_run(n, 's2-150')
+        wallet_run(n, tag + 's2-150')
         h141 = rpc('getblockhash', 141)
         rpc('invalidateblock', h141)
-        i = record('s2')
+        i = record(tag + 's2')
         check(i['blocks'] == 140 and status(i, VAULT) == 'pending', 's2 back to 140: Vault pending again')
         rpc('reconsiderblock', h141)
     finally:
         n.stop()
 
 
-def scenario3(d):
-    n = Node(d, ['-nuparams=%s:110' % PQREADY, '-pqfalconheight=110', '-nuparams=%s:150' % VAULT,
+def scenario3(d, make=Node, tag=''):
+    n = make(d, ['-nuparams=%s:110' % PQREADY, '-pqfalconheight=110', '-nuparams=%s:150' % VAULT,
                  '-nuparams=%s:208' % YUGEN])
     try:
         mine_to(192)
-        i = record('s3')
+        i = record(tag + 's3')
         check(status(i, YUGEN) == 'pending', 's3 at 192: Yugen pending (%s)' % status(i, YUGEN))
         mine_to(208)
-        i = record('s3')
+        i = record(tag + 's3')
         check(status(i, YUGEN) == 'active', 's3 at 208: Yugen active')
-        wallet_run(n, 's3')
+        wallet_run(n, tag + 's3')
     finally:
         n.stop()
 
@@ -259,6 +355,20 @@ def scenario4(d):
         wallet_run(n, 's4')
     finally:
         n.stop()
+
+
+def scenario7(base):
+    """Scenarios 1, 2 and 3 with koganyd + yewd as the node: the same checkpoints and checks (gate parity)."""
+    if not (os.path.exists(KOGANYD) and os.path.exists(YEWD)):
+        check(False, 's7: KOGANYD %r and YEWD %r must name the binaries' % (KOGANYD, YEWD))
+        return
+    LEG[0] = 'kogany: '
+    try:
+        d = scenario1(base + '/k', KoganyPair, 'k-')
+        scenario2(d, KoganyPair, 'k-')
+        scenario3(d, KoganyPair, 'k-')
+    finally:
+        LEG[0] = ''
 
 
 def beta7_calls(base):
@@ -315,8 +425,8 @@ def main():
     scenario3(d)
     scenario4(d)
     beta7_calls(base)
-    print('     scenario 5 (fast-testnet profile): not a regtest scenario, not run')
-    print('     scenario 7 (kogany + yewd): TODO-RUN after the kogany batch merges')
+    print('     scenario 5 (fast-testnet profile): not a regtest scenario')
+    scenario7(base)
     if os.path.exists(LIVE):
         r = subprocess.run([LIVE], env=dict(os.environ, YCASHD=YCASHD, QT_QPA_PLATFORM='offscreen'),
                            capture_output=True, text=True, timeout=1800)
