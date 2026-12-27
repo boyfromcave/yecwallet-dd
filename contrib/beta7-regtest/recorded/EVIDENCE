@@ -1,0 +1,21 @@
+The recorded run (run.log, nodes.json, the *.json answers, tests/data/blockchaininfo/*-regtest-run-*.json)
+
+Nodes, each built at the commit named, in a build tree of its own, the day of the run (2026-12-27):
+  ycashd    ycash6 5433b023a (upgrade/pqready)
+            make -C src ycashd ycash-cli yugen-helpers; --version "v6.25.0-beta6-5433b023a"; rpcversion 15
+  koganyd   kogany fff70ceb06b2 (b7/batch-1, with kogany #123 merged)
+            cargo build --release --locked -p kogany --bin koganyd --features "default-release-binaries ycash yugen";
+            --version "1.9.0-ycash.beta6+kogany.947.gfff70ceb06b2"; rpcversion 15 (through yewd)
+  yewd      yew 9ddc3d600d36f80b35c93fbaf66711a5ff10c852 (upgrade/pqready)
+            cargo build --release --locked --manifest-path yewd/Cargo.toml
+
+Client: YecWallet and multisig_live_test built from this branch (b7/client-run, with b7/rpc-error-200 1686eefb9),
+including the commit that adds this file.
+
+Result: 93 checks passed, 0 failed (run.log "ALL PASSED", exit 0); multisig_live_test 3/3.
+YecWallet stays up, calls the node and exits 0 on SIGINT in every scenario on both node lines. Scenario 4 on each
+line: the node starts on the copied datadir without the Vault height, keeps tip 149 (ycashd, "Last validated block
+at height 149") or 150 (koganyd, block 151 refused with InvalidChainHistoryRoot), reports no Vault; ycashd accepts
+its block 150 submitted again and refuses 151 (bad-heartwood-root-in-block), so both lines end at their own block
+150 of scenario 2; and YecWallet
+started with the s2-150 home (Vault 150 saved) saves Vault as not set (-1).

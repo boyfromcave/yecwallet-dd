@@ -250,14 +250,16 @@ void Controller::refreshReceivedZTrans(QList<QString> zaddrs) {
 
 void Controller::refreshRescanStatus() {
     zrpc->refreshRescanStatus([=, this](const json& reply) {
-        if (reply["rescanning"].get<json::boolean_t>()) {
+        // Anything but "rescanning": true is no rescan
+        if (reply.is_object() && reply.value("rescanning", json()).is_boolean() && reply["rescanning"].get<bool>()) {
             // It is rescanning. If there is not dialog, open one.
             if (!rescanProgress) {
                 rescanProgress = new RescanProgress(main);
             }
 
             // If it is rescanning, show the progress and skip the data update
-            double value = reply["rescanprogress"].get<json::number_float_t>();
+            const json progress = reply.value("rescanprogress", json());
+            double value = progress.is_number() ? progress.get<double>() : 0.0;
             rescanProgress->updateProgress((int) value);
         } else {
             this->closeRefreshStatusIfAlive();
@@ -438,7 +440,7 @@ void Controller::getInfoThenRefresh(bool force) {
             main->statusIcon->setToolTip(tooltip);
         });
 
-    }, [=, this](QNetworkReply* reply, const json&) {
+    }, [=, this](QNetworkReply* reply, const json& parsed) {
         // zcashd has probably disappeared.
         this->noConnection();
 
@@ -446,8 +448,13 @@ void Controller::getInfoThenRefresh(bool force) {
         static bool shown = false;
         if (!shown && prevCallSucceeded) { // show error only first time
             shown = true;
+            // The node's own words when it answered (an error at HTTP 200 has no network error)
+            QString why = reply->errorString();
+            if (parsed.is_object() && parsed.count("error") && parsed["error"].is_object() &&
+                    parsed["error"].count("message") && parsed["error"]["message"].is_string())
+                why = QString::fromStdString(parsed["error"]["message"].get<std::string>());
             QMessageBox::critical(main, QObject::tr("Connection Error"), QObject::tr("There was an error connecting to ycashd. The error was") + ": \n\n"
-                + reply->errorString(), QMessageBox::StandardButton::Ok);
+                + why, QMessageBox::StandardButton::Ok);
             shown = false;
         }
 

@@ -1,0 +1,6 @@
+Loading locale  "en"
+qt.qpa.fonts: Populating font family aliases took 48 ms. Replace uses of missing font family "Sans Serif" with one that exists to avoid this cost. 
+Payment UI now ready!
+Version check: Current  QVersionNumber(6.25.0) , Available  QVersionNumber(4.5.0)
+
+Interrupted with signal 2

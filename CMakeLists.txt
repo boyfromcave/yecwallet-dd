@@ -346,7 +346,8 @@ if(TARGET Qt6::Test AND NOT QT_STATIC)
     # ycashd lines (v4.5.0 and 6.20.0, ycash6 plan Phase 7), against a loopback mock ycashd.
     # nodedatacheck_test: the one-way data directory upgrade check (NodeDataCheck).
     # connection_test: randomPassword(), the generated ycash.conf rpcpassword (audit 06/W-1), and
-    # yugenHelperArgs(), the -yugen* flags for the bundled Yugen helpers.
+    # yugenHelperArgs(), the -yugen* flags for the bundled Yugen helpers, and the JSON-RPC reply handling
+    # (an error object is a failure at any HTTP status) against a loopback mock node.
     # featuregate_test: FeatureGate against getblockchaininfo replies of ycashd and koganyd
     # (tests/data/blockchaininfo) and, for its calls, a loopback mock ycashd.
     # hideinactive_test: a MainWindow against a loopback mock ycashd: what is shown of an upgrade the

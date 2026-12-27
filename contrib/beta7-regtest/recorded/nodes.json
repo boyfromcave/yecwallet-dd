@@ -1,0 +1,32 @@
+{
+ "ycashd": {
+  "binaries": {
+   "ycashd": {
+    "path": "$W/b7-cl24fix3-y6/src/ycashd",
+    "version": "Ycash Daemon version v6.25.0-beta6-5433b023a",
+    "commit": "5433b023a",
+    "commit_from": "--version"
+   }
+  },
+  "rpcversion": 15,
+  "subversion": "/YcashCpp:6.25.0-beta6/"
+ },
+ "kogany": {
+  "binaries": {
+   "koganyd": {
+    "path": "$W/b7-cl24fix-kg/target/release/koganyd",
+    "version": "koganyd 1.9.0-ycash.beta6+kogany.947.gfff70ceb06b2",
+    "commit": "fff70ceb06b2",
+    "commit_from": "--version"
+   },
+   "yewd": {
+    "path": "$W/b7-cl24fix-yew/yewd/target/release/yewd",
+    "version": "yewd 0.1.0 (yew-core 0.1.0)",
+    "commit": "9ddc3d600d36f80b35c93fbaf66711a5ff10c852",
+    "commit_from": "build tree"
+   }
+  },
+  "rpcversion": 15,
+  "subversion": "/koganyd:1.9.0-ycash.beta6/"
+ }
+}

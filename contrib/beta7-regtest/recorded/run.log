@@ -1,0 +1,108 @@
+heavy: slot 5 after 23 s
+     ycashd: ycashd --version: Ycash Daemon version v6.25.0-beta6-5433b023a (commit 5433b023a, from the --version)
+     ycashd: yed_getinfo.rpcversion 15, subversion /YcashCpp:6.25.0-beta6/
+     kogany: koganyd --version: koganyd 1.9.0-ycash.beta6+kogany.947.gfff70ceb06b2 (commit fff70ceb06b2, from the --version)
+     kogany: yewd --version: yewd 0.1.0 (yew-core 0.1.0) (commit 9ddc3d600d36f80b35c93fbaf66711a5ff10c852, from the build tree)
+     kogany: yed_getinfo.rpcversion 15, subversion /koganyd:1.9.0-ycash.beta6/
+ok   ycashd: yed_getinfo rpcversion 15 (15)
+ok   kogany: yed_getinfo rpcversion 15 (15)
+ok   s1 at 105: PQREADY pending (pending)
+ok   s1: no Vault or Yugen entry
+     getnewaddress pq at 105: getnewaddress: {'code': -8, 'message': 'post-quantum addresses need the PQREADY upgrade active at the next block'}
+ok   s1 at 111: PQREADY active
+ok   s1: post-quantum send from 110 works (ok)
+     getrescaninfo: HTTP 404 {"result":null,"error":{"code":-32601,"message":"Method not found"},"id":1}
+     nosuchmethod: HTTP 404 {"result":null,"error":{"code":-32601,"message":"Method not found"},"id":1}
+ok   s1: YecWallet still running after 30s (exit None)
+ok   s1: YecWallet exits 0 on SIGINT (exit 0)
+ok   s1: YecWallet called getblockchaininfo
+ok   s1: no JSON errors in the wallet output []
+ok   s6: YecWallet still running after 30s (exit None)
+ok   s6: YecWallet exits 0 on SIGINT (exit 0)
+ok   s6: YecWallet called getblockchaininfo
+ok   s6: no JSON errors in the wallet output []
+ok   s2 at 140: Vault pending (pending)
+ok   s2 at 149: Vault pending, nextblock 6d5b7a31
+ok   s2-149: YecWallet still running after 30s (exit None)
+ok   s2-149: YecWallet exits 0 on SIGINT (exit 0)
+ok   s2-149: YecWallet called getblockchaininfo
+ok   s2-149: no JSON errors in the wallet output []
+ok   s2 at 150: Vault active
+ok   s2-150: YecWallet still running after 30s (exit None)
+ok   s2-150: YecWallet exits 0 on SIGINT (exit 0)
+ok   s2-150: YecWallet called getblockchaininfo
+ok   s2-150: no JSON errors in the wallet output []
+ok   s2 back to 140: Vault pending again
+ok   s3 at 192: Yugen pending (pending)
+ok   s3 at 208: Yugen active
+ok   s3: YecWallet still running after 30s (exit None)
+ok   s3: YecWallet exits 0 on SIGINT (exit 0)
+ok   s3: YecWallet called getblockchaininfo
+ok   s3: no JSON errors in the wallet output []
+ok   s4: the node keeps tip 149 (149)
+ok   s4: the node reports no Vault (None)
+ok   s4: getchaintips active tip 149 ([{'height': 149, 'hash': '0d19d922b5e3cf694591a748d85133f01c80baf6dc963f6d444ff5bde77cc47b', 'branchlen': 0, 'status': 'active'}])
+ok   s4: the node logs why: Last validated block at height 149, active height is 208; rewind length 59
+ok   s4: block 150 submitted again is accepted, tip 150 09de7f59b1dfd44229519bc29ce588fb14d77b6c5a7ac668cde5d7cf18ff604e (None)
+ok   s4: block 151 submitted again is refused: bad-heartwood-root-in-block
+ok   s4: the tip is the block 150 mined in scenario 2 (09de7f59b1dfd44229519bc29ce588fb14d77b6c5a7ac668cde5d7cf18ff604e)
+ok   s4: YecWallet still running after 30s (exit None)
+ok   s4: YecWallet exits 0 on SIGINT (exit 0)
+ok   s4: YecWallet called getblockchaininfo
+ok   s4: no JSON errors in the wallet output []
+ok   s4: YecWallet read the answer: saved Vault 150, then -1
+ok   pqfeatures.multisig.nextblock at 39: {'height': 5, 'useheight': 40, 'nextblock': True, 'maxk': 5, 'maxn': 16}
+ok   pqmultisig_newkey: address
+ok   pqmultisig_getkey: address
+ok   pqmultisig_create: address, record
+ok   pqmultisig_import: address (['address', 'found', 'k', 'mykeys', 'n', 'searched'])
+ok   pqmultisig_list row [{'address': 'rqk3X31MtH3mYRkbKr2bvm5wnfJX83jMsx8hXgCwLPcCUAr6FEhx7', 'label': '', 'k': 2, 'n': 3, 'keys': ['rqf2cuRD6QimjbdxcmihRcWQExEscjCjunwk7mvy8hUGyjJcaUus6', 'rqf3DYWLgiL9Gqa7JhF8MDgjivSg1zupYy5hxmgiCNAksQR9RH6Qs', 'rqf42T8ptrJbJGCVkL6K32BpBMshRCiGkFgmh3DJmoRBJ46ghSwKm'], 'mykeys': ['rqf2cuRD6QimjbdxcmihRcWQExEscjCjunwk7mvy8hUGyjJcaUus6', 'rqf3DYWLgiL9Gqa7JhF8MDgjivSg1zupYy5hxmgiCNAksQR9RH6Qs', 'rqf42T8ptrJbJGCVkL6K32BpBMshRCiGkFgmh3DJmoRBJ46ghSwKm'], 'balance': 3.0, 'unconfirmed': 0.0, 'utxocount': 1, 'record': {'type': 'ycash-pqmultisig', 'version': 1, 'network': 'regtest', 'scheme': 2, 'k': 2, 'n': 3, 'keys': ['rqf2cuRD6QimjbdxcmihRcWQExEscjCjunwk7mvy8hUGyjJcaUus6', 'rqf3DYWLgiL9Gqa7JhF8MDgjivSg1zupYy5hxmgiCNAksQR9RH6Qs', 'rqf42T8ptrJbJGCVkL6K32BpBMshRCiGkFgmh3DJmoRBJ46ghSwKm'], 'address': 'rqk3X31MtH3mYRkbKr2bvm5wnfJX83jMsx8hXgCwLPcCUAr6FEhx7'}}]
+ok   pqmultisig_newtx: container
+ok   pqmultisig_decode fields ['address', 'amounts', 'branchid', 'complete', 'expiryheight', 'fee', 'have', 'inputs', 'k', 'n', 'need', 'network', 'outputs', 'signers', 'version']
+ok   pqmultisig_sign: one wallet with all three keys completes (3 of 2)
+ok   pqmultisig_combine: container, complete
+ok   pqmultisig_finalize: sent dfc5b746204b1bceff85d7838719eed42f1e54949d02264f60344ac4a587d783
+ok   the spend is mined
+     scenario 5 (fast-testnet profile): not a regtest scenario
+ok   kogany: s1 at 105: PQREADY pending (pending)
+ok   kogany: s1: no Vault or Yugen entry
+     getnewaddress pq at 105: getnewaddress: {'code': -8, 'message': 'post-quantum addresses need the PQREADY upgrade active at the next block'}
+ok   kogany: s1 at 111: PQREADY active
+ok   kogany: s1: post-quantum send from 110 works (ok)
+     kogany: getrescaninfo: HTTP 404 {"id":1,"result":null,"error":{"code":-32601,"message":"Method not found"}}
+     kogany: nosuchmethod: HTTP 404 {"id":1,"result":null,"error":{"code":-32601,"message":"Method not found"}}
+ok   kogany: k-s1: YecWallet still running after 30s (exit None)
+ok   kogany: k-s1: YecWallet exits 0 on SIGINT (exit 0)
+ok   kogany: k-s1: YecWallet called getblockchaininfo
+ok   kogany: k-s1: no JSON errors in the wallet output []
+ok   kogany: s2 at 140: Vault pending (pending)
+ok   kogany: s2 at 149: Vault pending, nextblock 6d5b7a31
+ok   kogany: k-s2-149: YecWallet still running after 30s (exit None)
+ok   kogany: k-s2-149: YecWallet exits 0 on SIGINT (exit 0)
+ok   kogany: k-s2-149: YecWallet called getblockchaininfo
+ok   kogany: k-s2-149: no JSON errors in the wallet output []
+ok   kogany: s2 at 150: Vault active
+ok   kogany: k-s2-150: YecWallet still running after 30s (exit None)
+ok   kogany: k-s2-150: YecWallet exits 0 on SIGINT (exit 0)
+ok   kogany: k-s2-150: YecWallet called getblockchaininfo
+ok   kogany: k-s2-150: no JSON errors in the wallet output []
+ok   kogany: s2 back to 140: Vault pending again
+ok   kogany: s3 at 192: Yugen pending (pending)
+ok   kogany: s3 at 208: Yugen active
+ok   kogany: k-s3: YecWallet still running after 30s (exit None)
+ok   kogany: k-s3: YecWallet exits 0 on SIGINT (exit 0)
+ok   kogany: k-s3: YecWallet called getblockchaininfo
+ok   kogany: k-s3: no JSON errors in the wallet output []
+ok   kogany: s4: the node keeps tip 150 (150)
+ok   kogany: s4: the node reports no Vault (None)
+ok   kogany: s4: getchaintips active tip 150 ([{'height': 150, 'hash': '4a81dbe9b1df31dc54b0a4d7d8204220ed67bc684e0abc21118b2df7541cbc33', 'branchlen': 0, 'status': 'active'}])
+ok   kogany: s4: the node logs why: InvalidChainHistoryRoot
+ok   kogany: s4: the tip is the block 150 mined in scenario 2 (4a81dbe9b1df31dc54b0a4d7d8204220ed67bc684e0abc21118b2df7541cbc33)
+ok   kogany: k-s4: YecWallet still running after 30s (exit None)
+ok   kogany: k-s4: YecWallet exits 0 on SIGINT (exit 0)
+ok   kogany: k-s4: YecWallet called getblockchaininfo
+ok   kogany: k-s4: no JSON errors in the wallet output []
+ok   kogany: s4: YecWallet read the answer: saved Vault 150, then -1
+ok   multisig_live_test against $W/b7-cl24fix3-y6/src/ycashd (exit 0)
+ALL PASSED
+exit 0

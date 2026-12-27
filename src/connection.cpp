@@ -728,10 +728,15 @@ void ConnectionLoader::refreshZcashdState(Connection* connection, std::function<
                                 "not accepted by ycashd. Try changing it in the Edit->Settings menu");
 
                         this->showError(explanation);
-                    } else if (err == QNetworkReply::NetworkError::InternalServerError && 
-                            !res.is_discarded()) {
+                    } else if (!res.is_discarded() &&
+                            (err == QNetworkReply::NetworkError::InternalServerError ||
+                             // koganyd answers the warm-up error (-28) with HTTP 200
+                             (err == QNetworkReply::NetworkError::NoError && res.is_object() &&
+                              res["error"].is_object() && res["error"]["code"] == -28))) {
                         // The server is loading, so just poll until it succeeds
-                        QString status      = QString::fromStdString(res["error"]["message"]);
+                        QString status;
+                        if (res.is_object() && res["error"].is_object() && res["error"]["message"].is_string())
+                            status = QString::fromStdString(res["error"]["message"].template get<std::string>());
                         {
                             static int dots = 0;
                             status = status.left(status.length() - 3) + QString(".").repeated(dots);
@@ -970,6 +975,7 @@ void Connection::doRPCDirect(const json& payload, const std::function<void(json)
             auto parsed = json::parse(reply->readAll(), nullptr, false);
             // The error handlers look for fields: anything but an object goes to them as "no JSON"
             if (!parsed.is_object()) parsed = json(json::value_t::discarded);
+            else normalizeRpcError(parsed);
             ne(reply, parsed);
             
             return;
@@ -980,8 +986,23 @@ void Connection::doRPCDirect(const json& payload, const std::function<void(json)
             ne(reply, json(json::value_t::discarded));
             return;
         }
-        
-        cb(parsed["result"]);        
+        // HTTP 200 with an error object (koganyd) is a failure too
+        if (isRpcErrorReply(parsed)) {
+            normalizeRpcError(parsed);
+            ne(reply, parsed);
+            return;
+        }
+
+        // A result of an unexpected shape makes a field read throw: report it as a failed call
+        // instead of letting the exception leave the Qt slot (which terminates the wallet)
+        try {
+            cb(parsed["result"]);
+        } catch (const json::exception& e) {
+            const std::string method = payload.value("method", std::string());
+            ne(reply, json{ {"result", nullptr},
+                            {"error", { {"code", -32603},
+                                        {"message", "unexpected reply to " + method + ": " + e.what()} }} });
+        }
     });
 }
 
@@ -1021,8 +1042,10 @@ void Connection::doRPCSafe(const json& payload, const std::function<void(json)>&
     };
     doRPCDirect(rescanPayload, 
         [=, this](const json& reply) {
-            // (main is null only in the offline QTest's Connection, nodecompat_test)
-            if (reply["rescanning"].get<json::boolean_t>()) {
+            // (main is null only in the offline QTests' Connection)
+            // Anything but "rescanning": true is no rescan
+            auto it = reply.is_object() ? reply.find("rescanning") : reply.end();
+            if (it != reply.end() && it->is_boolean() && it->get<bool>()) {
                 if (this->main != nullptr) this->main->getRPC()->refreshRescanStatus();
                 if (dropped) dropped();
                 return;
@@ -1032,8 +1055,8 @@ void Connection::doRPCSafe(const json& payload, const std::function<void(json)>&
             }
         },
         [=, this](auto, auto) {
-            // If it errors out, then the ycashd probably doesn't support it yet,
-            // so just do the original thing
+            // If it errors out (method not found: koganyd, a node without the call), there
+            // is no rescan info, so just do the original thing
             this->doRPCDirect(payload, cb, ne);
         }
     );
