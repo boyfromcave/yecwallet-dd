@@ -363,7 +363,7 @@ void MultisigTab::showList() {
     btnSaveAccount->setEnabled(again >= 0);
     QString text = !listed ? tr("The shared addresses of this wallet have not been read yet.")
                  : accountList.isEmpty() ? tr("This wallet has no shared address.")
-                 : tr("On shared addresses: %1. This is not part of your spendable balance: k of the n key holders must sign to move it.").arg(formatYec(sum));
+                 : tr("On shared addresses (post-quantum, Falcon keys): %1. This is not part of your spendable balance: k of the n key holders must sign to move it.").arg(formatYec(sum));
     if (!accountList.isEmpty() && gate != nullptr && gate->isSyncing()) text += " " + tr("The node is still syncing, so the balances may be incomplete.");
     lblSum->setText(text);
 }

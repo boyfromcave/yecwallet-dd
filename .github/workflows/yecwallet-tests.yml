@@ -194,6 +194,52 @@ jobs:
       # Every registered suite (CMakeLists.txt): the Yellowback tab, the node-compatibility calls
       # against a loopback mock node (an ephemeral port, so the suites run in parallel), and the
       # data directory upgrade check (audit F-6).
+      # multisig_live_test needs a ycashd, from ycash6's yellowback-tests on upgrade/pqready (built on
+      # ubuntu-22.04), never built here: its ycashd-bin (stripped ycashd, xz), else its node-bin. Cached by that
+      # run's head commit, so a download happens only when ycash6's tip moves. YECWALLET_LIVE_REQUIRED is always
+      # set, so the test never skips here; no node found fails the job.
+      - name: Find ycash6's newest node build
+        id: node
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "YECWALLET_LIVE_REQUIRED=1" >> "$GITHUB_ENV"
+          echo "YCASHD=$RUNNER_TEMP/ycashd/ycashd" >> "$GITHUB_ENV"
+          gh run list -R "$NODE_REPO_YCASH6" -w yellowback-tests.yml -b upgrade/pqready -s success -L 10 \
+            --json databaseId,event,headSha \
+            -q '.[] | select(.event == "push" or .event == "schedule" or .event == "workflow_dispatch") | "\(.databaseId) \(.headSha)"' \
+            > "$RUNNER_TEMP/node-runs"
+          [ -s "$RUNNER_TEMP/node-runs" ] || { echo "::error::no successful yellowback-tests run of $NODE_REPO_YCASH6 upgrade/pqready"; exit 1; }
+          echo "sha=$(head -n1 "$RUNNER_TEMP/node-runs" | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - name: Restore the cached ycashd
+        id: cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830   # v4.3.0
+        with:
+          path: ${{ runner.temp }}/ycashd
+          key: ycashd-ycash6-${{ steps.node.outputs.sha }}
+      - name: Download ycashd (ycashd-bin, else node-bin)
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ycashd"
+          while read -r r sha; do
+            if gh run download "$r" -R "$NODE_REPO_YCASH6" -n ycashd-bin -D "$RUNNER_TEMP/dl" 2>/dev/null; then
+              tar xJf "$RUNNER_TEMP/dl/ycashd-bin.txz" -C "$RUNNER_TEMP/ycashd" ycashd
+            elif gh run download "$r" -R "$NODE_REPO_YCASH6" -n node-bin -D "$RUNNER_TEMP/dl" 2>/dev/null; then
+              tar xzf "$RUNNER_TEMP/dl/node-bin.tgz" -C "$RUNNER_TEMP/dl" src/ycashd
+              mv "$RUNNER_TEMP/dl/src/ycashd" "$RUNNER_TEMP/ycashd/ycashd"
+            else
+              continue
+            fi
+            rm -rf "$RUNNER_TEMP/dl"
+            echo "- multisig_live_test: ycashd from \`$NODE_REPO_YCASH6\` run $r at \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          done < "$RUNNER_TEMP/node-runs"
+          echo "::error::no ycashd-bin or node-bin of $NODE_REPO_YCASH6 upgrade/pqready found: multisig_live_test needs a ycashd"
+          exit 1
       - name: Run the QTest suites offscreen (ctest)
         run: ctest --test-dir build --output-on-failure -j3
       - name: Upload the test log on failure

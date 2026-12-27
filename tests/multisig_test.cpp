@@ -19,6 +19,7 @@
 #include <QTextEdit>
 
 #include "connection.h"
+#include "controller.h"
 #include "featuregate.h"
 #include "multisig.h"
 #include "multisigrpc.h"
@@ -226,6 +227,35 @@ private slots:
         QVERIFY2(logged.isEmpty(), qPrintable(logged.join("\n")));      // these screens write no log at all
         seen.clear(); logged.clear();
         tab.reset(); gate.reset(); node.reset();
+    }
+
+    // The Balance tab's post-quantum line: Falcon multisig coins count, but are named as needing co-signers
+    void pqBalanceLine() {
+        const json own = { {"transparent", "3.00"}, {"transparent_pq", "1.25"} };
+        const QString t = Controller::pqBalanceText(own, 500000000);
+        QVERIFY2(t.contains("6.25"), qPrintable(t));
+        QVERIFY(t.contains("of which 5.00") || t.contains("of which 5 "));
+        QVERIFY(t.contains("needs co-signers, not in the spendable total"));
+        QVERIFY(!Controller::pqBalanceText(own, 0).contains("shared"));
+        QVERIFY(Controller::pqBalanceText(own, 0).contains("1.25"));
+        QVERIFY(Controller::pqBalanceText(json{ {"transparent", "3.00"} }, 500000000).isEmpty());
+    }
+
+    // A watch-only post-quantum coin that is not at a shared address of this wallet is not labelled shared:
+    // the shared part is the sum of the tab's own list, whatever else z_gettotalbalance 0 true would count
+    void pqBalanceSharedOnlyFromTheList() {
+        Account a, b;
+        a.record.address = SHARED; a.balance = 200000000; a.unconfirmed = 50000000;
+        b.record.address = "rqk" + QString(50, 'B'); b.balance = 100000000;
+        QCOMPARE(Controller::sharedBalance({ a, b }), qint64(350000000));
+        QCOMPARE(Controller::sharedBalance({}), qint64(0));
+        // Own post-quantum 1.25, a further 7 YEC watch-only post-quantum key that is no shared address of this
+        // wallet (z_gettotalbalance 0 true would count it): the line shows 1.25 + 3.5 and names only 3.5 as shared
+        const json own = { {"transparent", "3.00"}, {"transparent_pq", "1.25"} };
+        const QString t = Controller::pqBalanceText(own, Controller::sharedBalance({ a, b }));
+        QVERIFY2(t.contains(Settings::getZECDisplayFormat(4.75)), qPrintable(t));
+        QVERIFY(t.contains("of which " + Settings::getZECDisplayFormat(3.5) + " on shared addresses"));
+        QVERIFY(!t.contains(Settings::getZECDisplayFormat(11.75)) && !t.contains(Settings::getZECDisplayFormat(10.5)));
     }
 
     // ── The model ─────────────────────────────────────────────────────────────────────────

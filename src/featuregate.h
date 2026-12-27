@@ -93,6 +93,9 @@ public:
     // The feature an address belongs to, by its shape, and the network of its prefix ("main", "test",
     // "regtest"). Empty for every other string.
     static std::optional<Feature> featureOf(const QString& address, QString* network = nullptr);
+    // Which of shared signatures, shared addresses and Bonsai the node has on (nextblock). Empty until
+    // getblockchaininfo has been read.
+    QString pqFeaturesText() const;
 
     // ── Feeding it ────────────────────────────────────────────────────────────────────────
     // One getblockchaininfo on `conn`. `cb` is called once the gate has taken the reply, so its answers

@@ -98,6 +98,21 @@ bool FeatureGate::isForeign(const QString& address) const {
     return net != chainName;
 }
 
+QString FeatureGate::pqFeaturesText() const {
+    if (state(SHARED) == State::Unknown && state(MULTISIG) == State::Unknown && state(BONSAI) == State::Unknown)
+        return QString();
+
+    auto one = [this](Feature f, const QString& name) {
+        if (isActive(f))
+            return tr("%1 on").arg(name);
+        if (state(f) == State::Scheduled)
+            return tr("%1 off (starts at %2)").arg(name, countdown(f));
+        return tr("%1 off").arg(name);
+    };
+    return tr("Post-quantum features: %1. %2. %3.")
+        .arg(one(SHARED, tr("Shared signatures")), one(MULTISIG, tr("Shared addresses")), one(BONSAI, tr("Bonsai")));
+}
+
 QString FeatureGate::refusalFor(const QString& address) const {
     QString net;
     const auto f = featureOf(address, &net);
