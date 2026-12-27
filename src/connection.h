@@ -31,6 +31,17 @@ struct ConnectionConfig {
 
 class Connection;
 
+// True when a parsed JSON-RPC reply is a failure, whatever the HTTP status: not an object, a
+// non-null "error", or no "result" member. ycashd answers an error with HTTP 404/500, koganyd
+// with HTTP 200 and an error object. `"result": null` with a null error is a success
+// (importprivkey, z_importkey, z_setmigration return null).
+inline bool isRpcErrorReply(const json& parsed) {
+    if (!parsed.is_object()) return true;
+    auto err = parsed.find("error");
+    if (err != parsed.end() && !err->is_null()) return true;
+    return parsed.find("result") == parsed.end();
+}
+
 // The rpcpassword written into a freshly created ycash.conf: 24 characters drawn uniformly from
 // [0-9A-Za-z] by QRandomGenerator::global() (audit 06/W-1). Declared here for tests/connection_test.cpp.
 QString randomPassword();
@@ -183,7 +194,7 @@ public:
 
                     (*responses)[item] = json::object();    // Empty object
                 } else {
-                    if (parsed.is_discarded()) {
+                    if (isRpcErrorReply(parsed)) {
                         (*responses)[item] = json::object();    // Empty object
                     } else {
                         (*responses)[item] = parsed["result"];
