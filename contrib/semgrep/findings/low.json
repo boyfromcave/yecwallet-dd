@@ -1,0 +1,150 @@
+{
+ "bucket": "low",
+ "sla_days": 180,
+ "findings": [
+  {
+   "fingerprint": "16a5e66de7f655dd",
+   "rule": "python.lang.security.audit.dynamic-urllib-use-detected",
+   "path": "contrib/yugen-regtest/run.py",
+   "line": 48,
+   "first_seen": "2026-12-21",
+   "due": "2027-06-19"
+  },
+  {
+   "fingerprint": "503c83ed0fa98bbc",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+   "path": "contrib/yugen-regtest/run.py",
+   "line": 83,
+   "first_seen": "2026-12-21",
+   "due": "2027-06-19"
+  },
+  {
+   "fingerprint": "6e026d751db707f3",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+   "path": "contrib/yugen-regtest/run.py",
+   "line": 101,
+   "first_seen": "2026-12-21",
+   "due": "2027-06-19"
+  },
+  {
+   "fingerprint": "00e2294a4a4eee95",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+   "path": "contrib/yugen-regtest/run.py",
+   "line": 159,
+   "first_seen": "2026-12-21",
+   "due": "2027-06-19"
+  },
+  {
+   "fingerprint": "7a1823f8ad761c43",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+   "path": "contrib/yugen-regtest/run.py",
+   "line": 209,
+   "first_seen": "2026-12-21",
+   "due": "2027-06-19"
+  },
+  {
+   "fingerprint": "78585ed1deef6bde",
+   "rule": "generic.secrets.gitleaks.generic-api-key",
+   "path": "contrib/beta7-regtest/recorded/calls.json",
+   "line": 4074,
+   "first_seen": "2026-12-27",
+   "due": "2027-06-25"
+  },
+  {
+   "fingerprint": "6270911c03b3b15f",
+   "rule": "generic.secrets.gitleaks.generic-api-key",
+   "path": "contrib/beta7-regtest/recorded/calls.json",
+   "line": 4086,
+   "first_seen": "2026-12-27",
+   "due": "2027-06-25"
+  },
+  {
+   "fingerprint": "467c5d5344465925",
+   "rule": "generic.secrets.gitleaks.generic-api-key",
+   "path": "contrib/beta7-regtest/recorded/calls.json",
+   "line": 4098,
+   "first_seen": "2026-12-27",
+   "due": "2027-06-25"
+  },
+  {
+   "fingerprint": "72e51cbc0cba4cec",
+   "rule": "generic.secrets.gitleaks.generic-api-key",
+   "path": "contrib/beta7-regtest/recorded/calls.json",
+   "line": 4112,
+   "first_seen": "2026-12-27",
+   "due": "2027-06-25"
+  },
+  {
+   "fingerprint": "d65eb7db84a34950",
+   "rule": "python.lang.security.audit.dynamic-urllib-use-detected",
+   "path": "contrib/beta7-regtest/run.py",
+   "line": 72,
+   "first_seen": "2026-12-27",
+   "due": "2027-06-25"
+  },
+  {
+   "fingerprint": "85c635d144f35084",
+   "rule": "python.lang.security.audit.dynamic-urllib-use-detected",
+   "path": "contrib/beta7-regtest/run.py",
+   "line": 102,
+   "first_seen": "2026-12-27",
+   "due": "2027-06-25"
+  },
+  {
+   "fingerprint": "1320175f7a3c1513",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+   "path": "contrib/beta7-regtest/run.py",
+   "line": 135,
+   "first_seen": "2026-12-27",
+   "due": "2027-06-25"
+  },
+  {
+   "fingerprint": "525309e3b654887c",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+   "path": "contrib/beta7-regtest/run.py",
+   "line": 178,
+   "first_seen": "2026-12-27",
+   "due": "2027-06-25"
+  },
+  {
+   "fingerprint": "88fe1db15ee006ae",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+   "path": "contrib/beta7-regtest/run.py",
+   "line": 200,
+   "first_seen": "2026-12-27",
+   "due": "2027-06-25"
+  },
+  {
+   "fingerprint": "ce01bbb17fedb485",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+   "path": "contrib/beta7-regtest/run.py",
+   "line": 203,
+   "first_seen": "2026-12-27",
+   "due": "2027-06-25"
+  },
+  {
+   "fingerprint": "9a68d0fae908a0da",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+   "path": "contrib/beta7-regtest/run.py",
+   "line": 276,
+   "first_seen": "2026-12-27",
+   "due": "2027-06-25"
+  },
+  {
+   "fingerprint": "7a88fe9391f9e8a6",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+   "path": "contrib/beta7-regtest/run.py",
+   "line": 455,
+   "first_seen": "2026-12-27",
+   "due": "2027-06-25"
+  },
+  {
+   "fingerprint": "7217770d56e00edf",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+   "path": "contrib/beta7-regtest/run.py",
+   "line": 580,
+   "first_seen": "2026-12-27",
+   "due": "2027-06-25"
+  }
+ ]
+}
