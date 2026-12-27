@@ -1,5 +1,5 @@
 {
-  "_fixture": "Recorded from ycashd 6.25.0-beta6, regtest, PQREADY 110, Vault 150, Yugen 208: one block below Vault",
+  "_fixture": "Recorded from ycashd v6.25.0-beta6-117-g5433b023a (ycash6 upgrade/pqready, rpcversion 15), regtest, PQREADY 110, Vault 150, Yugen 208: one block below Vault; the fields of the earlier beta6 recording",
   "chain": "regtest",
   "blocks": 149,
   "headers": 149,
@@ -40,7 +40,7 @@
       "name": "Yugen",
       "activationheight": 208,
       "status": "pending",
-      "info": "Ycash Yugen post-quantum shielded pool (devnet only)"
+      "info": "Ycash Yugen post-quantum shielded pool"
     }
   },
   "consensus": {

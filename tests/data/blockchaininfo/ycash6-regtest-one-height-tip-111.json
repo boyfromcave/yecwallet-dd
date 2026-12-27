@@ -1,5 +1,5 @@
 {
-  "_fixture": "Recorded from ycashd 6.25.0-beta6, regtest, Vault and Yugen at 112: consensus.nextblock names Yugen only",
+  "_fixture": "Recorded from ycashd v6.25.0-beta6-117-g5433b023a (ycash6 upgrade/pqready, rpcversion 15), regtest, Vault and Yugen at 112: consensus.nextblock names Yugen only; the fields of the earlier beta6 recording",
   "chain": "regtest",
   "blocks": 111,
   "headers": 111,
@@ -40,7 +40,7 @@
       "name": "Yugen",
       "activationheight": 112,
       "status": "pending",
-      "info": "Ycash Yugen post-quantum shielded pool (devnet only)"
+      "info": "Ycash Yugen post-quantum shielded pool"
     }
   },
   "consensus": {
