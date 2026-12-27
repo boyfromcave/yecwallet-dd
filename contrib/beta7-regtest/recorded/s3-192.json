@@ -1,0 +1,247 @@
+{
+ "chain": "regtest",
+ "blocks": 192,
+ "initial_block_download_complete": true,
+ "headers": 192,
+ "bestblockhash": "0d57a5984c70e16732836a5763272a98209380a2b74b039b829c01959bf65c2c",
+ "difficulty": 1,
+ "verificationprogress": 1,
+ "chainwork": "0000000000000000000000000000000000000000000000000000000000000cd1",
+ "pruned": false,
+ "size_on_disk": 71587,
+ "estimatedheight": 192,
+ "commitments": 0,
+ "transactions": 195,
+ "chainSupply": {
+  "monitored": true,
+  "chainValue": 1200.0,
+  "chainValueZat": 120000000000
+ },
+ "valuePools": [
+  {
+   "id": "transparent",
+   "monitored": true,
+   "chainValue": 1200.0,
+   "chainValueZat": 120000000000
+  },
+  {
+   "id": "sprout",
+   "monitored": true,
+   "chainValue": 0.0,
+   "chainValueZat": 0
+  },
+  {
+   "id": "sapling",
+   "monitored": true,
+   "chainValue": 0.0,
+   "chainValueZat": 0
+  },
+  {
+   "id": "orchard",
+   "monitored": true,
+   "chainValue": 0.0,
+   "chainValueZat": 0
+  },
+  {
+   "id": "yugen",
+   "monitored": false
+  }
+ ],
+ "transparentPools": {
+  "monitored": true,
+  "transparent": {
+   "monitored": true,
+   "chainValue": 1200.0,
+   "chainValueZat": 120000000000
+  },
+  "pools": [
+   {
+    "id": "transparent_ecc",
+    "monitored": true,
+    "chainValue": 1199.0,
+    "chainValueZat": 119900000000
+   },
+   {
+    "id": "transparent_pq",
+    "monitored": true,
+    "chainValue": 1.0,
+    "chainValueZat": 100000000
+   },
+   {
+    "id": "pq_channel",
+    "monitored": true,
+    "chainValue": 0.0,
+    "chainValueZat": 0
+   },
+   {
+    "id": "vault",
+    "monitored": true,
+    "chainValue": 0.0,
+    "chainValueZat": 0
+   },
+   {
+    "id": "vault_intent",
+    "monitored": true,
+    "chainValue": 0.0,
+    "chainValueZat": 0
+   },
+   {
+    "id": "pq_multisig",
+    "monitored": true,
+    "chainValue": 0.0,
+    "chainValueZat": 0
+   }
+  ],
+  "pq_by_scheme": [
+   {
+    "pqscheme": 1,
+    "pqschemename": "SLH-DSA-SHA2-128s",
+    "monitored": true,
+    "chainValue": 0.0,
+    "chainValueZat": 0
+   },
+   {
+    "pqscheme": 2,
+    "pqschemename": "FN-DSA-512",
+    "monitored": true,
+    "chainValue": 1.0,
+    "chainValueZat": 100000000
+   }
+  ],
+  "vault_by_module": [
+   {
+    "module": "YED",
+    "tag": "59454400",
+    "monitored": true,
+    "chainValue": 0.0,
+    "chainValueZat": 0
+   }
+  ]
+ },
+ "softforks": [
+  {
+   "id": "bip34",
+   "version": 2,
+   "enforce": {
+    "status": false,
+    "found": 193,
+    "required": 750,
+    "window": 1000
+   },
+   "reject": {
+    "status": false,
+    "found": 193,
+    "required": 950,
+    "window": 1000
+   }
+  },
+  {
+   "id": "bip66",
+   "version": 3,
+   "enforce": {
+    "status": false,
+    "found": 193,
+    "required": 750,
+    "window": 1000
+   },
+   "reject": {
+    "status": false,
+    "found": 193,
+    "required": 950,
+    "window": 1000
+   }
+  },
+  {
+   "id": "bip65",
+   "version": 4,
+   "enforce": {
+    "status": false,
+    "found": 193,
+    "required": 750,
+    "window": 1000
+   },
+   "reject": {
+    "status": false,
+    "found": 193,
+    "required": 950,
+    "window": 1000
+   }
+  }
+ ],
+ "upgrades": {
+  "5ba81b19": {
+   "name": "Overwinter",
+   "activationheight": 1,
+   "status": "active",
+   "info": "See https://z.cash/upgrade/overwinter/ for details."
+  },
+  "76b809bb": {
+   "name": "Sapling",
+   "activationheight": 1,
+   "status": "active",
+   "info": "See https://z.cash/upgrade/sapling/ for details."
+  },
+  "374d694f": {
+   "name": "Ycash",
+   "activationheight": 1,
+   "status": "active",
+   "info": "Ycash fork from Zcash. See https://y.cash/ for details."
+  },
+  "8e471bd6": {
+   "name": "Blossom",
+   "activationheight": 1,
+   "status": "active",
+   "info": "See https://z.cash/upgrade/blossom/ for details."
+  },
+  "66314da3": {
+   "name": "Heartwood",
+   "activationheight": 1,
+   "status": "active",
+   "info": "See https://z.cash/upgrade/heartwood/ for details."
+  },
+  "19bd2d2f": {
+   "name": "Canopy",
+   "activationheight": 1,
+   "status": "active",
+   "info": "See https://z.cash/upgrade/canopy/ for details."
+  },
+  "50515231": {
+   "name": "PQReady",
+   "activationheight": 110,
+   "status": "active",
+   "info": "Ycash post-quantum transparent signatures and addresses"
+  },
+  "6d5b7a31": {
+   "name": "Vault",
+   "activationheight": 150,
+   "status": "active",
+   "info": "Ycash vault primitive (docs/plans/yellowback-upgrade-plan.md)"
+  },
+  "59474e30": {
+   "name": "Yugen",
+   "activationheight": 208,
+   "status": "pending",
+   "info": "Ycash Yugen post-quantum shielded pool"
+  }
+ },
+ "pqfeatures": {
+  "peerminimum": 0,
+  "sharedsignatures": {
+   "height": 110,
+   "useheight": 110,
+   "nextblock": true
+  },
+  "multisig": {
+   "height": 110,
+   "useheight": 110,
+   "nextblock": true,
+   "maxk": 5,
+   "maxn": 16
+  }
+ },
+ "consensus": {
+  "chaintip": "6d5b7a31",
+  "nextblock": "6d5b7a31"
+ },
+ "fullyNotified": true
+}

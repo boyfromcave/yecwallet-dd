@@ -1,0 +1,3756 @@
+[
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading block index..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": 0,
+  "error": null
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": 0,
+  "error": null
+ },
+ {
+  "method": "generate",
+  "params": [
+   105
+  ],
+  "result": [
+   "07067e995a4108f775268b21bed234ec8c5671c470b6f34e420635f73bb25e10",
+   "04fce22aca96d7a1c7c42d8d0e81673077d34cf0d3078450981fa67cdffc2249",
+   "0bfd2bbbacc9f6641698e00405683d5f70e18765ba6ad2260a0c77a832c76cc7",
+   "014dc1754b608cf5bca1d1b88b0d4702a74ff29d5ee57beee19ce62ef007a94a",
+   "0eb783249f8627e7195ec77ecea9b8a4dd0627ca9dc2487864da579de3c36b5d",
+   "09a2f8e7112923c443affb4dba95503da74c9d1f0187e25bee2275c90d4bf297",
+   "0662c29ef3200a14f2b2e998b10be69115d5da422a8894f6b1d8f7374ec0f73d",
+   "05c8e11366dabeb8ab45065ebfe0d045159a0a1fd740ad05c2fb8cec0ab1dd0c",
+   "0973667b7ef71fee9f7ffee386976cf072cf3ccd273cdd24bfba9cb2321a508b",
+   "094c6de5b766a94a151c1d6c236dd2c941b21a19e135d4127f65fd9c6c436061",
+   "0582b33b2d55234cd496f45eaf3c1f5824887b14a334088d2d0062fcfbfe6aaa",
+   "07bc074fddcacf6344353d59bce2527aa2702da06825c8025d0f9674874d9382",
+   "02b1da78ac4c53d2fff0fb92dfed27c07569bf0bf7630827624ba999dae537e6",
+   "0d62bf4fe99dbc6837938f9979582139ee26a5067cc34e250b503f3c51905224",
+   "01487ef468a275924b5116f3a36d264e0353fed8cfe06e51f6ccae9be2ea0e31",
+   "0a3ebe4854bfbc09994a7d51039c6e3e071255023b599ba775594b1cfb6150dd",
+   "0ba5259a957c6e7d77dce551270960d72eafbc22564fde49da51b61868bc2546",
+   "01c86d51411829466111cbd03aa3b0f02bbd6ef5923be1c2a6dd1bae6a11c919",
+   "0e6a8e29f009e899bc1bab599d328368f6675a8dcfb9c91aeb4496b6f216ad23",
+   "03e82b8368e5893b3f04fcbfecaf6bfdb029b140d63498e5d2caa95579ea8b38",
+   "0177f94afc2e921c4b657fe22ffb57ec6aa0928fbb3a22a235ffb058a1bc55a3",
+   "0328b30f79dc03a54faa61346fcc51eaea91a7ec16b7d4246cf2abb9d9bf4271",
+   "08bb92e17e801feee3ebe30409ab33ce30730ae237aa45fea328a74817e9f6ba",
+   "0d749a978afb25b62d5025a4c906d233025772abb4f9fd5e6c63f9ea7f80905e",
+   "030db0f52d3a1e1afc467092ed5ce4ffb1cf01ee870a0fbdd7fe2be63a6e2da7",
+   "06ed96f596a1132cba93ecc65aa4db049855b28f23f56f25217817a58791d2e1",
+   "0544d944125ce21f6088644e51df7eda25698178d447e5f606c8a9b7e58df10d",
+   "03e19b88e9ac7ef03f462fd744adb8a8d02b6da8595ed54f2bc151439844fce8",
+   "00f364435404e7974eae517991754a9b7486cdf03a9f0158142cef1cb1b54c4e",
+   "08eb41fede44028c902e599a4bea38acbb792d10e433bccb22a014c0851ea345",
+   "02192596a6993b893542f70c446b4133bd297ccca4660eb24812c48123024533",
+   "01ce75a27e948cf5c6f5f64d90879cce7d7f652e4e61f1d4250d1e986fc2cb51",
+   "01ebafa6a5c26d92ee422d7fbff1ad74c6792cfea3f87546f1187be2458b3e86",
+   "084b7061b59de422cbfc19fd46def0edf0e9f38fe41ee67b9178f7e70dd7118f",
+   "054ba82947a13d89a7da5d2089b358c3c32588e5941c76a20c65b41bcebb3150",
+   "0ed3bd7cd2f8e9539ef620b267bf5ad53daa3e2b07b685acea7942ce7609bd76",
+   "004c15e5a05f388626371315e5bd7a3b448c6eacb8d5251128667e67c60c6bf1",
+   "06084f2d5d52403983ef0e33be1115fbf741e529f02dacc759179a7ba1a2f3b0",
+   "07b26a421b04b1122b7ba6f75bfe34f863977672bb05f1d093b6914425271392",
+   "005d0155132291b74fd83e37d01c4a0f64569410ff890db0a36f7d518396cc89",
+   "01333a45226d5019dfb01b5f455045971e0bed4926e79f7a3e2fa1e3fc105935",
+   "08744e52eb613ad62dc74c797693e3b844973b6e54ab1f5a3179386b605cc746",
+   "0d5fe4e13d4f4f6bae5550885f00e5343254eb05b977021e1b1df2fb95e47b8f",
+   "05652e1849af2a143dca1ee4c9276380a33269b97591adb46dad8a9c809adb30",
+   "0d852d5a18745023f07172153d39b0c1e8ab86264ab06683ddd38d5f189ae47f",
+   "0556d2ec14c2ceeec275e7b33d56a6da12a1d08fe2a5301314ca0dc62ff784d1",
+   "01848e78332070c7499af208384caef3dd6e69fcf3c987db75e264b59c6c9a2b",
+   "0977e4165e57b35198b650335a5c34f0e6a46cd6a2ba5550929ef0917b10e49e",
+   "0d45ee76d8882252c861df23a821800451333ce96b0cd7fd8bc9d6f59202a745",
+   "018b147038bc69fe705a0f3d211f35abe74e3e8c9b59e888ffc250f2123f2378",
+   "012753925b70faf958444bf1e605c58509cf18a2825d4b72ebb5c47e0c41dd7b",
+   "075a253004fde9189cc6ba2d89733555711cad731e2dc1b90b975910d1ede8b6",
+   "0093d44536b3e88ffffd26df4e6e59f1bd107b9b0f4351452ccdada9d06b4a5f",
+   "00244a451cdc791f8c5f941838edb0d3cd295f1824505070b81e65bd62055a8c",
+   "048de9520e7ce40d2afa1be645257e4de6f3269332814ba99afc124511026583",
+   "05c6d184b6c578205cabfef247593db7ec02a5f93ac27aad5d393e0bc8e62f12",
+   "086aeb40658c2364e737621bf2defa9128eab715b2d8de1ca034e0cbca07d0c3",
+   "0653f6ec46faff6ad02cee43bc269c2c2f6a77563cd963b0aa4ec9c5fb7426f1",
+   "0ce47bfff5d212343dcc9ab06085ae569cfb157d201485a4c9917ce4980d5b0c",
+   "0abcadb56a64d554e5cd253fd138681ec1212afe6c3fd6a8270fe10354268bfc",
+   "0200eaba4bbccd09f968a7174336288cd8b4a3623eb05bda1463cc9bc3f76a41",
+   "009670002306755783312730fb2e3e584a85b260e1df3f51e1ee0111eb32d539",
+   "03de9c567433ced1ef1c651ae66f8636ec80b163ff1bf8da4aef3eaa8084069f",
+   "06c1ef6929f879cb462e909b0ec3487e965a1e025d9672367dc8d690175278e8",
+   "0d5dc3bcd49645fad316d806a190432c128773d92bdca296053e73a0a8249177",
+   "0e3db275a027b7b54799be6c15e262b26e1a4fcb296d7cca2e75ba07b0b4f24f",
+   "09d7bc1502edd41f7ab8773b4da6de23d9dbcfb816031495e47e2dd3a9c80c44",
+   "050c3ec0f5a99c20ccdc3adf1e5acb290054d2ccf9ef413070810588d6adbe04",
+   "0b186cea6ce314406bda57c8207a3d63e721ad55081d31ac38a79f3b93890310",
+   "073ea890188227efd1a2f533ef27d1d65c661afdaeb7bdf2ea6bd355b3b6ce62",
+   "0a4b076c2f4de99412170c2c8b66dce507e1e339c5a2fcd7af34c98b25fb6789",
+   "075887d235b065f9041557f5abd044ed28273ab09d29e0f786b2e7a119d4d4eb",
+   "0992319a20ec6e973e7e6a675ebbf3a1938c9025f6d75ba13fb7b5209ff66736",
+   "0ad3b3b36740cdd59ddf5e7ad154245f83dff0b93bcdee39437ebaac10ece848",
+   "0125bbae549eb1b334ae3dec03720e79ee04b3af2372c8e6bee49d4b1999e2fe",
+   "0e04fd7281ab76089c953c54423551ffb197a734bb4e860fde0c8e78dfaef1a0",
+   "04a84a2ecbf158d74936e2a033c3d609289f56d374610cf2adb109206b669390",
+   "0bdfca65857c393340f04f78b1f9a564ca4ebe37f3209ae4439f8baab3243c17",
+   "0182ca2e8d6222f1c312aea215865a76eab804d980b9dfd20c91cb9bfb92c150",
+   "0c81d36dd571a01ceef6cc9c991363ba78dc2de051eb6e13089730fdf00967ba",
+   "08e6de68cf52d4e5411b198c2abe8122ca5b95f0f5fe02dc6e7c02b54ec106af",
+   "0c02209cf5cf2f2ed5569567affbebbba2b69f110b53f83d5487295e952392f9",
+   "068de0408cd193fea6e7f53b7fb7737e9b34f9328bc4c2199b19a9926cb5825f",
+   "032977f2763380f5f3dc12734d3024f7e32efed98a8c76adc914cb37c102642b",
+   "0be3dbf671ea065dd124dba325d7e0adda9c3b2a3eade8306d7dcd4fcac0c389",
+   "0e4a1191296ac35f726779bbe5ab8e3dc9cb57ca04477980135b150153d27284",
+   "0c4e6dc0b0b5c0a4491594dfc9da828e8779bec812a572194da58e0db7c9fbb9",
+   "0b04704cb470bdccc8cc2110d5917a751d82cd1de48f29ff543443058f9d6688",
+   "0c33ed0a720e02e4d9be26cebad9b7484cc5a13c30e18f9789fd7e021296678a",
+   "02f59e6ac75703f69e065539ae109e539a87c27bf17af48ae4025e916c94fe8f",
+   "03ba4474c1dd9f3851a29396b6aa3bde4a30c6b6e3e27fd29d278a5581b7153b",
+   "083bc8224c880cb54b3d5d0d7154738857cbe1e06a033a2a211cb7620d92e3cf",
+   "02ae0963e97b6ff4fa65301e5f79580c00bc8a726a25a9f19fd8e58cd3ae3375",
+   "0285a34355f582eddcf9ff90845297ff53e774fb66a48939454f8aea1629d25e",
+   "07fbdd5cacbad8debfde6da645cb12401f8543dd357d3a89fdd1b2ec016bb394",
+   "05e6ecf9366ec3ba3c3c43b9bf12fad246e0e9fcb3d17d2a552d380531877196",
+   "0bbb4a6685ce2863352ba366720ca04864b246fcdd3a6841883096266b271318",
+   "05ebcbda1c0438c42833c2081f367a21f78ab6f9a600f4347bf5a0db092ecea7",
+   "050658fe63cb91e2417e64527eb6ee62ebf8457c89791e2fb18a2115f01e4017",
+   "0bcc8fc302eb0d5fb9335503bd7e18a61cb8ce4183d8c1ff0ba38fff2b181558",
+   "01eb28efe16ffcf338314e797a3dd20af9de684edaeaf89055ec46dd1c77c75e",
+   "0b5126299467e47c67fd8c16858275094a35940afaa41a748d98222a4c854250",
+   "02c024168634bce1e7f05c841a96905a8c5606babd2334c3abb208f43c24691c",
+   "08fe1d045706c37f594b94618f4bf4d9f02b98f296677963572beee6bb2b7485",
+   "03d0f87f5bb34e08e8a6646106e86e969e9894219e3b734c89386e33f43b9fd9"
+  ],
+  "error": null
+ },
+ {
+  "method": "getblockchaininfo",
+  "params": [],
+  "result": {
+   "chain": "regtest",
+   "blocks": 105,
+   "initial_block_download_complete": true,
+   "headers": 105,
+   "bestblockhash": "03d0f87f5bb34e08e8a6646106e86e969e9894219e3b734c89386e33f43b9fd9",
+   "difficulty": 1,
+   "verificationprogress": 1,
+   "chainwork": "000000000000000000000000000000000000000000000000000000000000070a",
+   "pruned": false,
+   "size_on_disk": 39045,
+   "estimatedheight": 105,
+   "commitments": 0,
+   "transactions": 106,
+   "chainSupply": {
+    "monitored": true,
+    "chainValue": 656.25,
+    "chainValueZat": 65625000000
+   },
+   "valuePools": [
+    {
+     "id": "transparent",
+     "monitored": true,
+     "chainValue": 656.25,
+     "chainValueZat": 65625000000
+    },
+    {
+     "id": "sprout",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "sapling",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "orchard",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    }
+   ],
+   "transparentPools": {
+    "monitored": true,
+    "transparent": {
+     "monitored": true,
+     "chainValue": 656.25,
+     "chainValueZat": 65625000000
+    },
+    "pools": [
+     {
+      "id": "transparent_ecc",
+      "monitored": true,
+      "chainValue": 656.25,
+      "chainValueZat": 65625000000
+     },
+     {
+      "id": "transparent_pq",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "pq_channel",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "vault",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "vault_intent",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "pq_multisig",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ],
+    "pq_by_scheme": [
+     {
+      "pqscheme": 1,
+      "pqschemename": "SLH-DSA-SHA2-128s",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "pqscheme": 2,
+      "pqschemename": "FN-DSA-512",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ],
+    "vault_by_module": [
+     {
+      "module": "YED",
+      "tag": "59454400",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ]
+   },
+   "softforks": [
+    {
+     "id": "bip34",
+     "version": 2,
+     "enforce": {
+      "status": false,
+      "found": 106,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 106,
+      "required": 950,
+      "window": 1000
+     }
+    },
+    {
+     "id": "bip66",
+     "version": 3,
+     "enforce": {
+      "status": false,
+      "found": 106,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 106,
+      "required": 950,
+      "window": 1000
+     }
+    },
+    {
+     "id": "bip65",
+     "version": 4,
+     "enforce": {
+      "status": false,
+      "found": 106,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 106,
+      "required": 950,
+      "window": 1000
+     }
+    }
+   ],
+   "upgrades": {
+    "5ba81b19": {
+     "name": "Overwinter",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/overwinter/ for details."
+    },
+    "76b809bb": {
+     "name": "Sapling",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/sapling/ for details."
+    },
+    "374d694f": {
+     "name": "Ycash",
+     "activationheight": 1,
+     "status": "active",
+     "info": "Ycash fork from Zcash. See https://y.cash/ for details."
+    },
+    "8e471bd6": {
+     "name": "Blossom",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/blossom/ for details."
+    },
+    "66314da3": {
+     "name": "Heartwood",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/heartwood/ for details."
+    },
+    "19bd2d2f": {
+     "name": "Canopy",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/canopy/ for details."
+    },
+    "50515231": {
+     "name": "PQReady",
+     "activationheight": 110,
+     "status": "pending",
+     "info": "Ycash post-quantum transparent signatures and addresses"
+    }
+   },
+   "pqfeatures": {
+    "peerminimum": 0,
+    "sharedsignatures": {
+     "height": 110,
+     "useheight": 110,
+     "nextblock": false
+    },
+    "multisig": {
+     "height": 110,
+     "useheight": 110,
+     "nextblock": false,
+     "maxk": 5,
+     "maxn": 16
+    }
+   },
+   "consensus": {
+    "chaintip": "19bd2d2f",
+    "nextblock": "19bd2d2f"
+   },
+   "fullyNotified": true
+  },
+  "error": null
+ },
+ {
+  "method": "getnewaddress",
+  "params": [
+   "",
+   "pq"
+  ],
+  "result": null,
+  "error": {
+   "code": -8,
+   "message": "post-quantum addresses need the PQREADY upgrade active at the next block"
+  }
+ },
+ {
+  "method": "getnewaddress",
+  "params": [
+   "",
+   "pq"
+  ],
+  "result": null,
+  "error": {
+   "code": -8,
+   "message": "post-quantum addresses need the PQREADY upgrade active at the next block"
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": 105,
+  "error": null
+ },
+ {
+  "method": "generate",
+  "params": [
+   6
+  ],
+  "result": [
+   "04563c56c07a5fc835cf26b5fee565272bfacc6c32ef99866034b5efbd694ae9",
+   "08d9b741cc125173b492e9ca40bf61e5b9e8cfb54d65dfd10475f1143411b63f",
+   "0aa77382d85db96d3795d39275ce41ba0e6c89cd14a69c93af3eb76cb0738af1",
+   "073368df98b0f973de841c1a0254697f650a427cb844aada8d40e30dec6ce4d4",
+   "0c3a241e04d3d07502dfb882a13258cbeda64bcb76d646429b73251e909c3708",
+   "07d035186a78d3b48919afd5d312a51256e8c6cc699ad735b6216bc82459e249"
+  ],
+  "error": null
+ },
+ {
+  "method": "getblockchaininfo",
+  "params": [],
+  "result": {
+   "chain": "regtest",
+   "blocks": 111,
+   "initial_block_download_complete": true,
+   "headers": 111,
+   "bestblockhash": "07d035186a78d3b48919afd5d312a51256e8c6cc699ad735b6216bc82459e249",
+   "difficulty": 1,
+   "verificationprogress": 1,
+   "chainwork": "0000000000000000000000000000000000000000000000000000000000000770",
+   "pruned": false,
+   "size_on_disk": 41247,
+   "estimatedheight": 111,
+   "commitments": 0,
+   "transactions": 112,
+   "chainSupply": {
+    "monitored": true,
+    "chainValue": 693.75,
+    "chainValueZat": 69375000000
+   },
+   "valuePools": [
+    {
+     "id": "transparent",
+     "monitored": true,
+     "chainValue": 693.75,
+     "chainValueZat": 69375000000
+    },
+    {
+     "id": "sprout",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "sapling",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "orchard",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    }
+   ],
+   "transparentPools": {
+    "monitored": true,
+    "transparent": {
+     "monitored": true,
+     "chainValue": 693.75,
+     "chainValueZat": 69375000000
+    },
+    "pools": [
+     {
+      "id": "transparent_ecc",
+      "monitored": true,
+      "chainValue": 693.75,
+      "chainValueZat": 69375000000
+     },
+     {
+      "id": "transparent_pq",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "pq_channel",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "vault",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "vault_intent",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "pq_multisig",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ],
+    "pq_by_scheme": [
+     {
+      "pqscheme": 1,
+      "pqschemename": "SLH-DSA-SHA2-128s",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "pqscheme": 2,
+      "pqschemename": "FN-DSA-512",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ],
+    "vault_by_module": [
+     {
+      "module": "YED",
+      "tag": "59454400",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ]
+   },
+   "softforks": [
+    {
+     "id": "bip34",
+     "version": 2,
+     "enforce": {
+      "status": false,
+      "found": 112,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 112,
+      "required": 950,
+      "window": 1000
+     }
+    },
+    {
+     "id": "bip66",
+     "version": 3,
+     "enforce": {
+      "status": false,
+      "found": 112,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 112,
+      "required": 950,
+      "window": 1000
+     }
+    },
+    {
+     "id": "bip65",
+     "version": 4,
+     "enforce": {
+      "status": false,
+      "found": 112,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 112,
+      "required": 950,
+      "window": 1000
+     }
+    }
+   ],
+   "upgrades": {
+    "5ba81b19": {
+     "name": "Overwinter",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/overwinter/ for details."
+    },
+    "76b809bb": {
+     "name": "Sapling",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/sapling/ for details."
+    },
+    "374d694f": {
+     "name": "Ycash",
+     "activationheight": 1,
+     "status": "active",
+     "info": "Ycash fork from Zcash. See https://y.cash/ for details."
+    },
+    "8e471bd6": {
+     "name": "Blossom",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/blossom/ for details."
+    },
+    "66314da3": {
+     "name": "Heartwood",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/heartwood/ for details."
+    },
+    "19bd2d2f": {
+     "name": "Canopy",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/canopy/ for details."
+    },
+    "50515231": {
+     "name": "PQReady",
+     "activationheight": 110,
+     "status": "active",
+     "info": "Ycash post-quantum transparent signatures and addresses"
+    }
+   },
+   "pqfeatures": {
+    "peerminimum": 0,
+    "sharedsignatures": {
+     "height": 110,
+     "useheight": 110,
+     "nextblock": true
+    },
+    "multisig": {
+     "height": 110,
+     "useheight": 110,
+     "nextblock": true,
+     "maxk": 5,
+     "maxn": 16
+    }
+   },
+   "consensus": {
+    "chaintip": "50515231",
+    "nextblock": "50515231"
+   },
+   "fullyNotified": false
+  },
+  "error": null
+ },
+ {
+  "method": "getnewaddress",
+  "params": [
+   "",
+   "pq"
+  ],
+  "result": "rqf3ADWm9pGJZs4cLfLekQjEtBzTVf7YsES45H9ttfkyK4SVeYhDe",
+  "error": null
+ },
+ {
+  "method": "getnewaddress",
+  "params": [],
+  "result": "smbcvFaPQAvyei71Gvi813WLJd9rQhpCtTy",
+  "error": null
+ },
+ {
+  "method": "sendtoaddress",
+  "params": [
+   "smbcvFaPQAvyei71Gvi813WLJd9rQhpCtTy",
+   5
+  ],
+  "result": "5e70790e76edc0424573a0a0787a814ec4fd76fb368ab12a7ffd860bb5501457",
+  "error": null
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": 111,
+  "error": null
+ },
+ {
+  "method": "generate",
+  "params": [
+   1
+  ],
+  "result": [
+   "04bfcd302b247c4b3e46682ae9569aeb447e39c5555db663249c79d1ede8b2ac"
+  ],
+  "error": null
+ },
+ {
+  "method": "z_sendmany",
+  "params": [
+   "smbcvFaPQAvyei71Gvi813WLJd9rQhpCtTy",
+   [
+    {
+     "address": "rqf3ADWm9pGJZs4cLfLekQjEtBzTVf7YsES45H9ttfkyK4SVeYhDe",
+     "amount": 1
+    }
+   ],
+   1,
+   null,
+   "AllowFullyTransparent"
+  ],
+  "result": "opid-8f6d43cf-17e9-447a-8140-dddb3f388084",
+  "error": null
+ },
+ {
+  "method": "z_getoperationstatus",
+  "params": [
+   [
+    "opid-8f6d43cf-17e9-447a-8140-dddb3f388084"
+   ]
+  ],
+  "result": [
+   {
+    "id": "opid-8f6d43cf-17e9-447a-8140-dddb3f388084",
+    "status": "success",
+    "creation_time": 1798343823,
+    "result": {
+     "txid": "7e26d45a3580ca34d6e4bbee51b391e1a94ea94a137a59c72c4302cb0446bf94"
+    },
+    "execution_secs": 0.061605,
+    "method": "z_sendmany",
+    "params": {
+     "fromaddress": "smbcvFaPQAvyei71Gvi813WLJd9rQhpCtTy",
+     "amounts": [
+      {
+       "address": "rqf3ADWm9pGJZs4cLfLekQjEtBzTVf7YsES45H9ttfkyK4SVeYhDe",
+       "amount": 1
+      }
+     ],
+     "minconf": 1
+    }
+   }
+  ],
+  "error": null
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": 112,
+  "error": null
+ },
+ {
+  "method": "generate",
+  "params": [
+   1
+  ],
+  "result": [
+   "0c2821696a06bcd737fa7e22f718634c6a6645563bc1ca54e4ce9a64a8469d5b"
+  ],
+  "error": null
+ },
+ {
+  "method": "stop",
+  "params": [],
+  "result": "Ycash server stopping",
+  "error": null
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": 113,
+  "error": null
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": 113,
+  "error": null
+ },
+ {
+  "method": "generate",
+  "params": [
+   27
+  ],
+  "result": [
+   "00a1939109e652f2b05730df82be3cd0bf7431a83a79609730bce4b2fb6e34dd",
+   "0c35a751b13f530fb2598bc41f2aa1a3dac8cba93809e4b0d9b18bf1dccf8780",
+   "0d1297dee6ba6614ef25485657434def5b6bebf3f600453fa9c002dfbcb71d37",
+   "0065834d28a2a1e6409916e73f00303d186a48f1f41d0c6e7073f8924bd3e5c2",
+   "0e013201d2a380d6a5488b3f1cbdf4234c533ab0614cacb0ed27d55f249b6075",
+   "09c91c204a5e2afc0b84c3be9c90a89af7447eeda669c094b5fc694e9acb4059",
+   "09e26058b13663ec46cea1918b53d895a04a17c233a9367e2337c10cabfa3093",
+   "098671b6985076200f86be66ada823d6ab0c92c1584d83e59ba670267fbe1acf",
+   "0b0aee226bcc0e7629c8ebef3f1785deef6bbd3415dfdcd9022d5c81f5354aee",
+   "097969f963f320f27f7994cbb188463a9015769717e477d7a5eed4c7cdc72b33",
+   "05e53ba9c518cfe3004987e3e78fad0bcaed342fa15db46663d8f63735324cd0",
+   "0127b07e7be7954c965bf4e90da440d2626ecf0d078ee8a7c8814600b8b8e8da",
+   "02f44ce1391722cb26c9295606766376cc1b0ac452fe3bcfd56da6f7b7a55643",
+   "094b09bbe987bdd0abb3ab7bf56787855e625b76a4f9200e5666975d1be7addf",
+   "0428d9e137ca48e0f980026e311023ed3596692d9698c65ffee47da61cb2bc8d",
+   "0e4357c33b9e6c6f7c8d8f28f0b6b6af862c10f1ce3f5429da1c01fd03926d61",
+   "04a936f244c0925c12514f4ccccfc5a505570e9110fb6af49a764d84858aec35",
+   "0035775b4c53c8293c317f4ac2678a312c0b5a22db99423d464a007748ff8799",
+   "048d2257144852d44a0bf62e149370bcbb6608519ab63d63312cebce7bb62652",
+   "08aa447c85fdc848434fa144f7faddb4ae7a0de4a6818636fa0f98450ec1e918",
+   "01c9ca2744e9b8295424e4f73857e085bb975cbcfae723ed1521c77e5ca04d27",
+   "0a36471ed2fe4983b43eb158897955175a9babea7a6710e35abbe8e78f913f21",
+   "0680a34d58937db8f9715cef86098da55e5b4232e62627fc3ad610344e663e82",
+   "0164fc64c2f1be7e1f83cb7d9a159ebfa95a6cf926d37878d7cd8e81f2461b47",
+   "00bc557e8dd8cc3922811ab72f93ca1f4fdff9ce5d10ad1c73b40ced33707677",
+   "02bedacae185e014d5a78f79d948c6df76a93f78810038ee14eade903ab1ef30",
+   "068d4f513a99dd10e8ee48cc0f60660924cd901c1238f5004c40d2072e50342c"
+  ],
+  "error": null
+ },
+ {
+  "method": "getblockchaininfo",
+  "params": [],
+  "result": {
+   "chain": "regtest",
+   "blocks": 140,
+   "initial_block_download_complete": true,
+   "headers": 140,
+   "bestblockhash": "068d4f513a99dd10e8ee48cc0f60660924cd901c1238f5004c40d2072e50342c",
+   "difficulty": 1,
+   "verificationprogress": 1,
+   "chainwork": "000000000000000000000000000000000000000000000000000000000000095d",
+   "pruned": false,
+   "size_on_disk": 52451,
+   "estimatedheight": 140,
+   "commitments": 0,
+   "transactions": 143,
+   "chainSupply": {
+    "monitored": true,
+    "chainValue": 875.0,
+    "chainValueZat": 87500000000
+   },
+   "valuePools": [
+    {
+     "id": "transparent",
+     "monitored": true,
+     "chainValue": 875.0,
+     "chainValueZat": 87500000000
+    },
+    {
+     "id": "sprout",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "sapling",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "orchard",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    }
+   ],
+   "transparentPools": {
+    "monitored": true,
+    "transparent": {
+     "monitored": true,
+     "chainValue": 875.0,
+     "chainValueZat": 87500000000
+    },
+    "pools": [
+     {
+      "id": "transparent_ecc",
+      "monitored": true,
+      "chainValue": 874.0,
+      "chainValueZat": 87400000000
+     },
+     {
+      "id": "transparent_pq",
+      "monitored": true,
+      "chainValue": 1.0,
+      "chainValueZat": 100000000
+     },
+     {
+      "id": "pq_channel",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "vault",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "vault_intent",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "pq_multisig",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ],
+    "pq_by_scheme": [
+     {
+      "pqscheme": 1,
+      "pqschemename": "SLH-DSA-SHA2-128s",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "pqscheme": 2,
+      "pqschemename": "FN-DSA-512",
+      "monitored": true,
+      "chainValue": 1.0,
+      "chainValueZat": 100000000
+     }
+    ],
+    "vault_by_module": [
+     {
+      "module": "YED",
+      "tag": "59454400",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ]
+   },
+   "softforks": [
+    {
+     "id": "bip34",
+     "version": 2,
+     "enforce": {
+      "status": false,
+      "found": 141,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 141,
+      "required": 950,
+      "window": 1000
+     }
+    },
+    {
+     "id": "bip66",
+     "version": 3,
+     "enforce": {
+      "status": false,
+      "found": 141,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 141,
+      "required": 950,
+      "window": 1000
+     }
+    },
+    {
+     "id": "bip65",
+     "version": 4,
+     "enforce": {
+      "status": false,
+      "found": 141,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 141,
+      "required": 950,
+      "window": 1000
+     }
+    }
+   ],
+   "upgrades": {
+    "5ba81b19": {
+     "name": "Overwinter",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/overwinter/ for details."
+    },
+    "76b809bb": {
+     "name": "Sapling",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/sapling/ for details."
+    },
+    "374d694f": {
+     "name": "Ycash",
+     "activationheight": 1,
+     "status": "active",
+     "info": "Ycash fork from Zcash. See https://y.cash/ for details."
+    },
+    "8e471bd6": {
+     "name": "Blossom",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/blossom/ for details."
+    },
+    "66314da3": {
+     "name": "Heartwood",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/heartwood/ for details."
+    },
+    "19bd2d2f": {
+     "name": "Canopy",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/canopy/ for details."
+    },
+    "50515231": {
+     "name": "PQReady",
+     "activationheight": 110,
+     "status": "active",
+     "info": "Ycash post-quantum transparent signatures and addresses"
+    },
+    "6d5b7a31": {
+     "name": "Vault",
+     "activationheight": 150,
+     "status": "pending",
+     "info": "Ycash vault primitive (docs/plans/yellowback-upgrade-plan.md)"
+    }
+   },
+   "pqfeatures": {
+    "peerminimum": 0,
+    "sharedsignatures": {
+     "height": 110,
+     "useheight": 110,
+     "nextblock": true
+    },
+    "multisig": {
+     "height": 110,
+     "useheight": 110,
+     "nextblock": true,
+     "maxk": 5,
+     "maxn": 16
+    }
+   },
+   "consensus": {
+    "chaintip": "50515231",
+    "nextblock": "50515231"
+   },
+   "fullyNotified": true
+  },
+  "error": null
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": 140,
+  "error": null
+ },
+ {
+  "method": "generate",
+  "params": [
+   9
+  ],
+  "result": [
+   "07661bee1af51e448fb7ebcf2f5002edf26b391e3f15885a99e9cbaaae415402",
+   "05e54d625ac9206a01f7363f398b8b0355d86556bf80c1e902dd88f862530ba5",
+   "0de97e8f09ffdfde52ad822dfacc52160b3bfd92334da7bda3f217084b46518f",
+   "027e2e4f889a5e18291d53f1a7bb08128a3e3293a9ac7cdfb1c8235d7f7efcaa",
+   "02b4ac4868b1b644913f28779b0d07f960f00de6f2269b489b4f6dec83415820",
+   "0ddfa41790d5c13408136ad05cf29dcd2d068f1f95e8fcf48ffa004a93202a1a",
+   "04b2a22bcca5810dd51ebd86a8fb1cd1bc9ce3749fa7f84ad2eda3f7b6c05ba2",
+   "03cc07562a784b49e1e55735404a7385b912915e46e6e4240892fea9c52e295e",
+   "084c191e3e936771b3a9862458aa3379425d1db4c33ba2185e5e67c330fc08ec"
+  ],
+  "error": null
+ },
+ {
+  "method": "getblockchaininfo",
+  "params": [],
+  "result": {
+   "chain": "regtest",
+   "blocks": 149,
+   "initial_block_download_complete": true,
+   "headers": 149,
+   "bestblockhash": "084c191e3e936771b3a9862458aa3379425d1db4c33ba2185e5e67c330fc08ec",
+   "difficulty": 1,
+   "verificationprogress": 1,
+   "chainwork": "00000000000000000000000000000000000000000000000000000000000009f6",
+   "pruned": false,
+   "size_on_disk": 55763,
+   "estimatedheight": 149,
+   "commitments": 0,
+   "transactions": 152,
+   "chainSupply": {
+    "monitored": true,
+    "chainValue": 931.25,
+    "chainValueZat": 93125000000
+   },
+   "valuePools": [
+    {
+     "id": "transparent",
+     "monitored": true,
+     "chainValue": 931.25,
+     "chainValueZat": 93125000000
+    },
+    {
+     "id": "sprout",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "sapling",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "orchard",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    }
+   ],
+   "transparentPools": {
+    "monitored": true,
+    "transparent": {
+     "monitored": true,
+     "chainValue": 931.25,
+     "chainValueZat": 93125000000
+    },
+    "pools": [
+     {
+      "id": "transparent_ecc",
+      "monitored": true,
+      "chainValue": 930.25,
+      "chainValueZat": 93025000000
+     },
+     {
+      "id": "transparent_pq",
+      "monitored": true,
+      "chainValue": 1.0,
+      "chainValueZat": 100000000
+     },
+     {
+      "id": "pq_channel",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "vault",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "vault_intent",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "pq_multisig",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ],
+    "pq_by_scheme": [
+     {
+      "pqscheme": 1,
+      "pqschemename": "SLH-DSA-SHA2-128s",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "pqscheme": 2,
+      "pqschemename": "FN-DSA-512",
+      "monitored": true,
+      "chainValue": 1.0,
+      "chainValueZat": 100000000
+     }
+    ],
+    "vault_by_module": [
+     {
+      "module": "YED",
+      "tag": "59454400",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ]
+   },
+   "softforks": [
+    {
+     "id": "bip34",
+     "version": 2,
+     "enforce": {
+      "status": false,
+      "found": 150,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 150,
+      "required": 950,
+      "window": 1000
+     }
+    },
+    {
+     "id": "bip66",
+     "version": 3,
+     "enforce": {
+      "status": false,
+      "found": 150,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 150,
+      "required": 950,
+      "window": 1000
+     }
+    },
+    {
+     "id": "bip65",
+     "version": 4,
+     "enforce": {
+      "status": false,
+      "found": 150,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 150,
+      "required": 950,
+      "window": 1000
+     }
+    }
+   ],
+   "upgrades": {
+    "5ba81b19": {
+     "name": "Overwinter",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/overwinter/ for details."
+    },
+    "76b809bb": {
+     "name": "Sapling",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/sapling/ for details."
+    },
+    "374d694f": {
+     "name": "Ycash",
+     "activationheight": 1,
+     "status": "active",
+     "info": "Ycash fork from Zcash. See https://y.cash/ for details."
+    },
+    "8e471bd6": {
+     "name": "Blossom",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/blossom/ for details."
+    },
+    "66314da3": {
+     "name": "Heartwood",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/heartwood/ for details."
+    },
+    "19bd2d2f": {
+     "name": "Canopy",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/canopy/ for details."
+    },
+    "50515231": {
+     "name": "PQReady",
+     "activationheight": 110,
+     "status": "active",
+     "info": "Ycash post-quantum transparent signatures and addresses"
+    },
+    "6d5b7a31": {
+     "name": "Vault",
+     "activationheight": 150,
+     "status": "pending",
+     "info": "Ycash vault primitive (docs/plans/yellowback-upgrade-plan.md)"
+    }
+   },
+   "pqfeatures": {
+    "peerminimum": 0,
+    "sharedsignatures": {
+     "height": 110,
+     "useheight": 110,
+     "nextblock": true
+    },
+    "multisig": {
+     "height": 110,
+     "useheight": 110,
+     "nextblock": true,
+     "maxk": 5,
+     "maxn": 16
+    }
+   },
+   "consensus": {
+    "chaintip": "50515231",
+    "nextblock": "6d5b7a31"
+   },
+   "fullyNotified": true
+  },
+  "error": null
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": 149,
+  "error": null
+ },
+ {
+  "method": "generate",
+  "params": [
+   1
+  ],
+  "result": [
+   "08e3705b198eafe51833262494dd6a20a8815ef26cd7dfdb32d211861839df1e"
+  ],
+  "error": null
+ },
+ {
+  "method": "getblockchaininfo",
+  "params": [],
+  "result": {
+   "chain": "regtest",
+   "blocks": 150,
+   "initial_block_download_complete": true,
+   "headers": 150,
+   "bestblockhash": "08e3705b198eafe51833262494dd6a20a8815ef26cd7dfdb32d211861839df1e",
+   "difficulty": 1,
+   "verificationprogress": 1,
+   "chainwork": "0000000000000000000000000000000000000000000000000000000000000a07",
+   "pruned": false,
+   "size_on_disk": 56131,
+   "estimatedheight": 150,
+   "commitments": 0,
+   "transactions": 153,
+   "chainSupply": {
+    "monitored": true,
+    "chainValue": 937.5,
+    "chainValueZat": 93750000000
+   },
+   "valuePools": [
+    {
+     "id": "transparent",
+     "monitored": true,
+     "chainValue": 937.5,
+     "chainValueZat": 93750000000
+    },
+    {
+     "id": "sprout",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "sapling",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "orchard",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    }
+   ],
+   "transparentPools": {
+    "monitored": true,
+    "transparent": {
+     "monitored": true,
+     "chainValue": 937.5,
+     "chainValueZat": 93750000000
+    },
+    "pools": [
+     {
+      "id": "transparent_ecc",
+      "monitored": true,
+      "chainValue": 936.5,
+      "chainValueZat": 93650000000
+     },
+     {
+      "id": "transparent_pq",
+      "monitored": true,
+      "chainValue": 1.0,
+      "chainValueZat": 100000000
+     },
+     {
+      "id": "pq_channel",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "vault",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "vault_intent",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "pq_multisig",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ],
+    "pq_by_scheme": [
+     {
+      "pqscheme": 1,
+      "pqschemename": "SLH-DSA-SHA2-128s",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "pqscheme": 2,
+      "pqschemename": "FN-DSA-512",
+      "monitored": true,
+      "chainValue": 1.0,
+      "chainValueZat": 100000000
+     }
+    ],
+    "vault_by_module": [
+     {
+      "module": "YED",
+      "tag": "59454400",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ]
+   },
+   "softforks": [
+    {
+     "id": "bip34",
+     "version": 2,
+     "enforce": {
+      "status": false,
+      "found": 151,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 151,
+      "required": 950,
+      "window": 1000
+     }
+    },
+    {
+     "id": "bip66",
+     "version": 3,
+     "enforce": {
+      "status": false,
+      "found": 151,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 151,
+      "required": 950,
+      "window": 1000
+     }
+    },
+    {
+     "id": "bip65",
+     "version": 4,
+     "enforce": {
+      "status": false,
+      "found": 151,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 151,
+      "required": 950,
+      "window": 1000
+     }
+    }
+   ],
+   "upgrades": {
+    "5ba81b19": {
+     "name": "Overwinter",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/overwinter/ for details."
+    },
+    "76b809bb": {
+     "name": "Sapling",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/sapling/ for details."
+    },
+    "374d694f": {
+     "name": "Ycash",
+     "activationheight": 1,
+     "status": "active",
+     "info": "Ycash fork from Zcash. See https://y.cash/ for details."
+    },
+    "8e471bd6": {
+     "name": "Blossom",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/blossom/ for details."
+    },
+    "66314da3": {
+     "name": "Heartwood",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/heartwood/ for details."
+    },
+    "19bd2d2f": {
+     "name": "Canopy",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/canopy/ for details."
+    },
+    "50515231": {
+     "name": "PQReady",
+     "activationheight": 110,
+     "status": "active",
+     "info": "Ycash post-quantum transparent signatures and addresses"
+    },
+    "6d5b7a31": {
+     "name": "Vault",
+     "activationheight": 150,
+     "status": "active",
+     "info": "Ycash vault primitive (docs/plans/yellowback-upgrade-plan.md)"
+    }
+   },
+   "pqfeatures": {
+    "peerminimum": 0,
+    "sharedsignatures": {
+     "height": 110,
+     "useheight": 110,
+     "nextblock": true
+    },
+    "multisig": {
+     "height": 110,
+     "useheight": 110,
+     "nextblock": true,
+     "maxk": 5,
+     "maxn": 16
+    }
+   },
+   "consensus": {
+    "chaintip": "6d5b7a31",
+    "nextblock": "6d5b7a31"
+   },
+   "fullyNotified": true
+  },
+  "error": null
+ },
+ {
+  "method": "yed_getinfo",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -32601,
+   "message": "Method not found"
+  }
+ },
+ {
+  "method": "getblockhash",
+  "params": [
+   141
+  ],
+  "result": "07661bee1af51e448fb7ebcf2f5002edf26b391e3f15885a99e9cbaaae415402",
+  "error": null
+ },
+ {
+  "method": "invalidateblock",
+  "params": [
+   "07661bee1af51e448fb7ebcf2f5002edf26b391e3f15885a99e9cbaaae415402"
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "method": "getblockchaininfo",
+  "params": [],
+  "result": {
+   "chain": "regtest",
+   "blocks": 140,
+   "initial_block_download_complete": true,
+   "headers": 150,
+   "bestblockhash": "068d4f513a99dd10e8ee48cc0f60660924cd901c1238f5004c40d2072e50342c",
+   "difficulty": 1,
+   "verificationprogress": 1,
+   "chainwork": "000000000000000000000000000000000000000000000000000000000000095d",
+   "pruned": false,
+   "size_on_disk": 56131,
+   "estimatedheight": 140,
+   "commitments": 0,
+   "transactions": 143,
+   "chainSupply": {
+    "monitored": true,
+    "chainValue": 875.0,
+    "chainValueZat": 87500000000
+   },
+   "valuePools": [
+    {
+     "id": "transparent",
+     "monitored": true,
+     "chainValue": 875.0,
+     "chainValueZat": 87500000000
+    },
+    {
+     "id": "sprout",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "sapling",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "orchard",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    }
+   ],
+   "transparentPools": {
+    "monitored": true,
+    "transparent": {
+     "monitored": true,
+     "chainValue": 875.0,
+     "chainValueZat": 87500000000
+    },
+    "pools": [
+     {
+      "id": "transparent_ecc",
+      "monitored": true,
+      "chainValue": 874.0,
+      "chainValueZat": 87400000000
+     },
+     {
+      "id": "transparent_pq",
+      "monitored": true,
+      "chainValue": 1.0,
+      "chainValueZat": 100000000
+     },
+     {
+      "id": "pq_channel",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "vault",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "vault_intent",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "pq_multisig",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ],
+    "pq_by_scheme": [
+     {
+      "pqscheme": 1,
+      "pqschemename": "SLH-DSA-SHA2-128s",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "pqscheme": 2,
+      "pqschemename": "FN-DSA-512",
+      "monitored": true,
+      "chainValue": 1.0,
+      "chainValueZat": 100000000
+     }
+    ],
+    "vault_by_module": [
+     {
+      "module": "YED",
+      "tag": "59454400",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ]
+   },
+   "softforks": [
+    {
+     "id": "bip34",
+     "version": 2,
+     "enforce": {
+      "status": false,
+      "found": 141,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 141,
+      "required": 950,
+      "window": 1000
+     }
+    },
+    {
+     "id": "bip66",
+     "version": 3,
+     "enforce": {
+      "status": false,
+      "found": 141,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 141,
+      "required": 950,
+      "window": 1000
+     }
+    },
+    {
+     "id": "bip65",
+     "version": 4,
+     "enforce": {
+      "status": false,
+      "found": 141,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 141,
+      "required": 950,
+      "window": 1000
+     }
+    }
+   ],
+   "upgrades": {
+    "5ba81b19": {
+     "name": "Overwinter",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/overwinter/ for details."
+    },
+    "76b809bb": {
+     "name": "Sapling",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/sapling/ for details."
+    },
+    "374d694f": {
+     "name": "Ycash",
+     "activationheight": 1,
+     "status": "active",
+     "info": "Ycash fork from Zcash. See https://y.cash/ for details."
+    },
+    "8e471bd6": {
+     "name": "Blossom",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/blossom/ for details."
+    },
+    "66314da3": {
+     "name": "Heartwood",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/heartwood/ for details."
+    },
+    "19bd2d2f": {
+     "name": "Canopy",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/canopy/ for details."
+    },
+    "50515231": {
+     "name": "PQReady",
+     "activationheight": 110,
+     "status": "active",
+     "info": "Ycash post-quantum transparent signatures and addresses"
+    },
+    "6d5b7a31": {
+     "name": "Vault",
+     "activationheight": 150,
+     "status": "pending",
+     "info": "Ycash vault primitive (docs/plans/yellowback-upgrade-plan.md)"
+    }
+   },
+   "pqfeatures": {
+    "peerminimum": 0,
+    "sharedsignatures": {
+     "height": 110,
+     "useheight": 110,
+     "nextblock": true
+    },
+    "multisig": {
+     "height": 110,
+     "useheight": 110,
+     "nextblock": true,
+     "maxk": 5,
+     "maxn": 16
+    }
+   },
+   "consensus": {
+    "chaintip": "50515231",
+    "nextblock": "50515231"
+   },
+   "fullyNotified": true
+  },
+  "error": null
+ },
+ {
+  "method": "reconsiderblock",
+  "params": [
+   "07661bee1af51e448fb7ebcf2f5002edf26b391e3f15885a99e9cbaaae415402"
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "method": "stop",
+  "params": [],
+  "result": "Ycash server stopping",
+  "error": null
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": 150,
+  "error": null
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": 150,
+  "error": null
+ },
+ {
+  "method": "generate",
+  "params": [
+   42
+  ],
+  "result": [
+   "0d5a692f2432a2e806fa00454a84f73d1d4cd0265eecacd1d87693d22d5ad90d",
+   "094c37e5914b7a8ba81d1e191d265e846513b391d4d57a06b1945979c85f5883",
+   "05d389965e88f6c99015d2c2725c64bbbd9f86b3502e726f9706ff1dc135b92c",
+   "090e58824102d0987907d4e86e9a097002837f858ab11f536757d2abb44b8d3d",
+   "0bc56debc6c8508013f4540521162d8bc5f862107450d94759a84d6ffd394406",
+   "001e720d2b312bd2471308f49e02813e5c8edd31ba0177eb6fc0b3c817fb1921",
+   "00f01dab8834611fbfaed4e878c5f6e9704edc4d39e515e6f4100ae0f9a3973d",
+   "0bf6334cb37186243a83319f1c875d10cd00f485f0b305a022099be6de3b7b55",
+   "0da398192b00f805a9db127fc7f8f414fbdd2390978ba37947ea3a93c9df8ddf",
+   "0462f2eaded28ee0d1667311369ccc2a926fea5b5579b539a867af3d2a058319",
+   "0a473ab5dbccd67096d3d5428917aa34a0d1ee4cb17398383b935638c61c84c7",
+   "02c8307f91003a85089bb663f71c37799db832364ba2a0ccfee7561345928ed8",
+   "027161cad36871f486cc4e9536e8e327eeb55f9f8f60d06bcba9a5aaa71c4e7a",
+   "0dc3ceacab2582c48b5d5afbbd0d4ad3988891928463ff4dec5c1d3f2e7459f4",
+   "07c6a86459cf74d61c0be8c749fcbb8dd1754f447269bf76b5e7cb641d466fe8",
+   "03f2743fc7fb09263d25fedc3ee187a22a6405d66063c409c4cbc77fb4e24075",
+   "0d2929d9e5eba8da4130d74944450eafbba813edd607d72cfbcebee8b22c4c5e",
+   "05987ae6ba45e28cd13b8690bf511de97ff6e55fd32cd0ac4b6d63a7e63830d0",
+   "0d3cdf969c39d0ac44e16eb689821c5f0e4429a43234becd7224c0d985ac204c",
+   "0a23e2307fe00fe1123a24583062cced5a62dacb8c3639abf97042ae6fb005db",
+   "09c49cd92e6daa6807c72037247a2a635872a90c158d131cffa1ef199249a9bd",
+   "0711db733fb8718d4a9d9120038f45293cb670b9aad661f40e3ee5636dd8c843",
+   "0707fb61c8493b21b3d8f57fbbab36d7f08f696a21e8952f26c0bcf26ea4e33a",
+   "05c48ef0b62dcdd8314c0023ea6821adb22bbbc527c9054beb50e72f62cd69df",
+   "00b2326f3aa4e51cebe4fdb0d30ebe7c0200166b6afe40e313ddeae465c1a8b3",
+   "026a3f83d466192db9cbe6f70a760057e1cc106635214f6e3c386353a678bcc7",
+   "0185d540fee831e1e52596925b5bee28bedd68703cda0f0435b4331f179986aa",
+   "02c68a9cb106cbc8d72fb612cf666c3ad8d0c248fb8a5e213b6fd4b7af6f4095",
+   "0b8f5e193dd7a7c5b54a0639665022a53f55480f04d0f85bf663a87332521230",
+   "08da6e20a17e848d66e43f9344ea11740e6610c8ad721d277d7f4445221f9b0f",
+   "07e12f45b75997ce625cd3ef7bd8e936fa0c1baf7fa389a04c609b0ee34a4376",
+   "0c53c09489718b395baafa1bdfce9540224be2cbab96b0ea4a77e9d7186dd096",
+   "076fdb6f60af966c444df814db075225657352f607d12827f10f4bba536a1d78",
+   "04c7d3b248b2ecb53dd41d999dd7fafcc77e4c25b5003fa34679f1ef5aad44cc",
+   "083129a2f5b4a7b8f1a95aaee2f8d35274e792f0c7a3b71bdbc225e7eb5fc856",
+   "0d89abab0a08475945f9a289644450cc87bc18e6eb4ab6be1067eb097994aef6",
+   "0afcddb92c11763bdd8cff0efdb05c2aec143542cb7cd08a1a7ae24cfc00723b",
+   "07a0dcf1318038c6c153e8935656142ddc3ee1b0ef8fd95110be3bc898314fc9",
+   "005dcc48197fa6242c070ad142701fa1198c25d3f6be1e706ece1c9ad26f9e94",
+   "08b059dd27658cd0f2fd156a2ea47f7b18a1f4d8897d8ec040a299212def0a46",
+   "00720f001b08f37738519f3a9dccc9980757055828e269c6cc38fa0ee19bf218",
+   "0d57a5984c70e16732836a5763272a98209380a2b74b039b829c01959bf65c2c"
+  ],
+  "error": null
+ },
+ {
+  "method": "getblockchaininfo",
+  "params": [],
+  "result": {
+   "chain": "regtest",
+   "blocks": 192,
+   "initial_block_download_complete": true,
+   "headers": 192,
+   "bestblockhash": "0d57a5984c70e16732836a5763272a98209380a2b74b039b829c01959bf65c2c",
+   "difficulty": 1,
+   "verificationprogress": 1,
+   "chainwork": "0000000000000000000000000000000000000000000000000000000000000cd1",
+   "pruned": false,
+   "size_on_disk": 71587,
+   "estimatedheight": 192,
+   "commitments": 0,
+   "transactions": 195,
+   "chainSupply": {
+    "monitored": true,
+    "chainValue": 1200.0,
+    "chainValueZat": 120000000000
+   },
+   "valuePools": [
+    {
+     "id": "transparent",
+     "monitored": true,
+     "chainValue": 1200.0,
+     "chainValueZat": 120000000000
+    },
+    {
+     "id": "sprout",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "sapling",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "orchard",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "yugen",
+     "monitored": false
+    }
+   ],
+   "transparentPools": {
+    "monitored": true,
+    "transparent": {
+     "monitored": true,
+     "chainValue": 1200.0,
+     "chainValueZat": 120000000000
+    },
+    "pools": [
+     {
+      "id": "transparent_ecc",
+      "monitored": true,
+      "chainValue": 1199.0,
+      "chainValueZat": 119900000000
+     },
+     {
+      "id": "transparent_pq",
+      "monitored": true,
+      "chainValue": 1.0,
+      "chainValueZat": 100000000
+     },
+     {
+      "id": "pq_channel",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "vault",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "vault_intent",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "pq_multisig",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ],
+    "pq_by_scheme": [
+     {
+      "pqscheme": 1,
+      "pqschemename": "SLH-DSA-SHA2-128s",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "pqscheme": 2,
+      "pqschemename": "FN-DSA-512",
+      "monitored": true,
+      "chainValue": 1.0,
+      "chainValueZat": 100000000
+     }
+    ],
+    "vault_by_module": [
+     {
+      "module": "YED",
+      "tag": "59454400",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ]
+   },
+   "softforks": [
+    {
+     "id": "bip34",
+     "version": 2,
+     "enforce": {
+      "status": false,
+      "found": 193,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 193,
+      "required": 950,
+      "window": 1000
+     }
+    },
+    {
+     "id": "bip66",
+     "version": 3,
+     "enforce": {
+      "status": false,
+      "found": 193,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 193,
+      "required": 950,
+      "window": 1000
+     }
+    },
+    {
+     "id": "bip65",
+     "version": 4,
+     "enforce": {
+      "status": false,
+      "found": 193,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 193,
+      "required": 950,
+      "window": 1000
+     }
+    }
+   ],
+   "upgrades": {
+    "5ba81b19": {
+     "name": "Overwinter",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/overwinter/ for details."
+    },
+    "76b809bb": {
+     "name": "Sapling",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/sapling/ for details."
+    },
+    "374d694f": {
+     "name": "Ycash",
+     "activationheight": 1,
+     "status": "active",
+     "info": "Ycash fork from Zcash. See https://y.cash/ for details."
+    },
+    "8e471bd6": {
+     "name": "Blossom",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/blossom/ for details."
+    },
+    "66314da3": {
+     "name": "Heartwood",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/heartwood/ for details."
+    },
+    "19bd2d2f": {
+     "name": "Canopy",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/canopy/ for details."
+    },
+    "50515231": {
+     "name": "PQReady",
+     "activationheight": 110,
+     "status": "active",
+     "info": "Ycash post-quantum transparent signatures and addresses"
+    },
+    "6d5b7a31": {
+     "name": "Vault",
+     "activationheight": 150,
+     "status": "active",
+     "info": "Ycash vault primitive (docs/plans/yellowback-upgrade-plan.md)"
+    },
+    "59474e30": {
+     "name": "Yugen",
+     "activationheight": 208,
+     "status": "pending",
+     "info": "Ycash Yugen post-quantum shielded pool"
+    }
+   },
+   "pqfeatures": {
+    "peerminimum": 0,
+    "sharedsignatures": {
+     "height": 110,
+     "useheight": 110,
+     "nextblock": true
+    },
+    "multisig": {
+     "height": 110,
+     "useheight": 110,
+     "nextblock": true,
+     "maxk": 5,
+     "maxn": 16
+    }
+   },
+   "consensus": {
+    "chaintip": "6d5b7a31",
+    "nextblock": "6d5b7a31"
+   },
+   "fullyNotified": true
+  },
+  "error": null
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": 192,
+  "error": null
+ },
+ {
+  "method": "generate",
+  "params": [
+   16
+  ],
+  "result": [
+   "08cebfb5343fe259168bbb42323bc456ec9fdd9a8b07df2cc24fa5df2abfcc42",
+   "03caaabb351e14a6892b47eb0711a48f7668f730ee968c60a46527234868d138",
+   "0cf272aab2056d1d42422eefca397bfd3e106ebb80331d21e340de28e9054465",
+   "004baf33bc719dbe7546d5d9465b4f1f74962a369bd6b3596db3407c5710c8d6",
+   "0a660ed335b42527f1739582b0e7e94b5b0f6c8bdb23d6a9c985f0a42de69860",
+   "0180ed8847a132b876c27726f665a9906f409d5ac6cda4ee3d4a4c285e898b0f",
+   "07324acabdb11ecdc7c502f305cc941db5427d8a5311f7d728c87a4edf9fe43e",
+   "0871d25859b36501baed638afb2ffd1e8be613933832356d6a43a9f1e21fec21",
+   "0b1aa447bcea1a663e6673afff850c43cfef7766f3616b09df0476984e844fb0",
+   "0568a5c07fdc1d6aa5cce34d269ba781def8fc0c7cb3c03ebd4ef7fed8001aea",
+   "0bc692d5447f5b12c6f7d9b7a64e292b489cafbbf3f2b2537f7878a1fdf38c94",
+   "0a203d8373e41084e4cd437a0983e07c4661dd901e03bc8298817fa0b0b87fdb",
+   "0dd17a39b13eeaebd5476f8e9ab08debd8f9ab9dcf8c4b1938d94b37840643e2",
+   "04efda31e712160b60ae29f8581be5bc4e8793f1a2f31b568eadccc94fb7b2ae",
+   "03aa4f54bfe600846b304a8ad5c7001a9e5258b9261bc665d84ab5b25a249b94",
+   "0ad7d881396c29e226756ed6c10700961e8ccf363f686ad0dd51195c2b5c342a"
+  ],
+  "error": null
+ },
+ {
+  "method": "getblockchaininfo",
+  "params": [],
+  "result": {
+   "chain": "regtest",
+   "blocks": 208,
+   "initial_block_download_complete": true,
+   "headers": 208,
+   "bestblockhash": "0ad7d881396c29e226756ed6c10700961e8ccf363f686ad0dd51195c2b5c342a",
+   "difficulty": 1,
+   "verificationprogress": 1,
+   "chainwork": "0000000000000000000000000000000000000000000000000000000000000de1",
+   "pruned": false,
+   "size_on_disk": 77475,
+   "estimatedheight": 208,
+   "commitments": 0,
+   "transactions": 211,
+   "chainSupply": {
+    "monitored": true,
+    "chainValue": 1300.0,
+    "chainValueZat": 130000000000
+   },
+   "valuePools": [
+    {
+     "id": "transparent",
+     "monitored": true,
+     "chainValue": 1300.0,
+     "chainValueZat": 130000000000
+    },
+    {
+     "id": "sprout",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "sapling",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "orchard",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "yugen",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    }
+   ],
+   "transparentPools": {
+    "monitored": true,
+    "transparent": {
+     "monitored": true,
+     "chainValue": 1300.0,
+     "chainValueZat": 130000000000
+    },
+    "pools": [
+     {
+      "id": "transparent_ecc",
+      "monitored": true,
+      "chainValue": 1299.0,
+      "chainValueZat": 129900000000
+     },
+     {
+      "id": "transparent_pq",
+      "monitored": true,
+      "chainValue": 1.0,
+      "chainValueZat": 100000000
+     },
+     {
+      "id": "pq_channel",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "vault",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "vault_intent",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "pq_multisig",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ],
+    "pq_by_scheme": [
+     {
+      "pqscheme": 1,
+      "pqschemename": "SLH-DSA-SHA2-128s",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "pqscheme": 2,
+      "pqschemename": "FN-DSA-512",
+      "monitored": true,
+      "chainValue": 1.0,
+      "chainValueZat": 100000000
+     }
+    ],
+    "vault_by_module": [
+     {
+      "module": "YED",
+      "tag": "59454400",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ]
+   },
+   "softforks": [
+    {
+     "id": "bip34",
+     "version": 2,
+     "enforce": {
+      "status": false,
+      "found": 209,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 209,
+      "required": 950,
+      "window": 1000
+     }
+    },
+    {
+     "id": "bip66",
+     "version": 3,
+     "enforce": {
+      "status": false,
+      "found": 209,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 209,
+      "required": 950,
+      "window": 1000
+     }
+    },
+    {
+     "id": "bip65",
+     "version": 4,
+     "enforce": {
+      "status": false,
+      "found": 209,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 209,
+      "required": 950,
+      "window": 1000
+     }
+    }
+   ],
+   "upgrades": {
+    "5ba81b19": {
+     "name": "Overwinter",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/overwinter/ for details."
+    },
+    "76b809bb": {
+     "name": "Sapling",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/sapling/ for details."
+    },
+    "374d694f": {
+     "name": "Ycash",
+     "activationheight": 1,
+     "status": "active",
+     "info": "Ycash fork from Zcash. See https://y.cash/ for details."
+    },
+    "8e471bd6": {
+     "name": "Blossom",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/blossom/ for details."
+    },
+    "66314da3": {
+     "name": "Heartwood",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/heartwood/ for details."
+    },
+    "19bd2d2f": {
+     "name": "Canopy",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/canopy/ for details."
+    },
+    "50515231": {
+     "name": "PQReady",
+     "activationheight": 110,
+     "status": "active",
+     "info": "Ycash post-quantum transparent signatures and addresses"
+    },
+    "6d5b7a31": {
+     "name": "Vault",
+     "activationheight": 150,
+     "status": "active",
+     "info": "Ycash vault primitive (docs/plans/yellowback-upgrade-plan.md)"
+    },
+    "59474e30": {
+     "name": "Yugen",
+     "activationheight": 208,
+     "status": "active",
+     "info": "Ycash Yugen post-quantum shielded pool"
+    }
+   },
+   "pqfeatures": {
+    "peerminimum": 0,
+    "sharedsignatures": {
+     "height": 110,
+     "useheight": 110,
+     "nextblock": true
+    },
+    "multisig": {
+     "height": 110,
+     "useheight": 110,
+     "nextblock": true,
+     "maxk": 5,
+     "maxn": 16
+    }
+   },
+   "consensus": {
+    "chaintip": "59474e30",
+    "nextblock": "59474e30"
+   },
+   "fullyNotified": true
+  },
+  "error": null
+ },
+ {
+  "method": "stop",
+  "params": [],
+  "result": "Ycash server stopping",
+  "error": null
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Verifying blocks..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": 149,
+  "error": null
+ },
+ {
+  "method": "getblockchaininfo",
+  "params": [],
+  "result": {
+   "chain": "regtest",
+   "blocks": 149,
+   "initial_block_download_complete": true,
+   "headers": 149,
+   "bestblockhash": "084c191e3e936771b3a9862458aa3379425d1db4c33ba2185e5e67c330fc08ec",
+   "difficulty": 1,
+   "verificationprogress": 1,
+   "chainwork": "00000000000000000000000000000000000000000000000000000000000009f6",
+   "pruned": false,
+   "size_on_disk": 77475,
+   "estimatedheight": 149,
+   "commitments": 0,
+   "transactions": 152,
+   "chainSupply": {
+    "monitored": true,
+    "chainValue": 931.25,
+    "chainValueZat": 93125000000
+   },
+   "valuePools": [
+    {
+     "id": "transparent",
+     "monitored": true,
+     "chainValue": 931.25,
+     "chainValueZat": 93125000000
+    },
+    {
+     "id": "sprout",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "sapling",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "orchard",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    }
+   ],
+   "transparentPools": {
+    "monitored": true,
+    "transparent": {
+     "monitored": true,
+     "chainValue": 931.25,
+     "chainValueZat": 93125000000
+    },
+    "pools": [
+     {
+      "id": "transparent_ecc",
+      "monitored": true,
+      "chainValue": 930.25,
+      "chainValueZat": 93025000000
+     },
+     {
+      "id": "transparent_pq",
+      "monitored": true,
+      "chainValue": 1.0,
+      "chainValueZat": 100000000
+     },
+     {
+      "id": "pq_channel",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "vault",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "vault_intent",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "pq_multisig",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ],
+    "pq_by_scheme": [
+     {
+      "pqscheme": 1,
+      "pqschemename": "SLH-DSA-SHA2-128s",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "pqscheme": 2,
+      "pqschemename": "FN-DSA-512",
+      "monitored": true,
+      "chainValue": 1.0,
+      "chainValueZat": 100000000
+     }
+    ],
+    "vault_by_module": [
+     {
+      "module": "YED",
+      "tag": "59454400",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ]
+   },
+   "softforks": [
+    {
+     "id": "bip34",
+     "version": 2,
+     "enforce": {
+      "status": false,
+      "found": 150,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 150,
+      "required": 950,
+      "window": 1000
+     }
+    },
+    {
+     "id": "bip66",
+     "version": 3,
+     "enforce": {
+      "status": false,
+      "found": 150,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 150,
+      "required": 950,
+      "window": 1000
+     }
+    },
+    {
+     "id": "bip65",
+     "version": 4,
+     "enforce": {
+      "status": false,
+      "found": 150,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 150,
+      "required": 950,
+      "window": 1000
+     }
+    }
+   ],
+   "upgrades": {
+    "5ba81b19": {
+     "name": "Overwinter",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/overwinter/ for details."
+    },
+    "76b809bb": {
+     "name": "Sapling",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/sapling/ for details."
+    },
+    "374d694f": {
+     "name": "Ycash",
+     "activationheight": 1,
+     "status": "active",
+     "info": "Ycash fork from Zcash. See https://y.cash/ for details."
+    },
+    "8e471bd6": {
+     "name": "Blossom",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/blossom/ for details."
+    },
+    "66314da3": {
+     "name": "Heartwood",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/heartwood/ for details."
+    },
+    "19bd2d2f": {
+     "name": "Canopy",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/canopy/ for details."
+    },
+    "50515231": {
+     "name": "PQReady",
+     "activationheight": 110,
+     "status": "active",
+     "info": "Ycash post-quantum transparent signatures and addresses"
+    }
+   },
+   "pqfeatures": {
+    "peerminimum": 0,
+    "sharedsignatures": {
+     "height": 110,
+     "useheight": 110,
+     "nextblock": true
+    },
+    "multisig": {
+     "height": 110,
+     "useheight": 110,
+     "nextblock": true,
+     "maxk": 5,
+     "maxn": 16
+    }
+   },
+   "consensus": {
+    "chaintip": "50515231",
+    "nextblock": "50515231"
+   },
+   "fullyNotified": true
+  },
+  "error": null
+ },
+ {
+  "method": "stop",
+  "params": [],
+  "result": "Ycash server stopping",
+  "error": null
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": null,
+  "error": {
+   "code": -28,
+   "message": "Loading wallet..."
+  }
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": 0,
+  "error": null
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": 0,
+  "error": null
+ },
+ {
+  "method": "generate",
+  "params": [
+   39
+  ],
+  "result": [
+   "0565665f47f6626d7533a20ad3f92dfb1a7715ca993ef9c126f4d6ca8c6142b2",
+   "0b4ae5a68bad0e2b6d65178786ffc184149c51ed039758efdcf51d7e0b03964a",
+   "0523be7208d70d27c0d3d5a14ef7a35cde32be4768e9b0843709d47467276b14",
+   "0a236bc021bd3927489c9763e94ee0a5ff87f9692c1d334344c5d4d48cef02d1",
+   "0093d9f4311fb88cabc00be6a9f9c01986a8e9282cea95e0f5d51ced3e4af9ef",
+   "08b488aa95f80015e9d671c6d40ece8a51f4f0a3cf3a74019e2fc247096b5752",
+   "04ceb6b5fdede9272172bf01c98e7e86e84f1b9a7aa94abc3801a218eff0deb4",
+   "0e8816f797ab95de6989f89af5c06afb43e6fd3d0d5a309d98210138032cbdb9",
+   "03bd258569c2b2dc165fb83b0e6118f0ac899816f2d376797d96e8e1e0a20693",
+   "0dc50497c2e7e1f692916ec1084289f2d438cb102276a440d0f939bad3944574",
+   "0e2d739ca96487cf912cec93ff44ebee7243915fd469402f6b0b8f61257fe4bd",
+   "07076f51db37bcf1a8e56b0b0141507c5977b2294a42aa002598f2cd8baf35cd",
+   "06600fbad8611adee2f7db41a6e4f304ee28c3239fabbe0f2f15347e1636e962",
+   "0da4cdf37c65454b35fd9555e72f678612cb20d68240d216472b7d04e523d0bf",
+   "0e3f57eb0cbc1b0fb7e062b472c94ae1c181b641127fe6fda262794aab288b9b",
+   "035399fd9efadfcb5a42d1b44a8e6b4a10dd602151b55eae9b60b5309a9b2243",
+   "05db0b2a45049b61428d6d3214ec9e5f67320fe5179c8779f73125850476c831",
+   "0af2427e2c9e25c6dda35b82ec77975920d72781bb4b7e59aefca4ba8d475306",
+   "018b56775948645b449b016a371908733b941ce2a7e42dc3e66c9c45456225bf",
+   "00eb227f2de30116ba30afd2b3ec9facaf0c99f3f45a5718e64e6ccc494b4d28",
+   "002df71b246bbbb0618454ed4fba8743bcade65effabbefd406f118c1975bbea",
+   "095161f8f8f2f66bc781cffed9c6491ae22917c068e65a55e45233458f49be9e",
+   "0303bddae31ffaa4443cf80d8e4992f4c0d103700f66e2391607c0724b91bc56",
+   "012a5244c3bfc7c284045143d721abbf73f205efb4fffbe8b182116ed42b6350",
+   "0d954296cd3e3ab385a3ba838be15a9b2b9d206446908e37e0b10d0ed1ae980f",
+   "09fd7f1ed3691a0f4417d2e0912d3e18cd581ad3c30d761aa88ab4bc9ab62953",
+   "047f04012df34bd0d009decaae7d7fe0d889d289d30584cecd4d649fdb9785d7",
+   "087bb1c750823d4632730e75747100ac8e8212ad354049b08deae3db353cf8fd",
+   "076d64c46eb6b44c48fe300978c1308b47d2de77bd237c71ce3e4e3bdfa354dd",
+   "095f73a7b66c7fe4b748272f0cceed861cacda0fdf89db3d673ba038b65f1a42",
+   "028e411757c871e9d665b3ba098ce7833e0108eea6f9906c29865e2727e8e7e4",
+   "0e8c24a611768f25f4f8544bc33fd5991aa43c12b5b1a4dc533c331e897b1e94",
+   "073c5d1b02b68f112c7f881cb8021c78d9f67f94ee5be3a8d5bbebb3f8781e1d",
+   "04fb9604f6a0582216f82251a3124935235f3d692f45bd9320c220cfeceae831",
+   "0150fd7fab9969c89632d2a5b3c1847e6d69add00ce5301bbc440ab1c9d6c8d5",
+   "058b09593c83e5b1b6fa6101b33c9e6f93758e6633ef59f273113c46af7ed41b",
+   "01ebec90f36ce899b6095b134efab568c4b5c7900f5d5dc47eff714d4cbdfa6c",
+   "031eda59eeaf07ea93f558ccd37c514c5c40f653c0fa56b80b911290d9133948",
+   "0a55e54f11e732e70f2482771f03f21d6edb9ff0594208176413cb632cf068c4"
+  ],
+  "error": null
+ },
+ {
+  "method": "getblockchaininfo",
+  "params": [],
+  "result": {
+   "chain": "regtest",
+   "blocks": 39,
+   "initial_block_download_complete": true,
+   "headers": 39,
+   "bestblockhash": "0a55e54f11e732e70f2482771f03f21d6edb9ff0594208176413cb632cf068c4",
+   "difficulty": 1,
+   "verificationprogress": 1,
+   "chainwork": "00000000000000000000000000000000000000000000000000000000000002a8",
+   "pruned": false,
+   "size_on_disk": 14823,
+   "estimatedheight": 39,
+   "commitments": 0,
+   "transactions": 40,
+   "chainSupply": {
+    "monitored": true,
+    "chainValue": 243.75,
+    "chainValueZat": 24375000000
+   },
+   "valuePools": [
+    {
+     "id": "transparent",
+     "monitored": true,
+     "chainValue": 243.75,
+     "chainValueZat": 24375000000
+    },
+    {
+     "id": "sprout",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "sapling",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    },
+    {
+     "id": "orchard",
+     "monitored": true,
+     "chainValue": 0.0,
+     "chainValueZat": 0
+    }
+   ],
+   "transparentPools": {
+    "monitored": true,
+    "transparent": {
+     "monitored": true,
+     "chainValue": 243.75,
+     "chainValueZat": 24375000000
+    },
+    "pools": [
+     {
+      "id": "transparent_ecc",
+      "monitored": true,
+      "chainValue": 243.75,
+      "chainValueZat": 24375000000
+     },
+     {
+      "id": "transparent_pq",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "pq_channel",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "vault",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "vault_intent",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "id": "pq_multisig",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ],
+    "pq_by_scheme": [
+     {
+      "pqscheme": 1,
+      "pqschemename": "SLH-DSA-SHA2-128s",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "pqscheme": 2,
+      "pqschemename": "FN-DSA-512",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     },
+     {
+      "pqscheme": 3,
+      "pqschemename": "Bonsai",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ],
+    "vault_by_module": [
+     {
+      "module": "YED",
+      "tag": "59454400",
+      "monitored": true,
+      "chainValue": 0.0,
+      "chainValueZat": 0
+     }
+    ]
+   },
+   "softforks": [
+    {
+     "id": "bip34",
+     "version": 2,
+     "enforce": {
+      "status": false,
+      "found": 40,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 40,
+      "required": 950,
+      "window": 1000
+     }
+    },
+    {
+     "id": "bip66",
+     "version": 3,
+     "enforce": {
+      "status": false,
+      "found": 40,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 40,
+      "required": 950,
+      "window": 1000
+     }
+    },
+    {
+     "id": "bip65",
+     "version": 4,
+     "enforce": {
+      "status": false,
+      "found": 40,
+      "required": 750,
+      "window": 1000
+     },
+     "reject": {
+      "status": false,
+      "found": 40,
+      "required": 950,
+      "window": 1000
+     }
+    }
+   ],
+   "upgrades": {
+    "5ba81b19": {
+     "name": "Overwinter",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/overwinter/ for details."
+    },
+    "76b809bb": {
+     "name": "Sapling",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/sapling/ for details."
+    },
+    "374d694f": {
+     "name": "Ycash",
+     "activationheight": 1,
+     "status": "active",
+     "info": "Ycash fork from Zcash. See https://y.cash/ for details."
+    },
+    "8e471bd6": {
+     "name": "Blossom",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/blossom/ for details."
+    },
+    "66314da3": {
+     "name": "Heartwood",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/heartwood/ for details."
+    },
+    "19bd2d2f": {
+     "name": "Canopy",
+     "activationheight": 1,
+     "status": "active",
+     "info": "See https://z.cash/upgrade/canopy/ for details."
+    },
+    "50515231": {
+     "name": "PQReady",
+     "activationheight": 5,
+     "status": "active",
+     "info": "Ycash post-quantum transparent signatures and addresses"
+    }
+   },
+   "pqfeatures": {
+    "peerminimum": 0,
+    "sharedsignatures": {
+     "height": 5,
+     "useheight": 40,
+     "nextblock": true
+    },
+    "multisig": {
+     "height": 5,
+     "useheight": 40,
+     "nextblock": true,
+     "maxk": 5,
+     "maxn": 16
+    },
+    "bonsai": {
+     "height": 20,
+     "useheight": 40,
+     "nextblock": true
+    }
+   },
+   "consensus": {
+    "chaintip": "50515231",
+    "nextblock": "50515231"
+   },
+   "fullyNotified": true
+  },
+  "error": null
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": 39,
+  "error": null
+ },
+ {
+  "method": "generate",
+  "params": [
+   111
+  ],
+  "result": [
+   "03c757d4c670f9eb2994dab98846e9c828156c44e96b8bce135e0b893dd9fe20",
+   "05f21a4a478232da8d58060c82f65a77a1303cd4fa7c14f2a4804cc757786071",
+   "004d8f81873fb8fda2237b2b777f39e2258b2cddef1755c39f71edc710510162",
+   "02ca6438b73c9ec8a73b86512db8c1aedf1a8b1d50f6292f1ee650f1f8634d31",
+   "0a666bb2be46a3943ea68d792462d8caf4ae451e94fd8905866a1135694f8e2c",
+   "05494d7e7bfb50512cf78eecc72b7e9937e6d626fe0c496f3a703cd6ee398eec",
+   "04cb4474fd32f869eb13b685a2917133c2c46f01ee0045d0b99954dd7a3d5245",
+   "0463cda6a7a592c73cefc5412739ec5022569db09e4ed9591bd12d16c40ca269",
+   "072eb2237468f72be96b3a94b8e403932aac82334a757918f2481cb7772a14c4",
+   "06139b84fb48dfea3e799575bd0c1c24146e3bbba38ddb9470a6b63a039fd665",
+   "04252d2353c77fd3128298dea2e98c21f6bc150fe8565a63102931453e562f5b",
+   "0d5529e49439c4592360bd162c8e09f72be7c6cec4dda349af1f32681c1b7e47",
+   "0b7953599ef5c5c5aad780414fb8b3f760aab440505b6905c09e9a04195396b4",
+   "0717835b66f54f47d71e19fe7315d98eeb1d7e01267bc50fcf7078aec609013f",
+   "0e1ee5bb6c8a538a8da63ccb7f03b2cbb5bff1fdc87406a58051d7764f1178b6",
+   "00859187bf6bb358b33916e7ae1ec82539d3da0fbab82a013db5f23d1a954c7d",
+   "07b20b6b971e9cc8f6ed359defa6f3732946bcf2148f0aa762949f6a56ee9548",
+   "08f0f4c08c20bb5b6056ef423b32cd3129b438e6e78e11df9211478d307d5e47",
+   "06f067f18cf55f3b50a792b4d1718ec89491360ad23c385c7d81c872620d81d7",
+   "0cebde914443e8f42f5c53935f94ddf80f032701adb69f808aaa7d5253a1545b",
+   "067da01ecc191ffcc51a0d588787a739afcc8bf40c43829220f7a87586b621d4",
+   "03399c0507a2f6dd5703559c39d7757e1fa6e92f1ec72a517a0c5241e741d439",
+   "0a2703970f88c64001bd1a2457a1d194fd2d646cad2d2f783525b7914178a07e",
+   "0d366ffbe433e074c22d307eae323a80dbddaffb3b871dfaa2ff86c92b55c5c1",
+   "08cab1f5ea5b8e62cbf8cb2e1adcfafdc349b982f77b9463434c0dca0ff86923",
+   "00e429d176b8334af9ad3b952e4c87023cec97d0e47e848ebecbe844676f1a4d",
+   "089b7d18cfcd377f400f4febc11d9a30de0e85abbab3f8a0a5778c8cc2ceb977",
+   "00f2e30bcdd3448f8b8abafb06a3fb6165623d7ac3287040e54a6fc4eb6ba6fc",
+   "0214d06df07596ab648253de0d3a7bcd31cf0d86daf422d35ce35769f291f991",
+   "070d059346328ca66108e5c1c6e3ca7d0de3dc3fa93a30b79ec885ec53892fcb",
+   "0b9af173d342ae76ff878d50dde60906e98f86e16624977e941e35ce3d41b00e",
+   "0dc072e61b79a6eea0e138022f561f4fdd348c066a9e5c0321136d40a13c8847",
+   "0166665c8fe3d7a10b6834115f2cb993b0e87b58d15fb7eb5935feabcdf0ac62",
+   "079726aa942dca9a524ffb53bfb9b1425453f6f885ac03bb8d479cb8cd411d54",
+   "0ba10735e3ac14500d5fbde2b9d78fa601dd6d5db7ff9289ec2bb49e1e66cb43",
+   "0c0b1c55dc87cfb3d7b7a3abbbcc0333cf4c485bc3469b0d5d339855ee737b22",
+   "04569e49c3ddef98be005a6176b07d364ce4ffabf7e3628bb5b327500111e1b4",
+   "0ca5c36a0749928f9730f42003bca7a9395170b70f205a4c08213961dd061f84",
+   "0dfa616c5bdc36276f7fe3e8cdff3e5955f8b485560e27a73e0ee3d8e9f1f1eb",
+   "046930243b81ba7233a3f0edb7119651b3845bbe3bc9724b530118ba331de9e9",
+   "05337c892e8dc35c9f108dcac7279288f50481708437df01ff20fe0e76806a06",
+   "04baeb0437d599c16e4d2720a7cca9ac97f41d51ae3a62dd16cac60e993244b6",
+   "0611d226b3f89ff0f6359920aa23acdea58fc2eead40b246cd2fc6db6ecbaab3",
+   "0abaa1c58705d5866aa66ffa03a0d5a1ca619b08156f3e9d9e2dbdb1b0b6ecbc",
+   "0b3ecff041abaf9e52d6332d465151a0f70822bf6db227b1bea994700bac5427",
+   "0d909fffd6584c23359cb6fd6dbb44d90764a9b8204ddf60078a46e4dbe4666b",
+   "052bbea1b97060b1dbc156f4187c2bfb9471d9b7604617186046625cba9e2df2",
+   "0c8a67513ef7c1881d3601c44afbbdc0985e36a618af64d2388fbbc4ae866313",
+   "00d54a7e2d1807704486e61d5119d515af6f76c2aefac99e6b662998cfb5d033",
+   "0de25915f34ae69bcbfb9567117efce0366b40767b30962630b3025ff5b393ae",
+   "0698b376f92add068c5f7a52a9efa1f93e1bbf8acd11b2dddd94da49de5949f8",
+   "0d565b31ea27ca9768c59d4621d96b9dd57d98d23db727ce7d528a676cf555c5",
+   "0e9f28be341a4581ee9c1aa4e32731241ba4d14a567198ad59068d592de3e745",
+   "0b61b47d7712936ea49b0cf8bb102a79b51e4318e7826eb617caae3a7886e26b",
+   "04ba735aacd33d651b0b01fdaadfd58f1b2b40ae55bd0e11deab9fcb9b6968f0",
+   "032cfbcc644460a116443e09bc08e714840ca06ac45a0d203d944fda71a03574",
+   "05239999c1268062d17e15df678dd062795255907bb7d3d3a35616ba299dba3b",
+   "0881b74b1edab9425e3e046dd0395ff50369302f64e63531056c7b16848fbafe",
+   "00a399ed70bd364ba056cc46372f98bd51fe606f594099eefa1d6ea9a7cf3112",
+   "0436b550e88af60c76220db640bb7489452e623b1b5f03fddaee399eec33bc96",
+   "09871a670209dfae37a7905acf3616021df48b81190d6dcd0af3a884999f0b77",
+   "0b4d7d52a7f5a676b6cdff94734d649c74b07a0753a4c8e263b734aa5363ba5b",
+   "062eb0fb5e197f3cbb1b2a8c3653954121e06ee60520646ab8a5919777dc7263",
+   "0b57d16bfbeb67e08f1d055c7954b0ca1515c490a1ce76c6e19faae11e42ec99",
+   "00c3f09826e7270fe483326cfba4a2d360015b2a9d33fc299865d0f9f0389720",
+   "085ace9207a648915e77c493b933cfd25ae4088343e31647876b6f7616f69421",
+   "01a18e5b94b14f89600d658b8d4b3d2aa57ff0d56b46f63f831b7406b8742aa0",
+   "0a137cc037878a5e93c52857cd5b778f796de225c240bbd11003e1d689ca782c",
+   "0b1c677a8a282d1c77f7358f479f083a5126866a945fedc9ebac85cb1d50c0c0",
+   "064314eb1d9ae401680d2f2340e782b1157650d3c8856490e5a3fe563bbd1a33",
+   "0e252387bdfc8452f1d0934ee802a4804e96dd0bd736efbcab1f31b30969892f",
+   "0041c5046a538cc56c24b1ca670127a49670d16915875450df054ab09852322a",
+   "00c50f02e402366cbda72dd8780e1a1367465cd8ebfcf6e5de68898e380fc74d",
+   "04af8af255679975e50b21d8043487429b37bdd0f87014af05dec06d83d052cd",
+   "08550da8488ef20af8d52ee2017b028c958868e07ad89fd3b8e6b10835ea2917",
+   "04b9f6af9739fca4e1d33d8bee15aeafaf67632fdbbf21af6597feaaf015d338",
+   "06ab23c237dbbeb927a88c768687e3f997cd58b8dcff4451b135fd8e465a75e5",
+   "0d312cbc2c00a20367bd47267869be2ab25477cbcfa2ede78e760dfea2eefa58",
+   "01171f369e1fc5849ac555083cbd4e64307ab6f4b357d91974b165b4fd25beb3",
+   "0da1f8a8cb386aa374a6ae90eb7f612e60f6cf45ee1ba482799a60cfde8f4f82",
+   "0c7fbf9b5936ae9523b1cfa90dc540d74efc26a48d200720ba25813094389400",
+   "021fabdbdcb4d5a5659c33240219afbcae7b00e4ba07d7090157abb77644ab12",
+   "0d9dd38fea8de4406fa6f82c1dbda367964a12eaa933126fd82da5568468964c",
+   "0affb4402bc3ae9575d95cb561993188cb3e4015df85a724940e3b9415ad1cba",
+   "043f5d4e5c75d4fb35fd97a6dd8a82699e480e9cac98fdf5ea5873589c3123e5",
+   "066f6e57d2599a304b2ed17661fb7a063bd76f7ef6f8316bcf4609a89140c36a",
+   "000b2916d8f9397009e0f40f55005654fd31140cd7218f9ff0f5687b687ea8d0",
+   "09e7620e0634b5654caea90a128f441d0a858dab39ef49f5efa8dcf675479d3f",
+   "09efe650e3803aec61f9477e07a481e3ce8d0673e9d44c6aa12e1bc9d8bd743b",
+   "0e9fc6f0379a637034882a26831e4867e17493cbf607074603d6c09c802d7839",
+   "0d67999b16ad34fd60c960b6995fa4db54cb6e75a63bba7524fc637571f42b70",
+   "0ef9c7ac8bcb5ec2d91e730c19baf4f5bbac3db1b9f844de3ba091d3bc70e292",
+   "0311953678fc624062da7ad69814b4b2a6442f1e893ad32201082b1e1b7e5f6e",
+   "037ba593ed07b6301927e9c2ca316ff528113af828629ce1e92908ff0e0a0bc8",
+   "08e934b553f66e3b1e790869a5b0aa4c778fc4d0db220202950e3333a2d511a6",
+   "0ee59cee187d5535c8d3dc1f6a5de4f8e3ea0edf79bbc077b0cd0e88e433a9ed",
+   "01b7f4695bd5584ecf5885f2bd8f2b9427dbc910b2ceba3565a107670d0f005f",
+   "0e4a46438325466823f13256cfe2a3e590a3643c6dfe5da754eb90c84624d466",
+   "0ee9be21d3ccaaab359f22a16f2ae0d3211298444e733e48aa328a95e266f6b1",
+   "022ce0cfd44694cb961f401e076e7202f9435204758c2428a5531b98c9e1ca64",
+   "069643c62247b2fd211e0314397d4bfa22b6540a8ff2bb60274564bc8ba99825",
+   "0c103c56ebba30c6c8e7386b697fa80dd2f5329f752c4be7473ccedaeab43f59",
+   "0415953e52fe9e81f06a3251fd85aeacfebb6fc8d3a8cefb9fdf705b12539554",
+   "0b0d33f96a33bd20dac87a7e3923c997131e81353ae8db026da66744c2d602fa",
+   "045f0e376107d42db5cb367f10283a5bf01cf5d472067f3e3ac88ffb81ceea20",
+   "02c290651fe10823b038b6b26def1ca302540613739f08dc561937e459634349",
+   "0d12e5f5dd874972ac260335439dcc18bc557ecb0bcad6d12805ad7ea6295028",
+   "03ca6548d52a5468a982e984eeef0dc3b36acf236ac9945eeebdd99d668b0e40",
+   "01b65b2c134a46211cc872f55614645935009c9fa79e771028ce4e8a76b82028",
+   "044a64c7c3ddc4b39690907571ccb10f634887bc50ad636044e4509d23564283",
+   "062bd7d3cf5890f215dd013f4fbcacf99e6f54c9b7a5c3298012b31a35dfbebd"
+  ],
+  "error": null
+ },
+ {
+  "method": "pqmultisig_newkey",
+  "params": [],
+  "result": {
+   "address": "rqf3PLZQMpgKJueJGCvRsLEWA5cL8PxRzmS2jQTEMPAx6v5SNyoYm",
+   "scheme": 2,
+   "pubkey": "09b222ba1760a5ca5b34bb09e7dc997fd275909e8ab6a2241dd296d5e639a4b6487a4b4a2b76a2ea9ace967de2f48a924fbf9c0525a93e4f65a5ce6142636fe10542d63388c9709bb576338f6284bcd0d35722d6561556ef254f5128b3c244517e027b827e6624b2e3ce93be4ec1290786ad98685a0752d64c610b3b2e461e6a344222ff98e95e68d986df418784cc29c36d18a07c72d10616a3876c0401c001415518dead47844db6181ae5c270d1335ca55aaa4b98ae819580f4c4a7045c2188b6cac6e611f0d1a35f8761160266108b66ac72feda832ee6ce27bee288110038665dbd53c6abce2e2a30aa3de37a5cad494972cec0783d69f33ed16835ec35915f58748279fb59ec835cbc2936f8c4134d9e5eb384ea88abbdd17bd27fd30b69f1043ad21af119ace69379a01ba23d627054a91942b2605857003c22a16032e0270971fe426771cb1e77c97e8923c51e197663e20914c44d98c03560138ebe251eeb1a961301cc0527425f7a820e11363085a14be06013a2c9056568ba0b5081f7872ee1ab1f45f87549b17989560f624a2ce2e00dce98d58080ab5ef67750426266cfe3873a11b10f8ced8ae84fc55e6892142c9378ce21c94ffe53e9a71ba474a21538cb8bc939c9e3574b26d231b6a625be63b199a5b25af8c1d6647d665994c06f84fd3376f0cab5b8ad2a70fae9b65714b8b7ca9dea75a4ed034adcd83d6e71b8ffe97f2459cc373356118b3c660977275abc3e438a740293b6d84d59e056237e1ca37311c604ae365d76fb5e0324ca993a4b894cb02e8d10ee66f5a2f4beb0bd9ff412888c116a44ce413c0a659cedf3677e2737cea97f5ea67ee717d4a64f2cb282d4a8261f30a7239c4803505cc448b4a63711381880ff0f2a66d16ec206897371386bd7550c74b84e4637df053a3ad2710581825c8650fd6972c8e25d193bb7961ef330fdcfa4e8255b4e1dbb922f6f1e35a03a164c983c82e085775298e861a4c243b20c7249116cbb5ec5af0a1eda524e55659fc5ebe934e55e52d29f34facddf23a48719166ccf2a1eb8c0fd28df5319ac39cd2b07aa6a72a770dec52291d52083ed737ebef1e0c0011e4c2a6b75424e57821eb945aa870f14d286c3581aac9461189225519e318e6786302d158a8e6c77dadc848ff9a1b173115582a4fcc64498ac763e70d1986bd0a4eabd6b29ca7b9ae0cdc16bd8c09f1ef8da10e76490919029e0ce68bff8cf79f8627c0a2a5bf0cd86ad4e3201c4d160ef",
+   "keyhash": "77206d6696d226bfdb96c1f776d7d89b9dc7b975c7818ccea295a5c51aff2301",
+   "index": 0
+  },
+  "error": null
+ },
+ {
+  "method": "pqmultisig_newkey",
+  "params": [],
+  "result": {
+   "address": "rqf34nN8eNhYAU4uMK5QhTpJU6iJqM4GbigCRb3qQFpx4y27HDYq6",
+   "scheme": 2,
+   "pubkey": "0939352532361a14a15923b702d5cbb0e67a561aa3ab0a30aca1ea96d89ed4c8c540af6106b6aa240e0748858431897504eab491444a7bdd257161fb55d28b064125b2d83746fb25f0af21aea52921115cbb1fcda97d72adf10f47e436956a749b60bc0902f715a9079641805e58286a8db69dbd1b11ae0a9be8d2a9aeec7a1b21dafa5c4647a4641dc8004a7a83f8c4e25f09dcaa0998437806d497f5c868c6048125782d98e31e787c16bee3a39b4360dd419b5a4ebd5408a28047d7cd7c0d3380f1884b30e54455351c5c45e60eeb33402e768a5d109057f6b84c5c7869ed9a4a8e83f563c0a37a2927263ddcbf44265999c180289889c536b2271f08cc3311ea02923842681985279e9a92edf4fec3a2ad1123c198af7a7b2c22a8f308cd6e0cf097ef973572a8d546e10c986bf4808b69c9d51f7a32a315e034044c4615b184334d3a68f75e92792886852b71d0105cc65b43c01c3e5a0dfa9be9dce899e5560a971fc35005644382ee2353eee553022c3724b5648220cdca1e454d11e5dfa854948fc700ef6e4cdace403619f87e2cbff926e79e6a75e311f796a4977c97908ec0231e4e70558da5a26d11ab226c9749a5d494340121ac5a6ce8c29255b00e5a4368f64de6733214c28067cf806d0a04dd49770e105482850a07b244acc27aa8df9e59d12866671a8ee2d68b5e6f95497c30aa874d0291b5f6e49514610771db899ea1372b683174bcaf98473656d7302719b40c96f905eb65199e9459e104f14cf4a5501fae05025ab239402ce67586fd161f0b282adaf2f96629793dc912e3d3819f92fa133035855547e87fa8552a14ba9ca6b3bb887f476d5a8948a3a1294cde7296203d298eab5029eb8f0d68251b661b0141ba301b72e38691a80834301c377a19ba6610c6c1386db069c3143a115cb459d91d5b9e71a789d480c251658720b7e08524ec5447b0510638548e75d68876131052b2afa41d6c8c45b21b6ce14bb15092a74d9210769eb08c5f0c8ece90087e8aca2a6a42d7ddc64c39f68c028812db2892bae810c9759a3925266f8ef27f157b05cce0e03ed05b02aa0a1327ec2823a05d104e36ee88b6661d99f1ff8b74035562613029c282a927a0831be8aa425ec1e97a68eba481b9b6da1ba150547c06a664d365178d7d8a9b4c9097aa0241ad2f2e1af2d0449366564e7ab8b3a3d04037d0330864527546e1983917a9bbb9f859f61a2429570024e11dcc49beb83d67f9c4bf74d15a17491e46",
+   "keyhash": "4cfebf0a7afe134b18bf626468a63319a58e0dfdf9a0cc55b3d07b1a21899372",
+   "index": 1
+  },
+  "error": null
+ },
+ {
+  "method": "pqmultisig_newkey",
+  "params": [],
+  "result": {
+   "address": "rqf3bs6ppqpG5LAQ4begU3z1gDYMpAWLghgURpeHxnaUjbDc1cck5",
+   "scheme": 2,
+   "pubkey": "09a39a98e5f00d8a0c81fec83dc7594726bd755e971cb134fd00928245642080c5955e65bdf59b5ae8080e86aac4d0c0e4db928dd772e584515ec5e996620975ba6a99b51d1e9a34aae5291c8571095421c06d4c3a6c0c04984015d84540d0e3581ee87d4ec6496baecfa1fe57f8a1459804d66925bc1134452238c25347e2aafd9596d9030f55adc726258e793a118321f5a5909a05b6835e9628721cf777e0426f0aa4720bbdaedd2d8cf466912e75a4b8f1c92ba8619e318544458638ba3c5a674ca6aa7da26a03f700776cda83150b219388da94c4ae813556c8cdd8541e96b1c1df2379e6f1059cd1b321851ca801bb2a37e2cc02a851f32da2ed818ab43855ab81509a98e7ba85faaf3cb8f857ec16b546c1f83a289f5bcdafd31d80a19a8a05c48f2a399e42bbb8351a7f0cf563223001d06ec42efa61a8c73dda5c1b7a67e4132017c93c607f6c4d12e1ca06b6b2a11ca7a98c1916b4f853e9471500f85869286d87ab16abf49a5a1617f41170d25df19e4958d6c7828744400c71a946b1004eeeb3b64ee434b001730a8a64583e73613111379c59ce50c4d933a53965b00815628d3641ebdc4d7fb10ebe41e224886e4a532bffdf37565c36c06e08e591be5378e90354a779032474c758590d820765d6d8594a64789719a73f91aeb4298ddf4419dcf8146498ad9a9c0435d639a79c8764448549a78947c18c86228ef840404a84b77248fbfa68ab281596c889ec59bf252efc263d20988b5444c64cd31a10d11d314f4789441a2a9b19d1e579d1f5b54febef0a0ab3fb7785155c32ddb25fccb2796ce4e5ec88b4444a563a74c34170b9912476d7331a29e317f1072298e50d58c5167d8850f03355a6628d1c90d4fd8e6775d95373591f9a27d8b30ac200b398c95c06591d3f0bb0b789d080860a8670f1889a59868c15f9d7d2fb81c2b530ebd968b04293471d635a2e082f298fcaa115097ca3c00ebb1ec2a091cd25140db2578184d9ab320ea05ac24fe114169b17b95b2178604997c36e4d25948838e7ee43152506a41358416b7c7c35701be0750838e5f0824702018525884a205071cb303e08a90148704500c3e99d8db046028109a1b923085a110e5b9e66a0c7512171a1502458a7d93dfd069acd2875ac0d37981ca47eabbaecd9cbc16c3808b32b4944a049acdfd20445685b901529556a2a44c4b085269183a8dccfb444cc5e852838116aaf2b7a8a1d254621a32de00b5255d18138ac10947d8942",
+   "keyhash": "9391ded0e8f89c9985f6892ff13f72aa5879ed1df74660864ccc3caa1ed5e61b",
+   "index": 2
+  },
+  "error": null
+ },
+ {
+  "method": "pqmultisig_getkey",
+  "params": [
+   "rqf3PLZQMpgKJueJGCvRsLEWA5cL8PxRzmS2jQTEMPAx6v5SNyoYm"
+  ],
+  "result": {
+   "address": "rqf3PLZQMpgKJueJGCvRsLEWA5cL8PxRzmS2jQTEMPAx6v5SNyoYm",
+   "scheme": 2,
+   "pubkey": "09b222ba1760a5ca5b34bb09e7dc997fd275909e8ab6a2241dd296d5e639a4b6487a4b4a2b76a2ea9ace967de2f48a924fbf9c0525a93e4f65a5ce6142636fe10542d63388c9709bb576338f6284bcd0d35722d6561556ef254f5128b3c244517e027b827e6624b2e3ce93be4ec1290786ad98685a0752d64c610b3b2e461e6a344222ff98e95e68d986df418784cc29c36d18a07c72d10616a3876c0401c001415518dead47844db6181ae5c270d1335ca55aaa4b98ae819580f4c4a7045c2188b6cac6e611f0d1a35f8761160266108b66ac72feda832ee6ce27bee288110038665dbd53c6abce2e2a30aa3de37a5cad494972cec0783d69f33ed16835ec35915f58748279fb59ec835cbc2936f8c4134d9e5eb384ea88abbdd17bd27fd30b69f1043ad21af119ace69379a01ba23d627054a91942b2605857003c22a16032e0270971fe426771cb1e77c97e8923c51e197663e20914c44d98c03560138ebe251eeb1a961301cc0527425f7a820e11363085a14be06013a2c9056568ba0b5081f7872ee1ab1f45f87549b17989560f624a2ce2e00dce98d58080ab5ef67750426266cfe3873a11b10f8ced8ae84fc55e6892142c9378ce21c94ffe53e9a71ba474a21538cb8bc939c9e3574b26d231b6a625be63b199a5b25af8c1d6647d665994c06f84fd3376f0cab5b8ad2a70fae9b65714b8b7ca9dea75a4ed034adcd83d6e71b8ffe97f2459cc373356118b3c660977275abc3e438a740293b6d84d59e056237e1ca37311c604ae365d76fb5e0324ca993a4b894cb02e8d10ee66f5a2f4beb0bd9ff412888c116a44ce413c0a659cedf3677e2737cea97f5ea67ee717d4a64f2cb282d4a8261f30a7239c4803505cc448b4a63711381880ff0f2a66d16ec206897371386bd7550c74b84e4637df053a3ad2710581825c8650fd6972c8e25d193bb7961ef330fdcfa4e8255b4e1dbb922f6f1e35a03a164c983c82e085775298e861a4c243b20c7249116cbb5ec5af0a1eda524e55659fc5ebe934e55e52d29f34facddf23a48719166ccf2a1eb8c0fd28df5319ac39cd2b07aa6a72a770dec52291d52083ed737ebef1e0c0011e4c2a6b75424e57821eb945aa870f14d286c3581aac9461189225519e318e6786302d158a8e6c77dadc848ff9a1b173115582a4fcc64498ac763e70d1986bd0a4eabd6b29ca7b9ae0cdc16bd8c09f1ef8da10e76490919029e0ce68bff8cf79f8627c0a2a5bf0cd86ad4e3201c4d160ef",
+   "keyhash": "77206d6696d226bfdb96c1f776d7d89b9dc7b975c7818ccea295a5c51aff2301"
+  },
+  "error": null
+ },
+ {
+  "method": "pqmultisig_create",
+  "params": [
+   2,
+   [
+    "rqf3PLZQMpgKJueJGCvRsLEWA5cL8PxRzmS2jQTEMPAx6v5SNyoYm",
+    "rqf34nN8eNhYAU4uMK5QhTpJU6iJqM4GbigCRb3qQFpx4y27HDYq6",
+    "rqf3bs6ppqpG5LAQ4begU3z1gDYMpAWLghgURpeHxnaUjbDc1cck5"
+   ]
+  ],
+  "result": {
+   "address": "rqk3BNFptZ8KzLYqfCV7s1vW1HqbSy2fiPmU3ogwoKPysvQuaBpaP",
+   "policyhash": "8bd032df52e3ae6127d411b3adbb1b6214dcc8759942c83dde3874af197e62d4",
+   "scriptPubKey": "208bd032df52e3ae6127d411b3adbb1b6214dcc8759942c83dde3874af197e62d452c3",
+   "scheme": 2,
+   "k": 2,
+   "n": 3,
+   "keys": [
+    "rqf34nN8eNhYAU4uMK5QhTpJU6iJqM4GbigCRb3qQFpx4y27HDYq6",
+    "rqf3PLZQMpgKJueJGCvRsLEWA5cL8PxRzmS2jQTEMPAx6v5SNyoYm",
+    "rqf3bs6ppqpG5LAQ4begU3z1gDYMpAWLghgURpeHxnaUjbDc1cck5"
+   ],
+   "record": {
+    "type": "ycash-pqmultisig",
+    "version": 1,
+    "network": "regtest",
+    "scheme": 2,
+    "k": 2,
+    "n": 3,
+    "keys": [
+     "rqf34nN8eNhYAU4uMK5QhTpJU6iJqM4GbigCRb3qQFpx4y27HDYq6",
+     "rqf3PLZQMpgKJueJGCvRsLEWA5cL8PxRzmS2jQTEMPAx6v5SNyoYm",
+     "rqf3bs6ppqpG5LAQ4begU3z1gDYMpAWLghgURpeHxnaUjbDc1cck5"
+    ],
+    "address": "rqk3BNFptZ8KzLYqfCV7s1vW1HqbSy2fiPmU3ogwoKPysvQuaBpaP"
+   },
+   "spendsize": 3293
+  },
+  "error": null
+ },
+ {
+  "method": "pqmultisig_import",
+  "params": [
+   {
+    "type": "ycash-pqmultisig",
+    "version": 1,
+    "network": "regtest",
+    "scheme": 2,
+    "k": 2,
+    "n": 3,
+    "keys": [
+     "rqf34nN8eNhYAU4uMK5QhTpJU6iJqM4GbigCRb3qQFpx4y27HDYq6",
+     "rqf3PLZQMpgKJueJGCvRsLEWA5cL8PxRzmS2jQTEMPAx6v5SNyoYm",
+     "rqf3bs6ppqpG5LAQ4begU3z1gDYMpAWLghgURpeHxnaUjbDc1cck5"
+    ],
+    "address": "rqk3BNFptZ8KzLYqfCV7s1vW1HqbSy2fiPmU3ogwoKPysvQuaBpaP"
+   }
+  ],
+  "result": {
+   "address": "rqk3BNFptZ8KzLYqfCV7s1vW1HqbSy2fiPmU3ogwoKPysvQuaBpaP",
+   "k": 2,
+   "n": 3,
+   "mykeys": [
+    "rqf34nN8eNhYAU4uMK5QhTpJU6iJqM4GbigCRb3qQFpx4y27HDYq6",
+    "rqf3PLZQMpgKJueJGCvRsLEWA5cL8PxRzmS2jQTEMPAx6v5SNyoYm",
+    "rqf3bs6ppqpG5LAQ4begU3z1gDYMpAWLghgURpeHxnaUjbDc1cck5"
+   ],
+   "searched": true,
+   "found": 3
+  },
+  "error": null
+ },
+ {
+  "method": "sendtoaddress",
+  "params": [
+   "rqk3BNFptZ8KzLYqfCV7s1vW1HqbSy2fiPmU3ogwoKPysvQuaBpaP",
+   3
+  ],
+  "result": "455f2cbfad436592b3fb6f316c14ec5924f73423b7dea719a92e84178d9cd28b",
+  "error": null
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": 150,
+  "error": null
+ },
+ {
+  "method": "generate",
+  "params": [
+   1
+  ],
+  "result": [
+   "0390aab5549974c7e4327ca85b38be2edd577259e10a8083be3a5cfc5e7cbbd1"
+  ],
+  "error": null
+ },
+ {
+  "method": "pqmultisig_list",
+  "params": [],
+  "result": [
+   {
+    "address": "rqk3BNFptZ8KzLYqfCV7s1vW1HqbSy2fiPmU3ogwoKPysvQuaBpaP",
+    "label": "",
+    "k": 2,
+    "n": 3,
+    "keys": [
+     "rqf34nN8eNhYAU4uMK5QhTpJU6iJqM4GbigCRb3qQFpx4y27HDYq6",
+     "rqf3PLZQMpgKJueJGCvRsLEWA5cL8PxRzmS2jQTEMPAx6v5SNyoYm",
+     "rqf3bs6ppqpG5LAQ4begU3z1gDYMpAWLghgURpeHxnaUjbDc1cck5"
+    ],
+    "mykeys": [
+     "rqf34nN8eNhYAU4uMK5QhTpJU6iJqM4GbigCRb3qQFpx4y27HDYq6",
+     "rqf3PLZQMpgKJueJGCvRsLEWA5cL8PxRzmS2jQTEMPAx6v5SNyoYm",
+     "rqf3bs6ppqpG5LAQ4begU3z1gDYMpAWLghgURpeHxnaUjbDc1cck5"
+    ],
+    "balance": 3.0,
+    "unconfirmed": 0.0,
+    "utxocount": 1,
+    "record": {
+     "type": "ycash-pqmultisig",
+     "version": 1,
+     "network": "regtest",
+     "scheme": 2,
+     "k": 2,
+     "n": 3,
+     "keys": [
+      "rqf34nN8eNhYAU4uMK5QhTpJU6iJqM4GbigCRb3qQFpx4y27HDYq6",
+      "rqf3PLZQMpgKJueJGCvRsLEWA5cL8PxRzmS2jQTEMPAx6v5SNyoYm",
+      "rqf3bs6ppqpG5LAQ4begU3z1gDYMpAWLghgURpeHxnaUjbDc1cck5"
+     ],
+     "address": "rqk3BNFptZ8KzLYqfCV7s1vW1HqbSy2fiPmU3ogwoKPysvQuaBpaP"
+    }
+   }
+  ],
+  "error": null
+ },
+ {
+  "method": "getnewaddress",
+  "params": [],
+  "result": "smFzz1pEw42YXpaT8npisqcZa4CfDnh7Yrz",
+  "error": null
+ },
+ {
+  "method": "pqmultisig_newtx",
+  "params": [
+   "rqk3BNFptZ8KzLYqfCV7s1vW1HqbSy2fiPmU3ogwoKPysvQuaBpaP",
+   [
+    {
+     "address": "smFzz1pEw42YXpaT8npisqcZa4CfDnh7Yrz",
+     "amount": 1
+    }
+   ]
+  ],
+  "result": {
+   "container": "WVBNVAECMVJRUJQEAACAhSAviQGL0pyNF4QuqRmn3rcjNPckWewUbDFv+7OSZUOtvyxfRQAAAAAA/////wIA4fUFAAAAABl2qRQgbuUzgCbBn62y8E0/ET/837f4i4isCJfrCwAAAAAjIIvQMt9S465hJ9QRs627G2IU3Mh1mULIPd44dK8ZfmLUUsMAAAAAGAUAAAAAAAAAAAAAAAAAYgIDTP6/Cnr+E0sYv2JkaKYzGaWODf35oMxVs9B7GiGJk3J3IG1mltImv9uWwfd219ibnce5dceBjM6ilaXFGv8jAZOR3tDo+JyZhfaJL/E/cqpYee0d90ZghkzMPKoe1eYbAKPhEQAAAAAA8T24WUF7QPZxpA7VsM/efM7DJYq0+a3iRoGQSgKtQMU=",
+   "fee": 0.00011,
+   "inputs": [
+    {
+     "txid": "455f2cbfad436592b3fb6f316c14ec5924f73423b7dea719a92e84178d9cd28b",
+     "vout": 0,
+     "amount": 3.0
+    }
+   ],
+   "change": 1.99989,
+   "expiryheight": 1304,
+   "need": 2,
+   "have": 0
+  },
+  "error": null
+ },
+ {
+  "method": "pqmultisig_decode",
+  "params": [
+   "WVBNVAECMVJRUJQEAACAhSAviQGL0pyNF4QuqRmn3rcjNPckWewUbDFv+7OSZUOtvyxfRQAAAAAA/////wIA4fUFAAAAABl2qRQgbuUzgCbBn62y8E0/ET/837f4i4isCJfrCwAAAAAjIIvQMt9S465hJ9QRs627G2IU3Mh1mULIPd44dK8ZfmLUUsMAAAAAGAUAAAAAAAAAAAAAAAAAYgIDTP6/Cnr+E0sYv2JkaKYzGaWODf35oMxVs9B7GiGJk3J3IG1mltImv9uWwfd219ibnce5dceBjM6ilaXFGv8jAZOR3tDo+JyZhfaJL/E/cqpYee0d90ZghkzMPKoe1eYbAKPhEQAAAAAA8T24WUF7QPZxpA7VsM/efM7DJYq0+a3iRoGQSgKtQMU="
+  ],
+  "result": {
+   "version": 1,
+   "network": "regtest",
+   "branchid": "50515231",
+   "address": "rqk3BNFptZ8KzLYqfCV7s1vW1HqbSy2fiPmU3ogwoKPysvQuaBpaP",
+   "k": 2,
+   "n": 3,
+   "inputs": [
+    {
+     "txid": "455f2cbfad436592b3fb6f316c14ec5924f73423b7dea719a92e84178d9cd28b",
+     "vout": 0,
+     "amount": 3.0
+    }
+   ],
+   "outputs": [
+    {
+     "address": "smFzz1pEw42YXpaT8npisqcZa4CfDnh7Yrz",
+     "scriptPubKey": "76a914206ee5338026c19fadb2f04d3f113ffcdfb7f88b88ac",
+     "amount": 1.0,
+     "ismultisigchange": false
+    },
+    {
+     "address": "rqk3BNFptZ8KzLYqfCV7s1vW1HqbSy2fiPmU3ogwoKPysvQuaBpaP",
+     "scriptPubKey": "208bd032df52e3ae6127d411b3adbb1b6214dcc8759942c83dde3874af197e62d452c3",
+     "amount": 1.99989,
+     "ismultisigchange": true
+    }
+   ],
+   "fee": 0.00011,
+   "expiryheight": 1304,
+   "signers": [],
+   "have": 0,
+   "need": 2,
+   "complete": false,
+   "amounts": "checked"
+  },
+  "error": null
+ },
+ {
+  "method": "pqmultisig_sign",
+  "params": [
+   "WVBNVAECMVJRUJQEAACAhSAviQGL0pyNF4QuqRmn3rcjNPckWewUbDFv+7OSZUOtvyxfRQAAAAAA/////wIA4fUFAAAAABl2qRQgbuUzgCbBn62y8E0/ET/837f4i4isCJfrCwAAAAAjIIvQMt9S465hJ9QRs627G2IU3Mh1mULIPd44dK8ZfmLUUsMAAAAAGAUAAAAAAAAAAAAAAAAAYgIDTP6/Cnr+E0sYv2JkaKYzGaWODf35oMxVs9B7GiGJk3J3IG1mltImv9uWwfd219ibnce5dceBjM6ilaXFGv8jAZOR3tDo+JyZhfaJL/E/cqpYee0d90ZghkzMPKoe1eYbAKPhEQAAAAAA8T24WUF7QPZxpA7VsM/efM7DJYq0+a3iRoGQSgKtQMU="
+  ],
+  "result": {
+   "container": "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",
+   "added": 3,
+   "have": 3,
+   "need": 2,
+   "complete": true
+  },
+  "error": null
+ },
+ {
+  "method": "pqmultisig_combine",
+  "params": [
+   [
+    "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"
+   ]
+  ],
+  "result": {
+   "container": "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",
+   "have": 3,
+   "need": 2,
+   "complete": true
+  },
+  "error": null
+ },
+ {
+  "method": "pqmultisig_finalize",
+  "params": [
+   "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",
+   true
+  ],
+  "result": {
+   "hex": "0400008085202f89018bd29c8d17842ea919a7deb72334f72459ec146c316ffbb3926543adbf2c5f4500000000fdb20c4d080239261f02df2334fdf6f75e9978e94998a7b5d1d216dce733813a4ffc2aea991aa5a35d51a6e9fa29fba15b0e86514a8b1869d329385b7a8e215fb3b1ec4d8d1d8062a636486a05ee419b725798dacd7e3e7e66c486785f07ff1eede3a8bdcf75ea9db3cba2ec27a74345fda49e665e47355d5179f29117cc7be50cd3b5aab8c890492da3a5294446cf7799bf72beeeedb1899fb738a671b92535ccdb78f6eab4982e1fa7366126c8a7cd2d813d08bc7dbdd1d0b53e26969929252abb97e996fadcd7ba1969cdd6604be9fc93f8bcf0f5fa7ec2a31b5e3b1fd78fcaf4c65a708e8cae35a42112eccc3065934312cbdbee5ddf7601e055aba7f71044a412889b3f358be9757b5246baeabbb8223b40ee6f50192cccb9dbde0ec201dc6426787406301494d324bbbf5c28323cc2e614bd7b08e6719a46f5ef96fc233944217b8029319af5e7f2d6644ffa3a60e88bc69ee1a3fcee5477a3b914601f590c8d76b0619a6801e5f9d263440dc538a8ea9d0f1e0a4c91e2e373573fc202581d27468dade97d19a49313d79ddb949595c8c2d257340b80e676e2631119d7ba3384c3ed759196f6a36ac49918abd1d5e4c99b7eabcdbf6b59860e8aa0187ade9b5741f413b8f361af4176b457c308408feb304a19157128dbea37c89e8314ac282cb3749ca73d2a379ebfcc6420445043ca6e188aa2534c42b53767b0547a774533ee68b027c9507aedd548e94c93b39cbb3fdb1797dac8c478e9c7550c95e9c846e59dec6262b11e137301f24eeff5362cd1eeab6c555a14b1eb91f317c7cd47df3c5bb0ba60e08aedaaebf6f3a25c49b347a231e6c704be7ca064a3dacdf2b5dcbc1f5c8bc75b376c628d4e054aa09ed4a2dfd0819dfea782ecbc27f58a659bc4c41254c9f46ae0fb7e868d8647b39bed8a0000000000000000000000000000014d08020939352532361a14a15923b702d5cbb0e67a561aa3ab0a30aca1ea96d89ed4c8c540af6106b6aa240e0748858431897504eab491444a7bdd257161fb55d28b064125b2d83746fb25f0af21aea52921115cbb1fcda97d72adf10f47e436956a749b60bc0902f715a9079641805e58286a8db69dbd1b11ae0a9be8d2a9aeec7a1b21dafa5c4647a4641dc8004a7a83f8c4e25f09dcaa0998437806d497f5c868c6048125782d98e31e787c16bee3a39b4360dd419b5a4ebd5408a28047d7cd7c0d3380f1884b30e54455351c5c45e60eeb33402e768a5d109057f6b84c5c7869ed9a4a8e83f563c0a37a2927263ddcbf44265999c180289889c536b2271f08cc3311ea02923842681985279e9a92edf4fec3a2ad1123c198af7a7b2c22a8f308cd6e0cf097ef973572a8d546e10c986bf4808b69c9d51f7a32a315e034044c4615b184334d3a68f75e92792886852b71d0105cc65b43c01c3e5a0dfa9be9dce899e5560a971fc35005644382ee2353eee553022c3724b5648220cdca1e454d11e5dfa854948fc700ef6e4cdace403619f87e2cbff926e79e6a75e311f796a4977c97908ec0231e4e70558da5a26d11ab226c9749a5d494340121ac5a6ce8c29255b00e5a4368f64de6733214c28067cf806d0a04dd49770e105482850a07b244acc27aa8df9e59d12866671a8ee2d68b5e6f95497c30aa874d0291b5f6e49514610771db899ea1372b4d7901683174bcaf98473656d7302719b40c96f905eb65199e9459e104f14cf4a5501fae05025ab239402ce67586fd161f0b282adaf2f96629793dc912e3d3819f92fa133035855547e87fa8552a14ba9ca6b3bb887f476d5a8948a3a1294cde7296203d298eab5029eb8f0d68251b661b0141ba301b72e38691a80834301c377a19ba6610c6c1386db069c3143a115cb459d91d5b9e71a789d480c251658720b7e08524ec5447b0510638548e75d68876131052b2afa41d6c8c45b21b6ce14bb15092a74d9210769eb08c5f0c8ece90087e8aca2a6a42d7ddc64c39f68c028812db2892bae810c9759a3925266f8ef27f157b05cce0e03ed05b02aa0a1327ec2823a05d104e36ee88b6661d99f1ff8b74035562613029c282a927a0831be8aa425ec1e97a68eba481b9b6da1ba150547c06a664d365178d7d8a9b4c9097aa0241ad2f2e1af2d0449366564e7ab8b3a3d04037d0330864527546e1983917a9bbb9f859f61a2429570024e11dcc49beb83d67f9c4bf74d15a17491e464d0802393d60235441e633c71191b872d980d06d7b67fdeb0060fee3e683122f4f66a94105bbeaff5191215ae580de63e95b92c9b3099b890c13a5cf3e639c36f2b1ec49e995465b34564a9a256589ab3156bc6c194646b787552c5419ffb27f22405b7d738b187e3cb72b7c2d6a5664b0c226fbd2373b7996493e7a8cbaa11afc623c982c1f492c53ee7e266fd4afe2d57f338158f1f09b72bba1e06ae35a69f1caa770da16c62e60d0168e16a3bb0c11bf425933e5af8b431c3c2171b0635bf6d872b312346efd36deca486b75a2eee1eeb338888f79fbb4b9f9f2c0d2e83099b36332ebdaf86470dba7e63582390cd248c5659062a6640fbd30dbf530df5899e1a9ca092d7ae0d4ff2838aed1ad65f891648d1dc8976ef4f0aca307f7b150bf70f2f5789a2c7fa2454db0945aff2ac2b962e1addb2ac67cfdaacae5c31a29efae25b22086a76710baf0cddd2548a99ca8577a25d7571acab48577ac43d53c79d153e60896f9b9565ba40a97614892e942fb61863c0b747f3e97c22915783265287c3112681c79fa23f2b7a2d53eb4eb9275e092184b5af5b53b1586eb61e117979e236f6f085a0d3b88d0654de41518cefe342dea081adcb196f4ff3bcaec9c4a5081fdb6df37848951c0bacb1588f5fc8d27af431a959b515a4fd945dcaa9d9259a4b8e93c76dbbe10d60c7e8de5c75f389a278db1c82eca37563af290a7df315149c9e43ac04f189a4c931bfba08aec3cf29433f5bd8fe1d5a15c82e32c1aed43435f5515941b64753608eff67d20368a8d93f7038866a34e354b3fdccaae192cf20ba782acf6a29970eab038bd3a3891f848872594a4345b762efb9bc3db73b2ceda1ae05d4882d5769bc92c75049fb85afe0c7e8e45d636f8827fb3cb62e99ca3a2a9fa353138a45971303213b7af7b378800000000000000000000014d080209b222ba1760a5ca5b34bb09e7dc997fd275909e8ab6a2241dd296d5e639a4b6487a4b4a2b76a2ea9ace967de2f48a924fbf9c0525a93e4f65a5ce6142636fe10542d63388c9709bb576338f6284bcd0d35722d6561556ef254f5128b3c244517e027b827e6624b2e3ce93be4ec1290786ad98685a0752d64c610b3b2e461e6a344222ff98e95e68d986df418784cc29c36d18a07c72d10616a3876c0401c001415518dead47844db6181ae5c270d1335ca55aaa4b98ae819580f4c4a7045c2188b6cac6e611f0d1a35f8761160266108b66ac72feda832ee6ce27bee288110038665dbd53c6abce2e2a30aa3de37a5cad494972cec0783d69f33ed16835ec35915f58748279fb59ec835cbc2936f8c4134d9e5eb384ea88abbdd17bd27fd30b69f1043ad21af119ace69379a01ba23d627054a91942b2605857003c22a16032e0270971fe426771cb1e77c97e8923c51e197663e20914c44d98c03560138ebe251eeb1a961301cc0527425f7a820e11363085a14be06013a2c9056568ba0b5081f7872ee1ab1f45f87549b17989560f624a2ce2e00dce98d58080ab5ef67750426266cfe3873a11b10f8ced8ae84fc55e6892142c9378ce21c94ffe53e9a71ba474a21538cb8bc939c9e3574b26d231b6a625be63b199a5b25af8c1d6647d665994c06f84fd3376f0cab5b8ad2a70fae9b65714b8b7ca9dea75a4ed034adcd83d6e71b8ffe97f244d790159cc373356118b3c660977275abc3e438a740293b6d84d59e056237e1ca37311c604ae365d76fb5e0324ca993a4b894cb02e8d10ee66f5a2f4beb0bd9ff412888c116a44ce413c0a659cedf3677e2737cea97f5ea67ee717d4a64f2cb282d4a8261f30a7239c4803505cc448b4a63711381880ff0f2a66d16ec206897371386bd7550c74b84e4637df053a3ad2710581825c8650fd6972c8e25d193bb7961ef330fdcfa4e8255b4e1dbb922f6f1e35a03a164c983c82e085775298e861a4c243b20c7249116cbb5ec5af0a1eda524e55659fc5ebe934e55e52d29f34facddf23a48719166ccf2a1eb8c0fd28df5319ac39cd2b07aa6a72a770dec52291d52083ed737ebef1e0c0011e4c2a6b75424e57821eb945aa870f14d286c3581aac9461189225519e318e6786302d158a8e6c77dadc848ff9a1b173115582a4fcc64498ac763e70d1986bd0a4eabd6b29ca7b9ae0cdc16bd8c09f1ef8da10e76490919029e0ce68bff8cf79f8627c0a2a5bf0cd86ad4e3201c4d160ef4c6202034cfebf0a7afe134b18bf626468a63319a58e0dfdf9a0cc55b3d07b1a2189937277206d6696d226bfdb96c1f776d7d89b9dc7b975c7818ccea295a5c51aff23019391ded0e8f89c9985f6892ff13f72aa5879ed1df74660864ccc3caa1ed5e61bffffffff0200e1f505000000001976a914206ee5338026c19fadb2f04d3f113ffcdfb7f88b88ac0897eb0b0000000023208bd032df52e3ae6127d411b3adbb1b6214dcc8759942c83dde3874af197e62d452c300000000180500000000000000000000000000",
+   "txid": "0145824f0909f0b8dc28036ca79afb82edb38059cd0aa662117daa3638465cc1",
+   "size": 3400,
+   "complete": true,
+   "sent": true
+  },
+  "error": null
+ },
+ {
+  "method": "getblockcount",
+  "params": [],
+  "result": 151,
+  "error": null
+ },
+ {
+  "method": "generate",
+  "params": [
+   1
+  ],
+  "result": [
+   "0624527f7116366c9c2ca1c6948bf050a8e7708241978111091939564c823e09"
+  ],
+  "error": null
+ },
+ {
+  "method": "getrawtransaction",
+  "params": [
+   "0145824f0909f0b8dc28036ca79afb82edb38059cd0aa662117daa3638465cc1",
+   1
+  ],
+  "result": {
+   "hex": "0400008085202f89018bd29c8d17842ea919a7deb72334f72459ec146c316ffbb3926543adbf2c5f4500000000fdb20c4d080239261f02df2334fdf6f75e9978e94998a7b5d1d216dce733813a4ffc2aea991aa5a35d51a6e9fa29fba15b0e86514a8b1869d329385b7a8e215fb3b1ec4d8d1d8062a636486a05ee419b725798dacd7e3e7e66c486785f07ff1eede3a8bdcf75ea9db3cba2ec27a74345fda49e665e47355d5179f29117cc7be50cd3b5aab8c890492da3a5294446cf7799bf72beeeedb1899fb738a671b92535ccdb78f6eab4982e1fa7366126c8a7cd2d813d08bc7dbdd1d0b53e26969929252abb97e996fadcd7ba1969cdd6604be9fc93f8bcf0f5fa7ec2a31b5e3b1fd78fcaf4c65a708e8cae35a42112eccc3065934312cbdbee5ddf7601e055aba7f71044a412889b3f358be9757b5246baeabbb8223b40ee6f50192cccb9dbde0ec201dc6426787406301494d324bbbf5c28323cc2e614bd7b08e6719a46f5ef96fc233944217b8029319af5e7f2d6644ffa3a60e88bc69ee1a3fcee5477a3b914601f590c8d76b0619a6801e5f9d263440dc538a8ea9d0f1e0a4c91e2e373573fc202581d27468dade97d19a49313d79ddb949595c8c2d257340b80e676e2631119d7ba3384c3ed759196f6a36ac49918abd1d5e4c99b7eabcdbf6b59860e8aa0187ade9b5741f413b8f361af4176b457c308408feb304a19157128dbea37c89e8314ac282cb3749ca73d2a379ebfcc6420445043ca6e188aa2534c42b53767b0547a774533ee68b027c9507aedd548e94c93b39cbb3fdb1797dac8c478e9c7550c95e9c846e59dec6262b11e137301f24eeff5362cd1eeab6c555a14b1eb91f317c7cd47df3c5bb0ba60e08aedaaebf6f3a25c49b347a231e6c704be7ca064a3dacdf2b5dcbc1f5c8bc75b376c628d4e054aa09ed4a2dfd0819dfea782ecbc27f58a659bc4c41254c9f46ae0fb7e868d8647b39bed8a0000000000000000000000000000014d08020939352532361a14a15923b702d5cbb0e67a561aa3ab0a30aca1ea96d89ed4c8c540af6106b6aa240e0748858431897504eab491444a7bdd257161fb55d28b064125b2d83746fb25f0af21aea52921115cbb1fcda97d72adf10f47e436956a749b60bc0902f715a9079641805e58286a8db69dbd1b11ae0a9be8d2a9aeec7a1b21dafa5c4647a4641dc8004a7a83f8c4e25f09dcaa0998437806d497f5c868c6048125782d98e31e787c16bee3a39b4360dd419b5a4ebd5408a28047d7cd7c0d3380f1884b30e54455351c5c45e60eeb33402e768a5d109057f6b84c5c7869ed9a4a8e83f563c0a37a2927263ddcbf44265999c180289889c536b2271f08cc3311ea02923842681985279e9a92edf4fec3a2ad1123c198af7a7b2c22a8f308cd6e0cf097ef973572a8d546e10c986bf4808b69c9d51f7a32a315e034044c4615b184334d3a68f75e92792886852b71d0105cc65b43c01c3e5a0dfa9be9dce899e5560a971fc35005644382ee2353eee553022c3724b5648220cdca1e454d11e5dfa854948fc700ef6e4cdace403619f87e2cbff926e79e6a75e311f796a4977c97908ec0231e4e70558da5a26d11ab226c9749a5d494340121ac5a6ce8c29255b00e5a4368f64de6733214c28067cf806d0a04dd49770e105482850a07b244acc27aa8df9e59d12866671a8ee2d68b5e6f95497c30aa874d0291b5f6e49514610771db899ea1372b4d7901683174bcaf98473656d7302719b40c96f905eb65199e9459e104f14cf4a5501fae05025ab239402ce67586fd161f0b282adaf2f96629793dc912e3d3819f92fa133035855547e87fa8552a14ba9ca6b3bb887f476d5a8948a3a1294cde7296203d298eab5029eb8f0d68251b661b0141ba301b72e38691a80834301c377a19ba6610c6c1386db069c3143a115cb459d91d5b9e71a789d480c251658720b7e08524ec5447b0510638548e75d68876131052b2afa41d6c8c45b21b6ce14bb15092a74d9210769eb08c5f0c8ece90087e8aca2a6a42d7ddc64c39f68c028812db2892bae810c9759a3925266f8ef27f157b05cce0e03ed05b02aa0a1327ec2823a05d104e36ee88b6661d99f1ff8b74035562613029c282a927a0831be8aa425ec1e97a68eba481b9b6da1ba150547c06a664d365178d7d8a9b4c9097aa0241ad2f2e1af2d0449366564e7ab8b3a3d04037d0330864527546e1983917a9bbb9f859f61a2429570024e11dcc49beb83d67f9c4bf74d15a17491e464d0802393d60235441e633c71191b872d980d06d7b67fdeb0060fee3e683122f4f66a94105bbeaff5191215ae580de63e95b92c9b3099b890c13a5cf3e639c36f2b1ec49e995465b34564a9a256589ab3156bc6c194646b787552c5419ffb27f22405b7d738b187e3cb72b7c2d6a5664b0c226fbd2373b7996493e7a8cbaa11afc623c982c1f492c53ee7e266fd4afe2d57f338158f1f09b72bba1e06ae35a69f1caa770da16c62e60d0168e16a3bb0c11bf425933e5af8b431c3c2171b0635bf6d872b312346efd36deca486b75a2eee1eeb338888f79fbb4b9f9f2c0d2e83099b36332ebdaf86470dba7e63582390cd248c5659062a6640fbd30dbf530df5899e1a9ca092d7ae0d4ff2838aed1ad65f891648d1dc8976ef4f0aca307f7b150bf70f2f5789a2c7fa2454db0945aff2ac2b962e1addb2ac67cfdaacae5c31a29efae25b22086a76710baf0cddd2548a99ca8577a25d7571acab48577ac43d53c79d153e60896f9b9565ba40a97614892e942fb61863c0b747f3e97c22915783265287c3112681c79fa23f2b7a2d53eb4eb9275e092184b5af5b53b1586eb61e117979e236f6f085a0d3b88d0654de41518cefe342dea081adcb196f4ff3bcaec9c4a5081fdb6df37848951c0bacb1588f5fc8d27af431a959b515a4fd945dcaa9d9259a4b8e93c76dbbe10d60c7e8de5c75f389a278db1c82eca37563af290a7df315149c9e43ac04f189a4c931bfba08aec3cf29433f5bd8fe1d5a15c82e32c1aed43435f5515941b64753608eff67d20368a8d93f7038866a34e354b3fdccaae192cf20ba782acf6a29970eab038bd3a3891f848872594a4345b762efb9bc3db73b2ceda1ae05d4882d5769bc92c75049fb85afe0c7e8e45d636f8827fb3cb62e99ca3a2a9fa353138a45971303213b7af7b378800000000000000000000014d080209b222ba1760a5ca5b34bb09e7dc997fd275909e8ab6a2241dd296d5e639a4b6487a4b4a2b76a2ea9ace967de2f48a924fbf9c0525a93e4f65a5ce6142636fe10542d63388c9709bb576338f6284bcd0d35722d6561556ef254f5128b3c244517e027b827e6624b2e3ce93be4ec1290786ad98685a0752d64c610b3b2e461e6a344222ff98e95e68d986df418784cc29c36d18a07c72d10616a3876c0401c001415518dead47844db6181ae5c270d1335ca55aaa4b98ae819580f4c4a7045c2188b6cac6e611f0d1a35f8761160266108b66ac72feda832ee6ce27bee288110038665dbd53c6abce2e2a30aa3de37a5cad494972cec0783d69f33ed16835ec35915f58748279fb59ec835cbc2936f8c4134d9e5eb384ea88abbdd17bd27fd30b69f1043ad21af119ace69379a01ba23d627054a91942b2605857003c22a16032e0270971fe426771cb1e77c97e8923c51e197663e20914c44d98c03560138ebe251eeb1a961301cc0527425f7a820e11363085a14be06013a2c9056568ba0b5081f7872ee1ab1f45f87549b17989560f624a2ce2e00dce98d58080ab5ef67750426266cfe3873a11b10f8ced8ae84fc55e6892142c9378ce21c94ffe53e9a71ba474a21538cb8bc939c9e3574b26d231b6a625be63b199a5b25af8c1d6647d665994c06f84fd3376f0cab5b8ad2a70fae9b65714b8b7ca9dea75a4ed034adcd83d6e71b8ffe97f244d790159cc373356118b3c660977275abc3e438a740293b6d84d59e056237e1ca37311c604ae365d76fb5e0324ca993a4b894cb02e8d10ee66f5a2f4beb0bd9ff412888c116a44ce413c0a659cedf3677e2737cea97f5ea67ee717d4a64f2cb282d4a8261f30a7239c4803505cc448b4a63711381880ff0f2a66d16ec206897371386bd7550c74b84e4637df053a3ad2710581825c8650fd6972c8e25d193bb7961ef330fdcfa4e8255b4e1dbb922f6f1e35a03a164c983c82e085775298e861a4c243b20c7249116cbb5ec5af0a1eda524e55659fc5ebe934e55e52d29f34facddf23a48719166ccf2a1eb8c0fd28df5319ac39cd2b07aa6a72a770dec52291d52083ed737ebef1e0c0011e4c2a6b75424e57821eb945aa870f14d286c3581aac9461189225519e318e6786302d158a8e6c77dadc848ff9a1b173115582a4fcc64498ac763e70d1986bd0a4eabd6b29ca7b9ae0cdc16bd8c09f1ef8da10e76490919029e0ce68bff8cf79f8627c0a2a5bf0cd86ad4e3201c4d160ef4c6202034cfebf0a7afe134b18bf626468a63319a58e0dfdf9a0cc55b3d07b1a2189937277206d6696d226bfdb96c1f776d7d89b9dc7b975c7818ccea295a5c51aff23019391ded0e8f89c9985f6892ff13f72aa5879ed1df74660864ccc3caa1ed5e61bffffffff0200e1f505000000001976a914206ee5338026c19fadb2f04d3f113ffcdfb7f88b88ac0897eb0b0000000023208bd032df52e3ae6127d411b3adbb1b6214dcc8759942c83dde3874af197e62d452c300000000180500000000000000000000000000",
+   "txid": "0145824f0909f0b8dc28036ca79afb82edb38059cd0aa662117daa3638465cc1",
+   "authdigest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "size": 3400,
+   "overwintered": true,
+   "version": 4,
+   "versiongroupid": "892f2085",
+   "locktime": 0,
+   "expiryheight": 1304,
+   "vin": [
+    {
+     "txid": "455f2cbfad436592b3fb6f316c14ec5924f73423b7dea719a92e84178d9cd28b",
+     "vout": 0,
+     "scriptSig": {
+      "asm": "39261f02df2334fdf6f75e9978e94998a7b5d1d216dce733813a4ffc2aea991aa5a35d51a6e9fa29fba15b0e86514a8b1869d329385b7a8e215fb3b1ec4d8d1d8062a636486a05ee419b725798dacd7e3e7e66c486785f07ff1eede3a8bdcf75ea9db3cba2ec27a74345fda49e665e47355d5179f29117cc7be50cd3b5aab8c890492da3a5294446cf7799bf72beeeedb1899fb738a671b92535ccdb78f6eab4982e1fa7366126c8a7cd2d813d08bc7dbdd1d0b53e26969929252abb97e996fadcd7ba1969cdd6604be9fc93f8bcf0f5fa7ec2a31b5e3b1fd78fcaf4c65a708e8cae35a42112eccc3065934312cbdbee5ddf7601e055aba7f71044a412889b3f358be9757b5246baeabbb8223b40ee6f50192cccb9dbde0ec201dc6426787406301494d324bbbf5c28323cc2e614bd7b08e6719a46f5ef96fc233944217b8029319af5e7f2d6644ffa3a60e88bc69ee1a3fcee5477a3b914601f590c8d76b0619a6801e5f9d263440dc538a8ea9d0f1e0a4c91e2e373573fc202581d27468dade97d19a49313d79ddb949595c8c2d257340b80e676e2631119d7ba3384c3ed759196f6a36ac49918abd1d5e4c99b7eabcdbf6b59860e8aa0187ade9b5741f413b8f361af4176b457c308408feb304a19157128dbea37c89e8314ac282cb3749ca73d2a379ebfcc6420445043ca6e188aa2534c42b53767b0547a774533ee68b027c9507aedd548e9 b39cbb3fdb1797dac8c478e9c7550c95e9c846e59dec6262b11e137301f24eeff5362cd1eeab6c555a14b1eb91f317c7cd47df3c5bb0ba60e08aedaaebf6f3a25c49b347a231e6c704be7ca064a3dacdf2b5dcbc1f5c8bc75b376c628d4e054aa09ed4a2dfd0819dfea782ecbc27f58a659bc4c41254c9f46ae0fb7e868d8647b39bed8a000000000000000000000000000001 0939352532361a14a15923b702d5cbb0e67a561aa3ab0a30aca1ea96d89ed4c8c540af6106b6aa240e0748858431897504eab491444a7bdd257161fb55d28b064125b2d83746fb25f0af21aea52921115cbb1fcda97d72adf10f47e436956a749b60bc0902f715a9079641805e58286a8db69dbd1b11ae0a9be8d2a9aeec7a1b21dafa5c4647a4641dc8004a7a83f8c4e25f09dcaa0998437806d497f5c868c6048125782d98e31e787c16bee3a39b4360dd419b5a4ebd5408a28047d7cd7c0d3380f1884b30e54455351c5c45e60eeb33402e768a5d109057f6b84c5c7869ed9a4a8e83f563c0a37a2927263ddcbf44265999c180289889c536b2271f08cc3311ea02923842681985279e9a92edf4fec3a2ad1123c198af7a7b2c22a8f308cd6e0cf097ef973572a8d546e10c986bf4808b69c9d51f7a32a315e034044c4615b184334d3a68f75e92792886852b71d0105cc65b43c01c3e5a0dfa9be9dce899e5560a971fc35005644382ee2353eee553022c3724b5648220cdca1e454d11e5dfa854948fc700ef6e4cdace403619f87e2cbff926e79e6a75e311f796a4977c97908ec0231e4e70558da5a26d11ab226c9749a5d494340121ac5a6ce8c29255b00e5a4368f64de6733214c28067cf806d0a04dd49770e105482850a07b244acc27aa8df9e59d12866671a8ee2d68b5e6f95497c30aa874d0291b5f6e49514610771db899ea1372b 683174bcaf98473656d7302719b40c96f905eb65199e9459e104f14cf4a5501fae05025ab239402ce67586fd161f0b282adaf2f96629793dc912e3d3819f92fa133035855547e87fa8552a14ba9ca6b3bb887f476d5a8948a3a1294cde7296203d298eab5029eb8f0d68251b661b0141ba301b72e38691a80834301c377a19ba6610c6c1386db069c3143a115cb459d91d5b9e71a789d480c251658720b7e08524ec5447b0510638548e75d68876131052b2afa41d6c8c45b21b6ce14bb15092a74d9210769eb08c5f0c8ece90087e8aca2a6a42d7ddc64c39f68c028812db2892bae810c9759a3925266f8ef27f157b05cce0e03ed05b02aa0a1327ec2823a05d104e36ee88b6661d99f1ff8b74035562613029c282a927a0831be8aa425ec1e97a68eba481b9b6da1ba150547c06a664d365178d7d8a9b4c9097aa0241ad2f2e1af2d0449366564e7ab8b3a3d04037d0330864527546e1983917a9bbb9f859f61a2429570024e11dcc49beb83d67f9c4bf74d15a17491e46 393d60235441e633c71191b872d980d06d7b67fdeb0060fee3e683122f4f66a94105bbeaff5191215ae580de63e95b92c9b3099b890c13a5cf3e639c36f2b1ec49e995465b34564a9a256589ab3156bc6c194646b787552c5419ffb27f22405b7d738b187e3cb72b7c2d6a5664b0c226fbd2373b7996493e7a8cbaa11afc623c982c1f492c53ee7e266fd4afe2d57f338158f1f09b72bba1e06ae35a69f1caa770da16c62e60d0168e16a3bb0c11bf425933e5af8b431c3c2171b0635bf6d872b312346efd36deca486b75a2eee1eeb338888f79fbb4b9f9f2c0d2e83099b36332ebdaf86470dba7e63582390cd248c5659062a6640fbd30dbf530df5899e1a9ca092d7ae0d4ff2838aed1ad65f891648d1dc8976ef4f0aca307f7b150bf70f2f5789a2c7fa2454db0945aff2ac2b962e1addb2ac67cfdaacae5c31a29efae25b22086a76710baf0cddd2548a99ca8577a25d7571acab48577ac43d53c79d153e60896f9b9565ba40a97614892e942fb61863c0b747f3e97c22915783265287c3112681c79fa23f2b7a2d53eb4eb9275e092184b5af5b53b1586eb61e117979e236f6f085a0d3b88d0654de41518cefe342dea081adcb196f4ff3bcaec9c4a5081fdb6df37848951c0bacb1588f5fc8d27af431a959b515a4fd945dcaa9d9259a4b8e93c76dbbe10d60c7e8de5c75f389a278db1c82eca37563af290a7df315149c9e43ac04f189a 1bfba08aec3cf29433f5bd8fe1d5a15c82e32c1aed43435f5515941b64753608eff67d20368a8d93f7038866a34e354b3fdccaae192cf20ba782acf6a29970eab038bd3a3891f848872594a4345b762efb9bc3db73b2ceda1ae05d4882d5769bc92c75049fb85afe0c7e8e45d636f8827fb3cb62e99ca3a2a9fa353138a45971303213b7af7b37880000000000000000000001 09b222ba1760a5ca5b34bb09e7dc997fd275909e8ab6a2241dd296d5e639a4b6487a4b4a2b76a2ea9ace967de2f48a924fbf9c0525a93e4f65a5ce6142636fe10542d63388c9709bb576338f6284bcd0d35722d6561556ef254f5128b3c244517e027b827e6624b2e3ce93be4ec1290786ad98685a0752d64c610b3b2e461e6a344222ff98e95e68d986df418784cc29c36d18a07c72d10616a3876c0401c001415518dead47844db6181ae5c270d1335ca55aaa4b98ae819580f4c4a7045c2188b6cac6e611f0d1a35f8761160266108b66ac72feda832ee6ce27bee288110038665dbd53c6abce2e2a30aa3de37a5cad494972cec0783d69f33ed16835ec35915f58748279fb59ec835cbc2936f8c4134d9e5eb384ea88abbdd17bd27fd30b69f1043ad21af119ace69379a01ba23d627054a91942b2605857003c22a16032e0270971fe426771cb1e77c97e8923c51e197663e20914c44d98c03560138ebe251eeb1a961301cc0527425f7a820e11363085a14be06013a2c9056568ba0b5081f7872ee1ab1f45f87549b17989560f624a2ce2e00dce98d58080ab5ef67750426266cfe3873a11b10f8ced8ae84fc55e6892142c9378ce21c94ffe53e9a71ba474a21538cb8bc939c9e3574b26d231b6a625be63b199a5b25af8c1d6647d665994c06f84fd3376f0cab5b8ad2a70fae9b65714b8b7ca9dea75a4ed034adcd83d6e71b8ffe97f24 59cc373356118b3c660977275abc3e438a740293b6d84d59e056237e1ca37311c604ae365d76fb5e0324ca993a4b894cb02e8d10ee66f5a2f4beb0bd9ff412888c116a44ce413c0a659cedf3677e2737cea97f5ea67ee717d4a64f2cb282d4a8261f30a7239c4803505cc448b4a63711381880ff0f2a66d16ec206897371386bd7550c74b84e4637df053a3ad2710581825c8650fd6972c8e25d193bb7961ef330fdcfa4e8255b4e1dbb922f6f1e35a03a164c983c82e085775298e861a4c243b20c7249116cbb5ec5af0a1eda524e55659fc5ebe934e55e52d29f34facddf23a48719166ccf2a1eb8c0fd28df5319ac39cd2b07aa6a72a770dec52291d52083ed737ebef1e0c0011e4c2a6b75424e57821eb945aa870f14d286c3581aac9461189225519e318e6786302d158a8e6c77dadc848ff9a1b173115582a4fcc64498ac763e70d1986bd0a4eabd6b29ca7b9ae0cdc16bd8c09f1ef8da10e76490919029e0ce68bff8cf79f8627c0a2a5bf0cd86ad4e3201c4d160ef 02034cfebf0a7afe134b18bf626468a63319a58e0dfdf9a0cc55b3d07b1a2189937277206d6696d226bfdb96c1f776d7d89b9dc7b975c7818ccea295a5c51aff23019391ded0e8f89c9985f6892ff13f72aa5879ed1df74660864ccc3caa1ed5e61b",
+      "hex": "4d080239261f02df2334fdf6f75e9978e94998a7b5d1d216dce733813a4ffc2aea991aa5a35d51a6e9fa29fba15b0e86514a8b1869d329385b7a8e215fb3b1ec4d8d1d8062a636486a05ee419b725798dacd7e3e7e66c486785f07ff1eede3a8bdcf75ea9db3cba2ec27a74345fda49e665e47355d5179f29117cc7be50cd3b5aab8c890492da3a5294446cf7799bf72beeeedb1899fb738a671b92535ccdb78f6eab4982e1fa7366126c8a7cd2d813d08bc7dbdd1d0b53e26969929252abb97e996fadcd7ba1969cdd6604be9fc93f8bcf0f5fa7ec2a31b5e3b1fd78fcaf4c65a708e8cae35a42112eccc3065934312cbdbee5ddf7601e055aba7f71044a412889b3f358be9757b5246baeabbb8223b40ee6f50192cccb9dbde0ec201dc6426787406301494d324bbbf5c28323cc2e614bd7b08e6719a46f5ef96fc233944217b8029319af5e7f2d6644ffa3a60e88bc69ee1a3fcee5477a3b914601f590c8d76b0619a6801e5f9d263440dc538a8ea9d0f1e0a4c91e2e373573fc202581d27468dade97d19a49313d79ddb949595c8c2d257340b80e676e2631119d7ba3384c3ed759196f6a36ac49918abd1d5e4c99b7eabcdbf6b59860e8aa0187ade9b5741f413b8f361af4176b457c308408feb304a19157128dbea37c89e8314ac282cb3749ca73d2a379ebfcc6420445043ca6e188aa2534c42b53767b0547a774533ee68b027c9507aedd548e94c93b39cbb3fdb1797dac8c478e9c7550c95e9c846e59dec6262b11e137301f24eeff5362cd1eeab6c555a14b1eb91f317c7cd47df3c5bb0ba60e08aedaaebf6f3a25c49b347a231e6c704be7ca064a3dacdf2b5dcbc1f5c8bc75b376c628d4e054aa09ed4a2dfd0819dfea782ecbc27f58a659bc4c41254c9f46ae0fb7e868d8647b39bed8a0000000000000000000000000000014d08020939352532361a14a15923b702d5cbb0e67a561aa3ab0a30aca1ea96d89ed4c8c540af6106b6aa240e0748858431897504eab491444a7bdd257161fb55d28b064125b2d83746fb25f0af21aea52921115cbb1fcda97d72adf10f47e436956a749b60bc0902f715a9079641805e58286a8db69dbd1b11ae0a9be8d2a9aeec7a1b21dafa5c4647a4641dc8004a7a83f8c4e25f09dcaa0998437806d497f5c868c6048125782d98e31e787c16bee3a39b4360dd419b5a4ebd5408a28047d7cd7c0d3380f1884b30e54455351c5c45e60eeb33402e768a5d109057f6b84c5c7869ed9a4a8e83f563c0a37a2927263ddcbf44265999c180289889c536b2271f08cc3311ea02923842681985279e9a92edf4fec3a2ad1123c198af7a7b2c22a8f308cd6e0cf097ef973572a8d546e10c986bf4808b69c9d51f7a32a315e034044c4615b184334d3a68f75e92792886852b71d0105cc65b43c01c3e5a0dfa9be9dce899e5560a971fc35005644382ee2353eee553022c3724b5648220cdca1e454d11e5dfa854948fc700ef6e4cdace403619f87e2cbff926e79e6a75e311f796a4977c97908ec0231e4e70558da5a26d11ab226c9749a5d494340121ac5a6ce8c29255b00e5a4368f64de6733214c28067cf806d0a04dd49770e105482850a07b244acc27aa8df9e59d12866671a8ee2d68b5e6f95497c30aa874d0291b5f6e49514610771db899ea1372b4d7901683174bcaf98473656d7302719b40c96f905eb65199e9459e104f14cf4a5501fae05025ab239402ce67586fd161f0b282adaf2f96629793dc912e3d3819f92fa133035855547e87fa8552a14ba9ca6b3bb887f476d5a8948a3a1294cde7296203d298eab5029eb8f0d68251b661b0141ba301b72e38691a80834301c377a19ba6610c6c1386db069c3143a115cb459d91d5b9e71a789d480c251658720b7e08524ec5447b0510638548e75d68876131052b2afa41d6c8c45b21b6ce14bb15092a74d9210769eb08c5f0c8ece90087e8aca2a6a42d7ddc64c39f68c028812db2892bae810c9759a3925266f8ef27f157b05cce0e03ed05b02aa0a1327ec2823a05d104e36ee88b6661d99f1ff8b74035562613029c282a927a0831be8aa425ec1e97a68eba481b9b6da1ba150547c06a664d365178d7d8a9b4c9097aa0241ad2f2e1af2d0449366564e7ab8b3a3d04037d0330864527546e1983917a9bbb9f859f61a2429570024e11dcc49beb83d67f9c4bf74d15a17491e464d0802393d60235441e633c71191b872d980d06d7b67fdeb0060fee3e683122f4f66a94105bbeaff5191215ae580de63e95b92c9b3099b890c13a5cf3e639c36f2b1ec49e995465b34564a9a256589ab3156bc6c194646b787552c5419ffb27f22405b7d738b187e3cb72b7c2d6a5664b0c226fbd2373b7996493e7a8cbaa11afc623c982c1f492c53ee7e266fd4afe2d57f338158f1f09b72bba1e06ae35a69f1caa770da16c62e60d0168e16a3bb0c11bf425933e5af8b431c3c2171b0635bf6d872b312346efd36deca486b75a2eee1eeb338888f79fbb4b9f9f2c0d2e83099b36332ebdaf86470dba7e63582390cd248c5659062a6640fbd30dbf530df5899e1a9ca092d7ae0d4ff2838aed1ad65f891648d1dc8976ef4f0aca307f7b150bf70f2f5789a2c7fa2454db0945aff2ac2b962e1addb2ac67cfdaacae5c31a29efae25b22086a76710baf0cddd2548a99ca8577a25d7571acab48577ac43d53c79d153e60896f9b9565ba40a97614892e942fb61863c0b747f3e97c22915783265287c3112681c79fa23f2b7a2d53eb4eb9275e092184b5af5b53b1586eb61e117979e236f6f085a0d3b88d0654de41518cefe342dea081adcb196f4ff3bcaec9c4a5081fdb6df37848951c0bacb1588f5fc8d27af431a959b515a4fd945dcaa9d9259a4b8e93c76dbbe10d60c7e8de5c75f389a278db1c82eca37563af290a7df315149c9e43ac04f189a4c931bfba08aec3cf29433f5bd8fe1d5a15c82e32c1aed43435f5515941b64753608eff67d20368a8d93f7038866a34e354b3fdccaae192cf20ba782acf6a29970eab038bd3a3891f848872594a4345b762efb9bc3db73b2ceda1ae05d4882d5769bc92c75049fb85afe0c7e8e45d636f8827fb3cb62e99ca3a2a9fa353138a45971303213b7af7b378800000000000000000000014d080209b222ba1760a5ca5b34bb09e7dc997fd275909e8ab6a2241dd296d5e639a4b6487a4b4a2b76a2ea9ace967de2f48a924fbf9c0525a93e4f65a5ce6142636fe10542d63388c9709bb576338f6284bcd0d35722d6561556ef254f5128b3c244517e027b827e6624b2e3ce93be4ec1290786ad98685a0752d64c610b3b2e461e6a344222ff98e95e68d986df418784cc29c36d18a07c72d10616a3876c0401c001415518dead47844db6181ae5c270d1335ca55aaa4b98ae819580f4c4a7045c2188b6cac6e611f0d1a35f8761160266108b66ac72feda832ee6ce27bee288110038665dbd53c6abce2e2a30aa3de37a5cad494972cec0783d69f33ed16835ec35915f58748279fb59ec835cbc2936f8c4134d9e5eb384ea88abbdd17bd27fd30b69f1043ad21af119ace69379a01ba23d627054a91942b2605857003c22a16032e0270971fe426771cb1e77c97e8923c51e197663e20914c44d98c03560138ebe251eeb1a961301cc0527425f7a820e11363085a14be06013a2c9056568ba0b5081f7872ee1ab1f45f87549b17989560f624a2ce2e00dce98d58080ab5ef67750426266cfe3873a11b10f8ced8ae84fc55e6892142c9378ce21c94ffe53e9a71ba474a21538cb8bc939c9e3574b26d231b6a625be63b199a5b25af8c1d6647d665994c06f84fd3376f0cab5b8ad2a70fae9b65714b8b7ca9dea75a4ed034adcd83d6e71b8ffe97f244d790159cc373356118b3c660977275abc3e438a740293b6d84d59e056237e1ca37311c604ae365d76fb5e0324ca993a4b894cb02e8d10ee66f5a2f4beb0bd9ff412888c116a44ce413c0a659cedf3677e2737cea97f5ea67ee717d4a64f2cb282d4a8261f30a7239c4803505cc448b4a63711381880ff0f2a66d16ec206897371386bd7550c74b84e4637df053a3ad2710581825c8650fd6972c8e25d193bb7961ef330fdcfa4e8255b4e1dbb922f6f1e35a03a164c983c82e085775298e861a4c243b20c7249116cbb5ec5af0a1eda524e55659fc5ebe934e55e52d29f34facddf23a48719166ccf2a1eb8c0fd28df5319ac39cd2b07aa6a72a770dec52291d52083ed737ebef1e0c0011e4c2a6b75424e57821eb945aa870f14d286c3581aac9461189225519e318e6786302d158a8e6c77dadc848ff9a1b173115582a4fcc64498ac763e70d1986bd0a4eabd6b29ca7b9ae0cdc16bd8c09f1ef8da10e76490919029e0ce68bff8cf79f8627c0a2a5bf0cd86ad4e3201c4d160ef4c6202034cfebf0a7afe134b18bf626468a63319a58e0dfdf9a0cc55b3d07b1a2189937277206d6696d226bfdb96c1f776d7d89b9dc7b975c7818ccea295a5c51aff23019391ded0e8f89c9985f6892ff13f72aa5879ed1df74660864ccc3caa1ed5e61b"
+     },
+     "sequence": 4294967295
+    }
+   ],
+   "vout": [
+    {
+     "value": 1.0,
+     "valueZat": 100000000,
+     "valueSat": 100000000,
+     "n": 0,
+     "scriptPubKey": {
+      "asm": "OP_DUP OP_HASH160 206ee5338026c19fadb2f04d3f113ffcdfb7f88b OP_EQUALVERIFY OP_CHECKSIG",
+      "hex": "76a914206ee5338026c19fadb2f04d3f113ffcdfb7f88b88ac",
+      "reqSigs": 1,
+      "type": "pubkeyhash",
+      "addresses": [
+       "smFzz1pEw42YXpaT8npisqcZa4CfDnh7Yrz"
+      ]
+     }
+    },
+    {
+     "value": 1.99989,
+     "valueZat": 199989000,
+     "valueSat": 199989000,
+     "n": 1,
+     "scriptPubKey": {
+      "asm": "8bd032df52e3ae6127d411b3adbb1b6214dcc8759942c83dde3874af197e62d4 2 OP_CHECKPQMULTISIG",
+      "hex": "208bd032df52e3ae6127d411b3adbb1b6214dcc8759942c83dde3874af197e62d452c3",
+      "reqSigs": 1,
+      "type": "pqmultisig",
+      "addresses": [
+       "rqk3BNFptZ8KzLYqfCV7s1vW1HqbSy2fiPmU3ogwoKPysvQuaBpaP"
+      ]
+     }
+    }
+   ],
+   "vjoinsplit": [],
+   "valueBalance": 0.0,
+   "valueBalanceZat": 0,
+   "vShieldedSpend": [],
+   "vShieldedOutput": [],
+   "blockhash": "0624527f7116366c9c2ca1c6948bf050a8e7708241978111091939564c823e09",
+   "height": 152,
+   "confirmations": 1,
+   "time": 1798344081,
+   "blocktime": 1798344081
+  },
+  "error": null
+ },
+ {
+  "method": "stop",
+  "params": [],
+  "result": "Ycash server stopping",
+  "error": null
+ }
+]

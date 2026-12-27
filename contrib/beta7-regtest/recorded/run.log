@@ -1,0 +1,48 @@
+heavy: slot 2 after 14 s
+ok   s1 at 105: PQREADY pending (pending)
+ok   s1: no Vault or Yugen entry
+     getnewaddress pq at 105: getnewaddress: {'code': -8, 'message': 'post-quantum addresses need the PQREADY upgrade active at the next block'}
+ok   s1 at 111: PQREADY active
+ok   s1: post-quantum send from 110 works (ok)
+ok   s1: YecWallet still running after 30s (exit None)
+ok   s1: YecWallet called getblockchaininfo
+ok   s1: no JSON errors in the wallet output []
+ok   s6: YecWallet still running after 30s (exit None)
+ok   s6: YecWallet called getblockchaininfo
+ok   s6: no JSON errors in the wallet output []
+ok   s2 at 140: Vault pending (pending)
+ok   s2 at 149: Vault pending, nextblock 6d5b7a31
+ok   s2-149: YecWallet still running after 30s (exit None)
+ok   s2-149: YecWallet called getblockchaininfo
+ok   s2-149: no JSON errors in the wallet output []
+ok   s2 at 150: Vault active
+     s2: yed_getinfo not registered without -yellowbackattestorset: yed_getinfo: {'code': -32601, 'message': 'Method not found'}
+ok   s2-150: YecWallet still running after 30s (exit None)
+ok   s2-150: YecWallet called getblockchaininfo
+ok   s2-150: no JSON errors in the wallet output []
+ok   s2 back to 140: Vault pending again
+ok   s3 at 192: Yugen pending (pending)
+ok   s3 at 208: Yugen active
+ok   s3: YecWallet still running after 30s (exit None)
+ok   s3: YecWallet called getblockchaininfo
+ok   s3: no JSON errors in the wallet output []
+ok   s4: the node reports no Vault (None)
+ok   s4: YecWallet still running after 30s (exit None)
+ok   s4: YecWallet called getblockchaininfo
+ok   s4: no JSON errors in the wallet output []
+ok   pqfeatures.multisig.nextblock at 39: {'height': 5, 'useheight': 40, 'nextblock': True, 'maxk': 5, 'maxn': 16}
+ok   pqmultisig_newkey: address
+ok   pqmultisig_getkey: address
+ok   pqmultisig_create: address, record
+ok   pqmultisig_import: address (['address', 'found', 'k', 'mykeys', 'n', 'searched'])
+ok   pqmultisig_list row [{'address': 'rqk3BNFptZ8KzLYqfCV7s1vW1HqbSy2fiPmU3ogwoKPysvQuaBpaP', 'label': '', 'k': 2, 'n': 3, 'keys': ['rqf34nN8eNhYAU4uMK5QhTpJU6iJqM4GbigCRb3qQFpx4y27HDYq6', 'rqf3PLZQMpgKJueJGCvRsLEWA5cL8PxRzmS2jQTEMPAx6v5SNyoYm', 'rqf3bs6ppqpG5LAQ4begU3z1gDYMpAWLghgURpeHxnaUjbDc1cck5'], 'mykeys': ['rqf34nN8eNhYAU4uMK5QhTpJU6iJqM4GbigCRb3qQFpx4y27HDYq6', 'rqf3PLZQMpgKJueJGCvRsLEWA5cL8PxRzmS2jQTEMPAx6v5SNyoYm', 'rqf3bs6ppqpG5LAQ4begU3z1gDYMpAWLghgURpeHxnaUjbDc1cck5'], 'balance': 3.0, 'unconfirmed': 0.0, 'utxocount': 1, 'record': {'type': 'ycash-pqmultisig', 'version': 1, 'network': 'regtest', 'scheme': 2, 'k': 2, 'n': 3, 'keys': ['rqf34nN8eNhYAU4uMK5QhTpJU6iJqM4GbigCRb3qQFpx4y27HDYq6', 'rqf3PLZQMpgKJueJGCvRsLEWA5cL8PxRzmS2jQTEMPAx6v5SNyoYm', 'rqf3bs6ppqpG5LAQ4begU3z1gDYMpAWLghgURpeHxnaUjbDc1cck5'], 'address': 'rqk3BNFptZ8KzLYqfCV7s1vW1HqbSy2fiPmU3ogwoKPysvQuaBpaP'}}]
+ok   pqmultisig_newtx: container
+ok   pqmultisig_decode fields ['address', 'amounts', 'branchid', 'complete', 'expiryheight', 'fee', 'have', 'inputs', 'k', 'n', 'need', 'network', 'outputs', 'signers', 'version']
+ok   pqmultisig_sign: one wallet with all three keys completes (3 of 2)
+ok   pqmultisig_combine: container, complete
+ok   pqmultisig_finalize: sent 0145824f0909f0b8dc28036ca79afb82edb38059cd0aa662117daa3638465cc1
+ok   the spend is mined
+     scenario 5 (fast-testnet profile): not a regtest scenario, not run
+     scenario 7 (kogany + yewd): TODO-RUN after the kogany batch merges
+ok   multisig_live_test against $WORKSPACE/wt/b7-cl24-ywl/../b7-cl24-y6/src/ycashd (exit 0)
+ALL PASSED
