@@ -15,8 +15,8 @@
   "binaries": {
    "koganyd": {
     "path": "$W/b7-cl24fix-kg/target/release/koganyd",
-    "version": "koganyd 1.9.0-ycash.beta6+kogany.928.gea333dac9896",
-    "commit": "ea333dac9896",
+    "version": "koganyd 1.9.0-ycash.beta6+kogany.947.gfff70ceb06b2",
+    "commit": "fff70ceb06b2",
     "commit_from": "--version"
    },
    "yewd": {

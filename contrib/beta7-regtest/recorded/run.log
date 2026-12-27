@@ -1,7 +1,7 @@
-heavy: slot 2 after 0 s
+heavy: slot 5 after 23 s
      ycashd: ycashd --version: Ycash Daemon version v6.25.0-beta6-5433b023a (commit 5433b023a, from the --version)
      ycashd: yed_getinfo.rpcversion 15, subversion /YcashCpp:6.25.0-beta6/
-     kogany: koganyd --version: koganyd 1.9.0-ycash.beta6+kogany.928.gea333dac9896 (commit ea333dac9896, from the --version)
+     kogany: koganyd --version: koganyd 1.9.0-ycash.beta6+kogany.947.gfff70ceb06b2 (commit fff70ceb06b2, from the --version)
      kogany: yewd --version: yewd 0.1.0 (yew-core 0.1.0) (commit 9ddc3d600d36f80b35c93fbaf66711a5ff10c852, from the build tree)
      kogany: yed_getinfo.rpcversion 15, subversion /koganyd:1.9.0-ycash.beta6/
 ok   ycashd: yed_getinfo rpcversion 15 (15)
@@ -41,8 +41,11 @@ ok   s3: YecWallet called getblockchaininfo
 ok   s3: no JSON errors in the wallet output []
 ok   s4: the node keeps tip 149 (149)
 ok   s4: the node reports no Vault (None)
-ok   s4: getchaintips active tip 149 ([{'height': 149, 'hash': '0cb281ef34c6d4161f07abd5aae9779cac12910cfdb4218a6c1e29d02258017e', 'branchlen': 0, 'status': 'active'}])
+ok   s4: getchaintips active tip 149 ([{'height': 149, 'hash': '0d19d922b5e3cf694591a748d85133f01c80baf6dc963f6d444ff5bde77cc47b', 'branchlen': 0, 'status': 'active'}])
 ok   s4: the node logs why: Last validated block at height 149, active height is 208; rewind length 59
+ok   s4: block 150 submitted again is accepted, tip 150 09de7f59b1dfd44229519bc29ce588fb14d77b6c5a7ac668cde5d7cf18ff604e (None)
+ok   s4: block 151 submitted again is refused: bad-heartwood-root-in-block
+ok   s4: the tip is the block 150 mined in scenario 2 (09de7f59b1dfd44229519bc29ce588fb14d77b6c5a7ac668cde5d7cf18ff604e)
 ok   s4: YecWallet still running after 30s (exit None)
 ok   s4: YecWallet exits 0 on SIGINT (exit 0)
 ok   s4: YecWallet called getblockchaininfo
@@ -53,12 +56,12 @@ ok   pqmultisig_newkey: address
 ok   pqmultisig_getkey: address
 ok   pqmultisig_create: address, record
 ok   pqmultisig_import: address (['address', 'found', 'k', 'mykeys', 'n', 'searched'])
-ok   pqmultisig_list row [{'address': 'rqk2tCZHoFieYXH4Qamxhygkm7HF9Hvb8XQtirNopThZJNg8pgTRr', 'label': '', 'k': 2, 'n': 3, 'keys': ['rqf2epo12DQqqUXtApazAVgvxgBZ2oC9PiHE1jo87QfPGc396HVks', 'rqf2oRqRvKhKyTd6cnDY7HKuziWZA6ugLz1C2YdtPafpvYAYHCNKV', 'rqf4DWvoGnMUgHSB7VRbc81DHYNkv5mGfNC4rXx5HaDQsm3B1QXSc'], 'mykeys': ['rqf2epo12DQqqUXtApazAVgvxgBZ2oC9PiHE1jo87QfPGc396HVks', 'rqf2oRqRvKhKyTd6cnDY7HKuziWZA6ugLz1C2YdtPafpvYAYHCNKV', 'rqf4DWvoGnMUgHSB7VRbc81DHYNkv5mGfNC4rXx5HaDQsm3B1QXSc'], 'balance': 3.0, 'unconfirmed': 0.0, 'utxocount': 1, 'record': {'type': 'ycash-pqmultisig', 'version': 1, 'network': 'regtest', 'scheme': 2, 'k': 2, 'n': 3, 'keys': ['rqf2epo12DQqqUXtApazAVgvxgBZ2oC9PiHE1jo87QfPGc396HVks', 'rqf2oRqRvKhKyTd6cnDY7HKuziWZA6ugLz1C2YdtPafpvYAYHCNKV', 'rqf4DWvoGnMUgHSB7VRbc81DHYNkv5mGfNC4rXx5HaDQsm3B1QXSc'], 'address': 'rqk2tCZHoFieYXH4Qamxhygkm7HF9Hvb8XQtirNopThZJNg8pgTRr'}}]
+ok   pqmultisig_list row [{'address': 'rqk3X31MtH3mYRkbKr2bvm5wnfJX83jMsx8hXgCwLPcCUAr6FEhx7', 'label': '', 'k': 2, 'n': 3, 'keys': ['rqf2cuRD6QimjbdxcmihRcWQExEscjCjunwk7mvy8hUGyjJcaUus6', 'rqf3DYWLgiL9Gqa7JhF8MDgjivSg1zupYy5hxmgiCNAksQR9RH6Qs', 'rqf42T8ptrJbJGCVkL6K32BpBMshRCiGkFgmh3DJmoRBJ46ghSwKm'], 'mykeys': ['rqf2cuRD6QimjbdxcmihRcWQExEscjCjunwk7mvy8hUGyjJcaUus6', 'rqf3DYWLgiL9Gqa7JhF8MDgjivSg1zupYy5hxmgiCNAksQR9RH6Qs', 'rqf42T8ptrJbJGCVkL6K32BpBMshRCiGkFgmh3DJmoRBJ46ghSwKm'], 'balance': 3.0, 'unconfirmed': 0.0, 'utxocount': 1, 'record': {'type': 'ycash-pqmultisig', 'version': 1, 'network': 'regtest', 'scheme': 2, 'k': 2, 'n': 3, 'keys': ['rqf2cuRD6QimjbdxcmihRcWQExEscjCjunwk7mvy8hUGyjJcaUus6', 'rqf3DYWLgiL9Gqa7JhF8MDgjivSg1zupYy5hxmgiCNAksQR9RH6Qs', 'rqf42T8ptrJbJGCVkL6K32BpBMshRCiGkFgmh3DJmoRBJ46ghSwKm'], 'address': 'rqk3X31MtH3mYRkbKr2bvm5wnfJX83jMsx8hXgCwLPcCUAr6FEhx7'}}]
 ok   pqmultisig_newtx: container
 ok   pqmultisig_decode fields ['address', 'amounts', 'branchid', 'complete', 'expiryheight', 'fee', 'have', 'inputs', 'k', 'n', 'need', 'network', 'outputs', 'signers', 'version']
 ok   pqmultisig_sign: one wallet with all three keys completes (3 of 2)
 ok   pqmultisig_combine: container, complete
-ok   pqmultisig_finalize: sent 02b807355ebc335ab6900061b24536881daaa899a9b47294dfc039fd0a2217d2
+ok   pqmultisig_finalize: sent dfc5b746204b1bceff85d7838719eed42f1e54949d02264f60344ac4a587d783
 ok   the spend is mined
      scenario 5 (fast-testnet profile): not a regtest scenario
 ok   kogany: s1 at 105: PQREADY pending (pending)
@@ -92,8 +95,9 @@ ok   kogany: k-s3: YecWallet called getblockchaininfo
 ok   kogany: k-s3: no JSON errors in the wallet output []
 ok   kogany: s4: the node keeps tip 150 (150)
 ok   kogany: s4: the node reports no Vault (None)
-ok   kogany: s4: getchaintips active tip 150 ([{'height': 150, 'hash': 'c0c16de03e1fece8aa48ef6e594217cde4565926507d2c8cd2f6714b43848bc4', 'branchlen': 0, 'status': 'active'}])
+ok   kogany: s4: getchaintips active tip 150 ([{'height': 150, 'hash': '4a81dbe9b1df31dc54b0a4d7d8204220ed67bc684e0abc21118b2df7541cbc33', 'branchlen': 0, 'status': 'active'}])
 ok   kogany: s4: the node logs why: InvalidChainHistoryRoot
+ok   kogany: s4: the tip is the block 150 mined in scenario 2 (4a81dbe9b1df31dc54b0a4d7d8204220ed67bc684e0abc21118b2df7541cbc33)
 ok   kogany: k-s4: YecWallet still running after 30s (exit None)
 ok   kogany: k-s4: YecWallet exits 0 on SIGINT (exit 0)
 ok   kogany: k-s4: YecWallet called getblockchaininfo

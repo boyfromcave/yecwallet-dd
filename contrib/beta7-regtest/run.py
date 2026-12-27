@@ -363,6 +363,8 @@ def scenario3(d, make=Node, tag=''):
         mine_to(208)
         i = record(tag + 's3')
         check(status(i, YUGEN) == 'active', 's3 at 208: Yugen active')
+        # the first two Vault blocks, for scenario 4 (submitted again to the rewound node)
+        VAULT_BLOCKS[tag] = [(rpc('getblockhash', h), rpc('getblock', rpc('getblockhash', h), 0)) for h in (150, 151)]
         wallet_run(n, tag + 's3')
     finally:
         n.stop()
@@ -371,7 +373,10 @@ def scenario3(d, make=Node, tag=''):
 # Scenario 4's node answer, per line: the tip each node keeps on the copied datadir started without the Vault height,
 # and the line of its own log that says why. ycashd rewinds to the last block it validated under the same branch
 # (main.cpp "Last validated block at height ..."); koganyd revalidates its non-finalized backup and refuses the first
-# block whose chain history root differs without Vault (151: block 150 commits to the history up to 149).
+# block whose chain history root differs without Vault (151: block 150 commits to the history up to 149). Both judge
+# 150 valid and 151 invalid without Vault: ycashd accepts 150 submitted again (bad-heartwood-root-in-block for 151), so
+# both lines end at their own block 150.
+VAULT_BLOCKS = {}       # tag: [(hash, hex) of blocks 150 and 151], recorded by scenario 3
 S4_ANSWER = {'': (149, 'Last validated block at height 149, active height is 208; rewind length 59', '/regtest/debug.log'),
              'k-': (150, 'InvalidChainHistoryRoot', '/backend/koganyd.out')}
 
@@ -413,6 +418,15 @@ def scenario4(d, make=Node, tag=''):
             f.seek(pos)
             said = f.read()
         check(reason in said, 's4: the node logs why: %s' % reason)
+        (h150, x150), (h151, x151) = VAULT_BLOCKS[tag]
+        if tip == 149:
+            got150 = rpc('submitblock', x150)
+            check(got150 is None and rpc('getbestblockhash') == h150 and rpc('getblockcount') == 150,
+                  's4: block 150 submitted again is accepted, tip 150 %s (%s)' % (h150, got150))
+            got151 = rpc('submitblock', x151)
+            check(got151 == 'bad-heartwood-root-in-block' and rpc('getblockcount') == 150,
+                  's4: block 151 submitted again is refused: %s' % got151)
+        check(rpc('getbestblockhash') == h150, 's4: the tip is the block 150 mined in scenario 2 (%s)' % h150)
         home = '%s/home-%ss4' % (OUT, tag)
         shutil.copytree('%s/home-%ss2-150' % (OUT, tag), home, symlinks=True)
         before = ini_upgrades(home).get('regtest/Vault')
