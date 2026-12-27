@@ -28,6 +28,7 @@
 #include "yellowbackcontroller.h"
 #include "featuregate.h"
 #include "multisigtab.h"
+#include "bonsaitab.h"
 #include <QRegularExpression>
 
 using json = nlohmann::json;
@@ -152,11 +153,13 @@ MainWindow::MainWindow(QWidget *parent) :
     setupTurnstileDialog();
     setupZcashdTab();
     setupYellowbackTab();
+    setupBonsaiTab();
     multisigTab = new MultisigTab(this);
     multisigTab->hide();
 
     rpc = new Controller(this);
     yellowbackTab->setController(rpc->getYellowback());
+    bonsaiTab->setController(rpc);
     multisigTab->setTransport(Multisig::Client::overConnection([this]() { return rpc->getConnection(); }));
     multisigTab->setFeatureGate(rpc->getFeatureGate());
     QObject::connect(multisigTab, &MultisigTab::shownChanged,  this, &MainWindow::updateMultisigShown);
@@ -169,6 +172,8 @@ MainWindow::MainWindow(QWidget *parent) :
         // every change of the upgrade's state, its countdown and the wallet's holdings ends in this signal
         QObject::connect(yb, &YellowbackController::infoUpdated,      this, &MainWindow::updateYellowbackShown);
     }
+    QObject::connect(rpc->getFeatureGate(), &FeatureGate::featureStateChanged, this, [this]() { updatePqFeaturesShown(); });
+    QObject::connect(rpc->getFeatureGate(), &FeatureGate::countdownChanged,    this, [this]() { updatePqFeaturesShown(); });
 
     restoreSavedStates();
 }
@@ -1319,6 +1324,7 @@ void MainWindow::setupBalancesTab() {
     QObject::connect(ui->balancesTable, &QTableView::doubleClicked, [=, this](auto index) {
         index = index.sibling(index.row(), 0);
         auto addr = AddressBook::addressFromAddressLabel(ui->balancesTable->model()->data(index).toString());
+        if (Settings::isBonsaiAddress(addr)) return;   // shown here; this wallet does not spend it
         if (Settings::isPQTAddress(addr)) {
             const auto can = rpc->pqActions(addr);
             if (!can.send) {
@@ -1354,6 +1360,11 @@ void MainWindow::fillBalancesMenu(QMenu& menu, const QString& addr) {
         clipboard->setText(addr);            
         ui->statusBar->showMessage(tr("Copied to clipboard"), 3 * 1000);
     });
+
+    if (Settings::isBonsaiAddress(addr)) {
+        menu.addAction(tr("Bonsai coin: shown here; this wallet does not spend it"))->setEnabled(false);
+        return;
+    }
 
     const QString defaultSapling = rpc->getDefaultSaplingAddress();
     const bool    isPQ = Settings::isPQTAddress(addr);
@@ -1459,6 +1470,37 @@ void MainWindow::updateMultisigShown() {
         ui->tabWidget->insertTab(yb == -1 ? ui->tabWidget->count() : yb, multisigTab, tr("Shared addresses"));
     } else if (!*show && at != -1)
         ui->tabWidget->removeTab(at);
+}
+
+void MainWindow::setupBonsaiTab() {
+    bonsaiTab = new BonsaiTab(this);
+    bonsaiTab->hide();
+
+    balPqFeatures = new QLabel(ui->tab);
+    balPqFeatures->setObjectName("balPqFeatures");
+    balPqFeatures->setWordWrap(true);
+    balPqFeatures->hide();
+    const int after = ui->verticalLayout->indexOf(ui->horizontalLayout_18);
+    ui->verticalLayout->insertWidget(after < 0 ? ui->verticalLayout->count() : after + 1, balPqFeatures);
+}
+
+void MainWindow::updatePqFeaturesShown() {
+    if (rpc == nullptr || rpc->getFeatureGate() == nullptr) return;
+    const QString text = rpc->getFeatureGate()->pqFeaturesText();
+    if (balPqFeatures != nullptr) {
+        balPqFeatures->setText(text);
+        balPqFeatures->setVisible(!text.isEmpty());
+    }
+    if (bonsaiTab != nullptr) {
+        bonsaiTab->refresh();
+        const bool on = BonsaiTab::offered(*rpc->getFeatureGate());
+        const int at = ui->tabWidget->indexOf(bonsaiTab);
+        if (on && at == -1)
+            ui->tabWidget->insertTab(ui->tabWidget->indexOf(yellowbackTab) == -1 ? ui->tabWidget->count() : ui->tabWidget->indexOf(yellowbackTab),
+                                     bonsaiTab, tr("Bonsai (test networks only)"));
+        else if (!on && at != -1)
+            ui->tabWidget->removeTab(at);
+    }
 }
 
 void MainWindow::updateYellowbackShown() {
@@ -1870,7 +1912,7 @@ void MainWindow::updateTAddrCombo(bool checked) {
         // 1. Add all t addresses that have a balance
         std::for_each(utxos.begin(), utxos.end(), [=, this, &addrs](auto& utxo) {
             auto addr = utxo.address;
-            if (Settings::isTAddress(addr) && !addrs.contains(addr)) {
+            if (Settings::isTAddress(addr) && !Settings::isBonsaiAddress(addr) && !addrs.contains(addr)) {
                 auto bal = rpc->getModel()->getAllBalances().value(addr);
                 ui->listReceiveAddresses->addItem(addr, bal);
 
@@ -1886,7 +1928,7 @@ void MainWindow::updateTAddrCombo(bool checked) {
         }
         std::for_each(allTaddrs.begin(), allTaddrs.end(), [=, this, &addrs] (auto& taddr) {
             // If the address is in the address book, add it. 
-            if (labels.contains(taddr) && !addrs.contains(taddr)) {
+            if (labels.contains(taddr) && !Settings::isBonsaiAddress(taddr) && !addrs.contains(taddr)) {
                 addrs.insert(taddr);
                 ui->listReceiveAddresses->addItem(taddr, 0);
             }
@@ -1896,7 +1938,7 @@ void MainWindow::updateTAddrCombo(bool checked) {
         // since it will overwhelm the dropdown
         for (int i=0; addrs.size() < 20 && i < allTaddrs.size(); i++) {
             auto addr = allTaddrs.at(i);
-            if (!addrs.contains(addr))  {
+            if (!Settings::isBonsaiAddress(addr) && !addrs.contains(addr))  {
                 addrs.insert(addr);
                 // Balance is zero since it has not been previously added
                 ui->listReceiveAddresses->addItem(addr, 0);
@@ -1904,7 +1946,7 @@ void MainWindow::updateTAddrCombo(bool checked) {
         }
 
         // 4. Add the previously selected s-address
-        if (!currentTaddr.isEmpty() && Settings::isTAddress(currentTaddr)) {
+        if (!currentTaddr.isEmpty() && Settings::isTAddress(currentTaddr) && !Settings::isBonsaiAddress(currentTaddr)) {
             // Make sure the current taddr is in the list
             if (!addrs.contains(currentTaddr)) {
                 auto bal = rpc->getModel()->getAllBalances().value(currentTaddr);

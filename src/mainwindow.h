@@ -11,6 +11,7 @@ class Settings;
 class YellowbackTab;
 class MultisigTab;
 class QRadioButton;
+class BonsaiTab;
 
 using json = nlohmann::json;
 
@@ -80,8 +81,10 @@ public:
     QLabel*             loadingLabel;
     QWidget*            zcashdtab;
     YellowbackTab*         yellowbackTab = nullptr;    // the Yellowback tab, after Transactions
+    BonsaiTab*             bonsaiTab = nullptr;        // Bonsai, only while the node reports it on
     QLabel* balYed = nullptr;                // Balance tab: the YED balance (regtest plan F-22)
     QLabel* balVaultCollateral = nullptr;    // Balance tab: YEC locked in this wallet's active vaults
+    QLabel* balPqFeatures = nullptr;         // Balance tab: which pqfeatures the node has on
     QList<QWidget*> yellowbackRows;          // the widgets of those two rows
     void updateYellowbackBalanceLines();
     MultisigTab*           multisigTab = nullptr;      // shared addresses (k of n), by MultisigTab::shouldShow
@@ -90,6 +93,7 @@ public:
     QList<QWidget*> pqRows;
     void setPqBalanceText(const QString& text);
     void updateYellowbackShown();            // the tab and the rows, by YellowbackController::shouldShow
+    void updatePqFeaturesShown();            // the features line, and the Bonsai tab by nextblock
 
     Logger*      logger;
 
@@ -107,6 +111,7 @@ private:
     void setupBalancesTab();
     void setupZcashdTab();
     void setupYellowbackTab();
+    void setupBonsaiTab();
 
     void setupTurnstileDialog();
     void setupSettingsModal();

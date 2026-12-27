@@ -376,6 +376,7 @@ void Controller::getInfoThenRefresh(bool force) {
             updateHeldYugen();
             showShieldedBalance();
             if (main->multisigTab != nullptr) { main->multisigTab->refresh(); main->updateMultisigShown(); }
+            main->updatePqFeaturesShown();
 
             Settings::getInstance()->setSyncing(isSyncing);
             Settings::getInstance()->setBlockNumber(blockNumber);
