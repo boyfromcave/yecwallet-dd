@@ -1,4 +1,11 @@
-heavy: slot 2 after 0 s
+heavy: slot 4 after 290 s
+     ycashd: ycashd --version: Ycash Daemon version v6.25.0-beta6-cb10a3536 (commit cb10a3536, from the --version)
+     ycashd: yed_getinfo.rpcversion 15, subversion /YcashCpp:6.25.0-beta6/
+     kogany: koganyd --version: koganyd 1.9.0-ycash.beta6+kogany.928.gea333dac9896 (commit ea333dac9896, from the --version)
+     kogany: yewd --version: yewd 0.1.0 (yew-core 0.1.0) (commit a52039a9946411bc799cc672cc6a3f6778227937, from the build tree)
+     kogany: yed_getinfo.rpcversion 15, subversion /koganyd:1.9.0-ycash.beta6/
+ok   ycashd: yed_getinfo rpcversion 15 (15)
+ok   kogany: yed_getinfo rpcversion 15 (15)
 ok   s1 at 105: PQREADY pending (pending)
 ok   s1: no Vault or Yugen entry
      getnewaddress pq at 105: getnewaddress: {'code': -8, 'message': 'post-quantum addresses need the PQREADY upgrade active at the next block'}
@@ -7,29 +14,34 @@ ok   s1: post-quantum send from 110 works (ok)
      getrescaninfo: HTTP 404 {"result":null,"error":{"code":-32601,"message":"Method not found"},"id":1}
      nosuchmethod: HTTP 404 {"result":null,"error":{"code":-32601,"message":"Method not found"},"id":1}
 ok   s1: YecWallet still running after 30s (exit None)
+ok   s1: YecWallet exits 0 on SIGINT (exit 0)
 ok   s1: YecWallet called getblockchaininfo
 ok   s1: no JSON errors in the wallet output []
 ok   s6: YecWallet still running after 30s (exit None)
+ok   s6: YecWallet exits 0 on SIGINT (exit 0)
 ok   s6: YecWallet called getblockchaininfo
 ok   s6: no JSON errors in the wallet output []
 ok   s2 at 140: Vault pending (pending)
 ok   s2 at 149: Vault pending, nextblock 6d5b7a31
 ok   s2-149: YecWallet still running after 30s (exit None)
+ok   s2-149: YecWallet exits 0 on SIGINT (exit 0)
 ok   s2-149: YecWallet called getblockchaininfo
 ok   s2-149: no JSON errors in the wallet output []
 ok   s2 at 150: Vault active
-     s2: yed_getinfo not registered without -yellowbackattestorset: yed_getinfo: {'code': -32601, 'message': 'Method not found'}
 ok   s2-150: YecWallet still running after 30s (exit None)
+ok   s2-150: YecWallet exits 0 on SIGINT (exit 0)
 ok   s2-150: YecWallet called getblockchaininfo
 ok   s2-150: no JSON errors in the wallet output []
 ok   s2 back to 140: Vault pending again
 ok   s3 at 192: Yugen pending (pending)
 ok   s3 at 208: Yugen active
 ok   s3: YecWallet still running after 30s (exit None)
+ok   s3: YecWallet exits 0 on SIGINT (exit 0)
 ok   s3: YecWallet called getblockchaininfo
 ok   s3: no JSON errors in the wallet output []
 ok   s4: the node reports no Vault (None)
 ok   s4: YecWallet still running after 30s (exit None)
+ok   s4: YecWallet exits 0 on SIGINT (exit 0)
 ok   s4: YecWallet called getblockchaininfo
 ok   s4: no JSON errors in the wallet output []
 ok   pqfeatures.multisig.nextblock at 39: {'height': 5, 'useheight': 40, 'nextblock': True, 'maxk': 5, 'maxn': 16}
@@ -37,12 +49,12 @@ ok   pqmultisig_newkey: address
 ok   pqmultisig_getkey: address
 ok   pqmultisig_create: address, record
 ok   pqmultisig_import: address (['address', 'found', 'k', 'mykeys', 'n', 'searched'])
-ok   pqmultisig_list row [{'address': 'rqk2RwfvxcpdwYAx7JBVdgqZqgSyt7GX1PB5UgQoUxVMMDTFL1N6J', 'label': '', 'k': 2, 'n': 3, 'keys': ['rqf2bYiF4GuHp47JUwokENETXZQnq92hXxLcQKbkfcLxC2fDWoeHn', 'rqf2sKBtUfmBfHKhsQktHsAGMAnHLk5WDTYZPhdcxS7ebSAGgzwWa', 'rqf2tzW3knGcK3EsJrUStBwYVcLGUmYGCPmqjVC3P4kDeQ1xoww2q'], 'mykeys': ['rqf2bYiF4GuHp47JUwokENETXZQnq92hXxLcQKbkfcLxC2fDWoeHn', 'rqf2sKBtUfmBfHKhsQktHsAGMAnHLk5WDTYZPhdcxS7ebSAGgzwWa', 'rqf2tzW3knGcK3EsJrUStBwYVcLGUmYGCPmqjVC3P4kDeQ1xoww2q'], 'balance': 3.0, 'unconfirmed': 0.0, 'utxocount': 1, 'record': {'type': 'ycash-pqmultisig', 'version': 1, 'network': 'regtest', 'scheme': 2, 'k': 2, 'n': 3, 'keys': ['rqf2bYiF4GuHp47JUwokENETXZQnq92hXxLcQKbkfcLxC2fDWoeHn', 'rqf2sKBtUfmBfHKhsQktHsAGMAnHLk5WDTYZPhdcxS7ebSAGgzwWa', 'rqf2tzW3knGcK3EsJrUStBwYVcLGUmYGCPmqjVC3P4kDeQ1xoww2q'], 'address': 'rqk2RwfvxcpdwYAx7JBVdgqZqgSyt7GX1PB5UgQoUxVMMDTFL1N6J'}}]
+ok   pqmultisig_list row [{'address': 'rqk3H8cHL1Lf8a6G6k5zmTnrsWf4Dyq4KscSRL5znce1mgyzo4qsR', 'label': '', 'k': 2, 'n': 3, 'keys': ['rqf2qa6CzMLbCSYagtFfuidRXkpeopyRHTNSpREa4CsvKhqtVsuro', 'rqf3Sjv9gxB6JqhsS4SURmEGackm4gdgtY4HcH2gLBML92cXSzssh', 'rqf3rtmAo3droXLu63pJcBJkmn8yrLYCVWLwiS1eXq2Fti2RLfWVp'], 'mykeys': ['rqf2qa6CzMLbCSYagtFfuidRXkpeopyRHTNSpREa4CsvKhqtVsuro', 'rqf3Sjv9gxB6JqhsS4SURmEGackm4gdgtY4HcH2gLBML92cXSzssh', 'rqf3rtmAo3droXLu63pJcBJkmn8yrLYCVWLwiS1eXq2Fti2RLfWVp'], 'balance': 3.0, 'unconfirmed': 0.0, 'utxocount': 1, 'record': {'type': 'ycash-pqmultisig', 'version': 1, 'network': 'regtest', 'scheme': 2, 'k': 2, 'n': 3, 'keys': ['rqf2qa6CzMLbCSYagtFfuidRXkpeopyRHTNSpREa4CsvKhqtVsuro', 'rqf3Sjv9gxB6JqhsS4SURmEGackm4gdgtY4HcH2gLBML92cXSzssh', 'rqf3rtmAo3droXLu63pJcBJkmn8yrLYCVWLwiS1eXq2Fti2RLfWVp'], 'address': 'rqk3H8cHL1Lf8a6G6k5zmTnrsWf4Dyq4KscSRL5znce1mgyzo4qsR'}}]
 ok   pqmultisig_newtx: container
 ok   pqmultisig_decode fields ['address', 'amounts', 'branchid', 'complete', 'expiryheight', 'fee', 'have', 'inputs', 'k', 'n', 'need', 'network', 'outputs', 'signers', 'version']
 ok   pqmultisig_sign: one wallet with all three keys completes (3 of 2)
 ok   pqmultisig_combine: container, complete
-ok   pqmultisig_finalize: sent 1d4d48921876dfd8701486a04356f42836532580f8c50aa68c5399fcc8639e93
+ok   pqmultisig_finalize: sent 8bc88ea452c57749750fbd165eb7960e542a066e157e2061a382f87bf0537aa0
 ok   the spend is mined
      scenario 5 (fast-testnet profile): not a regtest scenario
 ok   kogany: s1 at 105: PQREADY pending (pending)
@@ -50,27 +62,30 @@ ok   kogany: s1: no Vault or Yugen entry
      getnewaddress pq at 105: getnewaddress: {'code': -8, 'message': 'post-quantum addresses need the PQREADY upgrade active at the next block'}
 ok   kogany: s1 at 111: PQREADY active
 ok   kogany: s1: post-quantum send from 110 works (ok)
-     kogany: getrescaninfo: HTTP 200 {"id":1,"result":null,"error":{"code":-32601,"message":"Method not found"}}
-     kogany: nosuchmethod: HTTP 200 {"id":1,"result":null,"error":{"code":-32601,"message":"Method not found"}}
-FAIL kogany: k-s1: YecWallet still running after 30s (exit -6)
-FAIL kogany: k-s1: YecWallet called getblockchaininfo
-FAIL kogany: k-s1: no JSON errors in the wallet output ['libc++abi: terminating due to uncaught exception of type nlohmann::detail::type_error: [json.exception.type_error.305] cannot use operator[] with a string argument with null']
+     kogany: getrescaninfo: HTTP 404 {"id":1,"result":null,"error":{"code":-32601,"message":"Method not found"}}
+     kogany: nosuchmethod: HTTP 404 {"id":1,"result":null,"error":{"code":-32601,"message":"Method not found"}}
+ok   kogany: k-s1: YecWallet still running after 30s (exit None)
+ok   kogany: k-s1: YecWallet exits 0 on SIGINT (exit 0)
+ok   kogany: k-s1: YecWallet called getblockchaininfo
+ok   kogany: k-s1: no JSON errors in the wallet output []
 ok   kogany: s2 at 140: Vault pending (pending)
 ok   kogany: s2 at 149: Vault pending, nextblock 6d5b7a31
-FAIL kogany: k-s2-149: YecWallet still running after 30s (exit -6)
-FAIL kogany: k-s2-149: YecWallet called getblockchaininfo
-FAIL kogany: k-s2-149: no JSON errors in the wallet output ['libc++abi: terminating due to uncaught exception of type nlohmann::detail::type_error: [json.exception.type_error.305] cannot use operator[] with a string argument with null']
+ok   kogany: k-s2-149: YecWallet still running after 30s (exit None)
+ok   kogany: k-s2-149: YecWallet exits 0 on SIGINT (exit 0)
+ok   kogany: k-s2-149: YecWallet called getblockchaininfo
+ok   kogany: k-s2-149: no JSON errors in the wallet output []
 ok   kogany: s2 at 150: Vault active
-     s2: yed_getinfo not registered without -yellowbackattestorset: yed_getinfo: {'code': -32601, 'message': 'Method not found (Yellowback is not active: the vault upgrade or the YED attestor set is not configured on this network)'}
-FAIL kogany: k-s2-150: YecWallet still running after 30s (exit -6)
-FAIL kogany: k-s2-150: YecWallet called getblockchaininfo
-FAIL kogany: k-s2-150: no JSON errors in the wallet output ['libc++abi: terminating due to uncaught exception of type nlohmann::detail::type_error: [json.exception.type_error.305] cannot use operator[] with a string argument with null']
+ok   kogany: k-s2-150: YecWallet still running after 30s (exit None)
+ok   kogany: k-s2-150: YecWallet exits 0 on SIGINT (exit 0)
+ok   kogany: k-s2-150: YecWallet called getblockchaininfo
+ok   kogany: k-s2-150: no JSON errors in the wallet output []
 ok   kogany: s2 back to 140: Vault pending again
 ok   kogany: s3 at 192: Yugen pending (pending)
 ok   kogany: s3 at 208: Yugen active
-FAIL kogany: k-s3: YecWallet still running after 30s (exit -6)
-FAIL kogany: k-s3: YecWallet called getblockchaininfo
-FAIL kogany: k-s3: no JSON errors in the wallet output ['libc++abi: terminating due to uncaught exception of type nlohmann::detail::type_error: [json.exception.type_error.305] cannot use operator[] with a string argument with null']
-ok   multisig_live_test against $Y6/src/ycashd (exit 0)
-FAILED: ['kogany: k-s1: YecWallet still running after 30s (exit -6)', 'kogany: k-s1: YecWallet called getblockchaininfo', "kogany: k-s1: no JSON errors in the wallet output ['libc++abi: terminating due to uncaught exception of type nlohmann::detail::type_error: [json.exception.type_error.305] cannot use operator[] with a string argument with null']", 'kogany: k-s2-149: YecWallet still running after 30s (exit -6)', 'kogany: k-s2-149: YecWallet called getblockchaininfo', "kogany: k-s2-149: no JSON errors in the wallet output ['libc++abi: terminating due to uncaught exception of type nlohmann::detail::type_error: [json.exception.type_error.305] cannot use operator[] with a string argument with null']", 'kogany: k-s2-150: YecWallet still running after 30s (exit -6)', 'kogany: k-s2-150: YecWallet called getblockchaininfo', "kogany: k-s2-150: no JSON errors in the wallet output ['libc++abi: terminating due to uncaught exception of type nlohmann::detail::type_error: [json.exception.type_error.305] cannot use operator[] with a string argument with null']", 'kogany: k-s3: YecWallet still running after 30s (exit -6)', 'kogany: k-s3: YecWallet called getblockchaininfo', "kogany: k-s3: no JSON errors in the wallet output ['libc++abi: terminating due to uncaught exception of type nlohmann::detail::type_error: [json.exception.type_error.305] cannot use operator[] with a string argument with null']"]
-exit 1
+ok   kogany: k-s3: YecWallet still running after 30s (exit None)
+ok   kogany: k-s3: YecWallet exits 0 on SIGINT (exit 0)
+ok   kogany: k-s3: YecWallet called getblockchaininfo
+ok   kogany: k-s3: no JSON errors in the wallet output []
+ok   multisig_live_test against $W/b7-cl24fix-y6/src/ycashd (exit 0)
+ALL PASSED
+exit 0

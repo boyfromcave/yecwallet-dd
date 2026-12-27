@@ -1,0 +1,16 @@
+The recorded run (run.log, nodes.json, the *.json answers, tests/data/blockchaininfo/*-regtest-run-*.json)
+
+Nodes, each built at the commit named, in a build tree of its own, the day of the run (2026-12-27):
+  ycashd    ycash6 cb10a3536a53490a57e3fb34e96ae0a60a31d5ee (upgrade/pqready)
+            make -C src ycashd ycash-cli yugen-helpers; --version "v6.25.0-beta6-cb10a3536"; rpcversion 15
+  koganyd   kogany ea333dac98963b4745df21ca169f56b8f44d7987 (b7/batch-1 and the JSON-RPC HTTP status fixes)
+            cargo build --release --locked -p kogany --bin koganyd --features "default-release-binaries ycash yugen";
+            --version "1.9.0-ycash.beta6+kogany.928.gea333dac9896"; rpcversion 15 (through yewd)
+  yewd      yew a52039a9946411bc799cc672cc6a3f6778227937 (upgrade/pqready)
+            cargo build --release --locked --manifest-path yewd/Cargo.toml
+
+Client: YecWallet and multisig_live_test built from this branch at 186d9051b with b7/rpc-error-200 (1686eefb9)
+merged: a JSON-RPC error is a failure at any HTTP status, and a null or misshapen result is a failed call.
+
+Result: 76 checks passed, 0 failed (run.log "ALL PASSED", exit 0); multisig_live_test 3/3.
+YecWallet stays up, calls the node and exits 0 on SIGINT in every scenario on both node lines.

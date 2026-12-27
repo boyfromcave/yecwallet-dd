@@ -23,12 +23,25 @@ wallet reads checked, and tests/multisig_live_test runs against the same ycashd.
      checkpoints, the same checks, YecWallet against the pair (gate parity); files k-s<n>-<height>.json
   5 (fast-testnet profile) is not a regtest scenario: the fast testnet's answers are the featuregate_test fixtures.
 
+Before the scenarios each node line is probed on a fresh regtest datadir with an attestor set (yed_* is registered
+only with one): ycashd, and koganyd + yewd. Each binary's --version and its commit (yewd's, which --version does not
+name, from the clean build tree it sits in), and yed_getinfo.rpcversion,
+are written to $OUT/nodes.json and printed to the log; the run refuses to start (exit 2) without a commit and an
+rpcversion for every node binary, and rpcversion 15 is a check on both lines.
+
+Build every binary at the tip of the branch under test, fetched first, in a build tree of its own (never an older build
+dir): ycashd from ycash6 with its Yugen helpers beside it (make -C src ycashd yugen-helpers: scenario 3 needs
+yugen-leafverify), koganyd from kogany (cargo build --release --locked -p kogany --bin koganyd --features
+"default-release-binaries ycash yugen"), yewd and yewd-signer from yew (cargo build --release --locked --manifest-path
+yewd/Cargo.toml), YecWallet and multisig_live_test from this tree. recorded/EVIDENCE names the commits of the
+recorded run.
+
 Env: YCASHD (default ../ycash6/src/ycashd), YECWALLET (default build/bin/yecwallet), MULTISIG_LIVE_TEST (default
 build/multisig_live_test), KOGANYD and YEWD (koganyd built with --features "ycash yugen", yewd with yewd-signer beside
 it; both required: scenario 7 is part of the run), OUT (default target/beta7-regtest), WALLET_SECONDS (default 30).
 Exit 0 = all checks passed.
 """
-import base64, json, os, shutil, signal, subprocess, sys, time, urllib.request
+import base64, json, os, re, shutil, signal, subprocess, sys, time, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -44,6 +57,8 @@ K_RPC, K_ZAKURA, K_INDEXER = 31422, 31423, 31424
 U, P = 'yw', 'ywpass'
 UPGRADES = ['-nuparams=374d694f:1', '-nuparams=8e471bd6:1', '-nuparams=66314da3:1', '-nuparams=19bd2d2f:1']
 PQREADY, VAULT, YUGEN = '50515231', '6d5b7a31', '59474e30'
+RPC_VERSION = 15
+PROBE_SET = '11' * 32       # an attestor set id for the probe nodes: it makes yed_* registered (U-22)
 fails = []
 log = []
 LEG = ['']       # the node line of the checks: '' ycashd, 'kogany: ' scenario 7
@@ -53,9 +68,17 @@ def rpc(m, *p):
     r = urllib.request.Request('http://127.0.0.1:%d/' % RPC, json.dumps({'id': 1, 'method': m, 'params': list(p)}).encode(),
                                {'Authorization': 'Basic ' + base64.b64encode(('%s:%s' % (U, P)).encode()).decode()})
     try:
-        out = json.load(urllib.request.urlopen(r, timeout=600))
+        with urllib.request.urlopen(r, timeout=600) as a:
+            status, body = a.status, a.read().decode(errors='replace')
     except urllib.error.HTTPError as e:
-        out = json.load(e)
+        status, body = e.code, e.read().decode(errors='replace')
+    try:
+        out = json.loads(body)
+    except ValueError:
+        out = None
+    if not isinstance(out, dict):       # an answer that is not JSON-RPC (a proxy's page, an empty 401 body)
+        log.append({'method': m, 'params': p, 'http_status': status, 'body': body})
+        raise RuntimeError('%s: HTTP %d, not a JSON-RPC answer: %r' % (m, status, body.strip()[:200]))
     log.append({'method': m, 'params': p, 'result': out.get('result'), 'error': out.get('error')})
     if out.get('error'):
         raise RuntimeError('%s: %s' % (m, out['error']))
@@ -158,6 +181,8 @@ class KoganyPair:
         heights = ['%s = %s' % (key, given[branch]) for branch, key in K_UPGRADES if branch in given]
         falcon = [a.split('=', 1)[1] for a in args if a.startswith('-pqfalconheight=')]
         heights += ['pq_falcon_height = %s' % h for h in falcon]
+        aset = [a.split('=', 1)[1] for a in args if a.startswith('-yellowbackattestorset=')]
+        yb = ['[yellowback]', 'attestor_set = "%s"' % aset[0]] if aset else []
         toml = b + '/koganyd.toml'
         with open(toml, 'w') as f:
             f.write('\n'.join([
@@ -169,7 +194,7 @@ class KoganyPair:
                 'indexer_listen_addr = "127.0.0.1:%d"' % K_INDEXER,
                 '[state]', 'cache_dir = "%s/state"' % b, 'ephemeral = false',
                 '[mempool]', 'debug_enable_at_height = 0',
-                '[mining]', 'internal_miner = false', 'miner_address = "%s"' % open(mine).read().strip(),
+                '[mining]', 'internal_miner = false', 'miner_address = "%s"' % open(mine).read().strip()] + yb + [
                 '[tracing]', 'use_color = false', 'filter = "info"']) + '\n')
         self.k = subprocess.Popen([KOGANYD, '-c', toml, 'start'], stdout=open(b + '/koganyd.out', 'a'),
                                   stderr=subprocess.STDOUT)
@@ -248,13 +273,18 @@ def wallet_run(node, name, settings=None):
     try:
         time.sleep(SECS)
         check(w.poll() is None, '%s: YecWallet still running after %ds (exit %s)' % (name, SECS, w.poll()))
+        # SIGINT is the signal YecWallet handles (src/main.cpp handleSignal): it closes and frees its single-instance
+        # shared memory; a SIGTERM or a kill leaves the segment behind, and macOS allows 32 (kern.sysv.shmmni)
+        w.send_signal(signal.SIGINT)
+        try:
+            w.wait(30)
+        except subprocess.TimeoutExpired:
+            pass
+        check(w.poll() == 0, '%s: YecWallet exits 0 on SIGINT (exit %s)' % (name, w.poll()))
     finally:
         if w.poll() is None:
-            w.send_signal(signal.SIGTERM)
-            try:
-                w.wait(10)
-            except Exception:
-                w.kill()
+            w.kill()
+            w.wait()
     with open(dlog, errors='replace') as f:
         f.seek(pos)
         nlog = f.read()
@@ -308,12 +338,6 @@ def scenario2(d, make=Node, tag=''):
         mine_to(150)
         i = record(tag + 's2')
         check(status(i, VAULT) == 'active', 's2 at 150: Vault active')
-        why = refused('yed_getinfo')
-        if why and '-32601' in why:      # yed_* is registered only with an attestor set (rpcversion 5, U-22)
-            print('     s2: yed_getinfo not registered without -yellowbackattestorset: %s' % why)
-        else:
-            ver = rpc('yed_getinfo').get('rpcversion')
-            check(ver == 15, 's2: yed_getinfo rpcversion 15 (%s)' % ver)
         wallet_run(n, tag + 's2-150')
         h141 = rpc('getblockhash', 141)
         rpc('invalidateblock', h141)
@@ -359,9 +383,6 @@ def scenario4(d):
 
 def scenario7(base):
     """Scenarios 1, 2 and 3 with koganyd + yewd as the node: the same checkpoints and checks (gate parity)."""
-    if not (os.path.exists(KOGANYD) and os.path.exists(YEWD)):
-        check(False, 's7: KOGANYD %r and YEWD %r must name the binaries' % (KOGANYD, YEWD))
-        return
     LEG[0] = 'kogany: '
     try:
         d = scenario1(base + '/k', KoganyPair, 'k-')
@@ -369,6 +390,66 @@ def scenario7(base):
         scenario3(d, KoganyPair, 'k-')
     finally:
         LEG[0] = ''
+
+
+def version_of(binary):
+    """The --version text of a binary and the commit in it (None without one)."""
+    try:
+        r = subprocess.run([binary, '--version'], capture_output=True, text=True, timeout=60)
+        text = (r.stdout + r.stderr).strip()
+    except (OSError, subprocess.SubprocessError) as e:
+        return 'cannot run %s: %s' % (binary, e), None
+    m = re.search(r'(?<![0-9a-zA-Z])g?([0-9a-f]{9,40})(?![0-9a-zA-Z])', text)
+    return text, m.group(1) if m else None
+
+
+def probe(base, make, line, binaries):
+    """One node line on a fresh regtest datadir with an attestor set: each binary's --version and commit (from --version,
+    else from the clean git tree the binary sits in), and yed_getinfo.rpcversion (unconditional: the probe always has
+    the set yed_* needs)."""
+    entry = {'binaries': {}}
+    for name, path in binaries:
+        text, commit = version_of(path)
+        source = '--version'
+        if not commit:      # yewd's --version names no commit: the tree the binary was built in (clean) names it
+            tree = os.path.dirname(os.path.abspath(path))
+            head = subprocess.run(['git', '-C', tree, 'rev-parse', 'HEAD'], capture_output=True, text=True)
+            dirty = subprocess.run(['git', '-C', tree, 'status', '--porcelain', '--untracked-files=no'],
+                                   capture_output=True, text=True)
+            if head.returncode == 0 and dirty.returncode == 0 and not dirty.stdout.strip():
+                commit, source = head.stdout.strip(), 'build tree'
+        first = text.splitlines()[0] if text else ''
+        entry['binaries'][name] = {'path': path, 'version': first, 'commit': commit, 'commit_from': source}
+        print('     %s: %s --version: %s (commit %s, from the %s)' % (line, name, first, commit, source))
+    n = make(base + '/probe-' + line, ['-nuparams=%s:110' % PQREADY, '-pqfalconheight=110', '-nuparams=%s:150' % VAULT,
+                                       '-yellowbackattestorset=' + PROBE_SET])
+    try:
+        entry['rpcversion'] = rpc('yed_getinfo').get('rpcversion')
+        entry['subversion'] = rpc('getnetworkinfo').get('subversion')
+    finally:
+        n.stop()
+    print('     %s: yed_getinfo.rpcversion %s, subversion %s' % (line, entry['rpcversion'], entry['subversion']))
+    return entry
+
+
+def node_identity(base):
+    """nodes.json: the commit and rpcversion of every node binary of the run; None if one is missing."""
+    lines = {'ycashd': probe(base, Node, 'ycashd', [('ycashd', YCASHD)])}
+    LEG[0] = 'kogany: '
+    try:
+        lines['kogany'] = probe(base, KoganyPair, 'kogany', [('koganyd', KOGANYD), ('yewd', YEWD)])
+    finally:
+        LEG[0] = ''
+    with open(OUT + '/nodes.json', 'w') as f:
+        json.dump(lines, f, indent=1)
+    missing = ['%s commit' % b for e in lines.values() for b, v in e['binaries'].items() if not v['commit']]
+    missing += ['%s rpcversion' % l for l, e in lines.items() if not isinstance(e.get('rpcversion'), int)]
+    if missing:
+        print('REFUSED: no %s (nodes.json); build each binary at the branch tip' % ', '.join(missing))
+        return None
+    for l, e in lines.items():
+        check(e['rpcversion'] == RPC_VERSION, '%s: yed_getinfo rpcversion %d (%s)' % (l, RPC_VERSION, e['rpcversion']))
+    return lines
 
 
 def beta7_calls(base):
@@ -420,6 +501,17 @@ def main():
     shutil.rmtree(OUT, ignore_errors=True)
     os.makedirs(OUT)
     base = OUT + '/nodes'
+    missing = [n for n, b in (('YCASHD', YCASHD), ('KOGANYD', KOGANYD), ('YEWD', YEWD)) if not os.path.exists(b)]
+    if missing:
+        print('REFUSED: %s must name the node binaries' % ', '.join(missing))
+        return 2
+    try:
+        ids = node_identity(base)
+    except RuntimeError as e:
+        print('REFUSED: a node probe failed: %s' % e)
+        return 2
+    if ids is None:
+        return 2
     d = scenario1(base)
     scenario2(d)
     scenario3(d)
