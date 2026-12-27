@@ -59,7 +59,7 @@
       "name": "Yugen",
       "activationheight": 513488,
       "status": "active",
-      "info": "Ycash Yugen post-quantum shielded pool (devnet only)"
+      "info": "Ycash Yugen post-quantum shielded pool"
     }
   },
   "saplingWithdrawOnly": {

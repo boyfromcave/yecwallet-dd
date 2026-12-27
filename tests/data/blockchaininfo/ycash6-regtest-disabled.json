@@ -40,7 +40,7 @@
       "name": "Yugen",
       "activationheight": -1,
       "status": "disabled",
-      "info": "Ycash Yugen post-quantum shielded pool (devnet only)"
+      "info": "Ycash Yugen post-quantum shielded pool"
     }
   },
   "consensus": {
