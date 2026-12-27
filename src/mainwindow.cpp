@@ -27,6 +27,7 @@
 #include "yellowbacktab.h"
 #include "yellowbackcontroller.h"
 #include "featuregate.h"
+#include "multisigtab.h"
 #include <QRegularExpression>
 
 using json = nlohmann::json;
@@ -151,9 +152,16 @@ MainWindow::MainWindow(QWidget *parent) :
     setupTurnstileDialog();
     setupZcashdTab();
     setupYellowbackTab();
+    multisigTab = new MultisigTab(this);
+    multisigTab->hide();
 
     rpc = new Controller(this);
     yellowbackTab->setController(rpc->getYellowback());
+    multisigTab->setTransport(Multisig::Client::overConnection([this]() { return rpc->getConnection(); }));
+    multisigTab->setFeatureGate(rpc->getFeatureGate());
+    QObject::connect(multisigTab, &MultisigTab::shownChanged,  this, &MainWindow::updateMultisigShown);
+    QObject::connect(multisigTab, &MultisigTab::rescanStarted, this, [this](const QString& what) { rpc->beginSyncRescan(what); });
+    QObject::connect(multisigTab, &MultisigTab::rescanEnded,   this, [this]() { rpc->endSyncRescan(); });
     if (auto* yb = rpc->getYellowback()) {
         QObject::connect(yb, &YellowbackController::balanceUpdated,   this, &MainWindow::updateYellowbackBalanceLines);
         QObject::connect(yb, &YellowbackController::positionsUpdated, this, &MainWindow::updateYellowbackBalanceLines);
@@ -1410,9 +1418,47 @@ void MainWindow::setupYellowbackTab() {
         const int after = ui->verticalLayout->indexOf(ui->horizontalLayout_18);
         ui->verticalLayout->insertLayout(after < 0 ? ui->verticalLayout->count() : after + 1 + (balYed != nullptr && value != &balYed ? 1 : 0), row);
     };
+    // Post-quantum coins: the node's z_gettotalbalance split, shared (Falcon multisig) addresses counted too
+    {
+        auto* row = new QHBoxLayout();
+        auto* label = new QLabel(tr("Post-quantum"), ui->tab);
+        label->setFont(ui->label_15->font());
+        balPq = new QLabel("-", ui->tab);
+        balPq->setObjectName("balPq");
+        balPq->setFont(ui->balTotalUsd->font());
+        balPq->setAlignment(ui->balTotalUsd->alignment());
+        balPq->setWordWrap(true);
+        balPq->setToolTip(tr("Coins on post-quantum addresses, shared (k of n) addresses included. Coins of a shared address move only when k co-signers sign."));
+        balPq->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        row->addWidget(label);
+        row->addStretch();
+        row->addWidget(balPq);
+        pqRows = { label, balPq };
+        for (QWidget* w : pqRows) w->hide();
+        const int after = ui->verticalLayout->indexOf(ui->horizontalLayout_18);
+        ui->verticalLayout->insertLayout(after < 0 ? ui->verticalLayout->count() : after + 1, row);
+    }
     addRow(tr("Yellowback (YED)"), &balYed, tr("Your confirmed YED balance, from the Yellowback tab's own ledger. One YED is one US dollar."));
     addRow(tr("YEC in vaults"), &balVaultCollateral, tr("YEC locked as collateral in your active vaults. It returns to you when you redeem; it is not part of the spendable balance above."));
     updateYellowbackBalanceLines();
+}
+
+void MainWindow::setPqBalanceText(const QString& text) {
+    if (balPq == nullptr) return;
+    balPq->setText(text);
+    for (QWidget* w : pqRows) w->setVisible(!text.isEmpty());
+}
+
+void MainWindow::updateMultisigShown() {
+    if (multisigTab == nullptr) return;
+    const auto show = multisigTab->shouldShow();
+    if (!show) return;      // not known yet: leave the tab as it is
+    const int at = ui->tabWidget->indexOf(multisigTab);
+    if (*show && at == -1) {
+        const int yb = ui->tabWidget->indexOf(yellowbackTab);
+        ui->tabWidget->insertTab(yb == -1 ? ui->tabWidget->count() : yb, multisigTab, tr("Shared addresses"));
+    } else if (!*show && at != -1)
+        ui->tabWidget->removeTab(at);
 }
 
 void MainWindow::updateYellowbackShown() {

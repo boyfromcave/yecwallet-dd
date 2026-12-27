@@ -350,8 +350,9 @@ if(TARGET Qt6::Test AND NOT QT_STATIC)
     # hideinactive_test: a MainWindow against a loopback mock ycashd: what is shown of an upgrade the
     # network does not have, has scheduled or has active.
     # multisig_test: the shared-address screens against the contract's answers (tests/data/multisig).
+    # multisig_live_test: the shared-address screens against a real regtest ycashd ($YCASHD), skipped without one.
     # pqspend_test: sending, Max and shielding from a post-quantum address, against the same kind of mock.
-    foreach(test_name yellowback_test nodecompat_test nodedatacheck_test connection_test featuregate_test hideinactive_test multisig_test pqspend_test)
+    foreach(test_name yellowback_test nodecompat_test nodedatacheck_test connection_test featuregate_test hideinactive_test multisig_test pqspend_test multisig_live_test)
         if(test_name STREQUAL "yellowback_test")
             set(test_source tests/yellowbacktab_test.cpp)
         else()
@@ -364,7 +365,8 @@ if(TARGET Qt6::Test AND NOT QT_STATIC)
         target_include_directories(${test_name} PRIVATE
             "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/3rdparty"
             "${CMAKE_CURRENT_SOURCE_DIR}/singleapplication")
-        target_compile_definitions(${test_name} PRIVATE QT_DEPRECATED_WARNINGS QAPPLICATION_CLASS=QApplication)
+        target_compile_definitions(${test_name} PRIVATE QT_DEPRECATED_WARNINGS QAPPLICATION_CLASS=QApplication
+            YECWALLET_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
         target_precompile_headers(${test_name} PRIVATE src/precompiled.h)
         target_link_libraries(${test_name} PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::WebSockets Qt6::Test)
         add_test(NAME ${test_name} COMMAND ${test_name})

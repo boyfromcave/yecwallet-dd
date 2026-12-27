@@ -1,4 +1,5 @@
 #include "controller.h"
+#include "multisigtab.h"
 
 #include "addressbook.h"
 #include "featuregate.h"
@@ -135,6 +136,8 @@ void Controller::setConnection(Connection* c) {
 
     // Yellowback: version check and conf repair offer, then its own first refresh
     yellowback->onConnected();
+    // Shared addresses: another node, perhaps another wallet (every reconnect)
+    if (main->multisigTab != nullptr) main->multisigTab->onConnected();
 
     // Force update, because this might be coming from a settings update
     // where we need to immediately refresh
@@ -208,6 +211,7 @@ void Controller::noConnection() {
     balanceReply  = nullptr;
     balanceHeight = balanceAsked = -1;
     balanceRound++;
+    main->setPqBalanceText(QString());
     ui->balSheilded->setText("");
     ui->balTransparent->setText("");
     ui->balTotal->setText("");
@@ -371,6 +375,7 @@ void Controller::getInfoThenRefresh(bool force) {
             yellowback->chainRead();
             updateHeldYugen();
             showShieldedBalance();
+            if (main->multisigTab != nullptr) { main->multisigTab->refresh(); main->updateMultisigShown(); }
 
             Settings::getInstance()->setSyncing(isSyncing);
             Settings::getInstance()->setBlockNumber(blockNumber);
@@ -644,6 +649,32 @@ void Controller::updateHeldYugen() {
 // ycashd and yewd make the account with the wallet's first Yugen address, and until then answer 0 without
 // an error: also for a wallet that was restored from its phrase and has money there. So a 0 counts only
 // from a wallet with a Yugen address. One that never used Yugen looks the same, and is not told of a loss.
+qint64 Controller::sharedBalance(const QList<Multisig::Account>& accounts) {
+    qint64 sum = 0;
+    for (const auto& a : accounts) sum += a.balance + a.unconfirmed;
+    return sum;
+}
+
+QString Controller::pqBalanceText(const json& own, qint64 shared) {
+    auto amount = [](const json& r) -> std::optional<qint64> {
+        if (!r.is_object()) return std::nullopt;
+        const auto it = r.find("transparent_pq");
+        if (it == r.end() || !it->is_string()) return std::nullopt;
+        bool ok = false;
+        const double v = QString::fromStdString(it->get<std::string>()).toDouble(&ok);
+        if (!ok || v < 0) return std::nullopt;
+        return std::optional<qint64>(qRound64(v * 1e8));
+    };
+    const auto mine = amount(own);
+    if (!mine) return QString();
+    if (shared < 0) shared = 0;
+    QString text = Settings::getZECDisplayFormat((*mine + shared) / 1e8);
+    if (shared > 0)
+        text += " " + QObject::tr("(of which %1 on shared addresses: needs co-signers, not in the spendable total)")
+                          .arg(Settings::getZECDisplayFormat(shared / 1e8));
+    return text;
+}
+
 Controller::ShieldedText Controller::shieldedText(const json& reply, const FeatureGate& gate, bool showUpcoming,
                                                   const std::optional<HeldYugen>& held, const YugenWallet& wallet) {
     const double sapling = amountIn(reply, "private");
@@ -754,6 +785,9 @@ void Controller::refreshBalances(int height) {
             showShieldedBalance();
             ui->balTransparent->setText(Settings::getZECDisplayFormat(balT));
             ui->balTransparent->setToolTip(Settings::getZECDisplayFormat(balT));
+            // only the addresses the shared-address tab lists, never other watch-only coins
+            const qint64 shared = main->multisigTab != nullptr ? sharedBalance(main->multisigTab->accounts()) : 0;
+            main->setPqBalanceText(pqBalanceText(reply, shared));
         });
     });
 
