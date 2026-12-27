@@ -61,3 +61,27 @@ fa1fcfcadf44e0951c95f49f201915c2c39de4b4:tests/yellowbacktab_test.cpp:generic-ap
 2f9a794b447cf9a37c89ee6d78d64891b3f0b813:tests/data/pq_bonsai_vectors.json:generic-api-key:66
 2f9a794b447cf9a37c89ee6d78d64891b3f0b813:tests/data/pq_bonsai_vectors.json:generic-api-key:83
 2f9a794b447cf9a37c89ee6d78d64891b3f0b813:tests/data/pq_bonsai_vectors.json:generic-api-key:100
+# contrib/beta7-regtest/recorded/calls.json: the beta7 regtest real-node run's recorded RPC calls and results
+# (yecwallet-dd #47): "keyhash" is the hash of a pqmultisig_newkey public key of a throwaway regtest wallet;
+# no seed, passphrase, private key or RPC credential; matched by generic-api-key.
+# Checked 2026-12-27 (20 hits, all generic-api-key, all keyhash fields in that file).
+186d9051bd255808c85316c1f322e0477543a950:contrib/beta7-regtest/recorded/calls.json:generic-api-key:3380
+186d9051bd255808c85316c1f322e0477543a950:contrib/beta7-regtest/recorded/calls.json:generic-api-key:3392
+186d9051bd255808c85316c1f322e0477543a950:contrib/beta7-regtest/recorded/calls.json:generic-api-key:3404
+186d9051bd255808c85316c1f322e0477543a950:contrib/beta7-regtest/recorded/calls.json:generic-api-key:3418
+712c1de49bb336e3f1720d39802cb0b81ab7315a:contrib/beta7-regtest/recorded/calls.json:generic-api-key:4011
+712c1de49bb336e3f1720d39802cb0b81ab7315a:contrib/beta7-regtest/recorded/calls.json:generic-api-key:4023
+712c1de49bb336e3f1720d39802cb0b81ab7315a:contrib/beta7-regtest/recorded/calls.json:generic-api-key:4035
+712c1de49bb336e3f1720d39802cb0b81ab7315a:contrib/beta7-regtest/recorded/calls.json:generic-api-key:4049
+790b143b943607f3da5b5295b1c3721640c173cc:contrib/beta7-regtest/recorded/calls.json:generic-api-key:4079
+790b143b943607f3da5b5295b1c3721640c173cc:contrib/beta7-regtest/recorded/calls.json:generic-api-key:4091
+790b143b943607f3da5b5295b1c3721640c173cc:contrib/beta7-regtest/recorded/calls.json:generic-api-key:4103
+790b143b943607f3da5b5295b1c3721640c173cc:contrib/beta7-regtest/recorded/calls.json:generic-api-key:4117
+b12404f24b97a27595c839abada5d6ad58d4ab8e:contrib/beta7-regtest/recorded/calls.json:generic-api-key:3361
+b12404f24b97a27595c839abada5d6ad58d4ab8e:contrib/beta7-regtest/recorded/calls.json:generic-api-key:3373
+b12404f24b97a27595c839abada5d6ad58d4ab8e:contrib/beta7-regtest/recorded/calls.json:generic-api-key:3385
+b12404f24b97a27595c839abada5d6ad58d4ab8e:contrib/beta7-regtest/recorded/calls.json:generic-api-key:3399
+b98c3d782eccad88cf2a5586534e2fd4819659c5:contrib/beta7-regtest/recorded/calls.json:generic-api-key:4074
+b98c3d782eccad88cf2a5586534e2fd4819659c5:contrib/beta7-regtest/recorded/calls.json:generic-api-key:4086
+b98c3d782eccad88cf2a5586534e2fd4819659c5:contrib/beta7-regtest/recorded/calls.json:generic-api-key:4098
+b98c3d782eccad88cf2a5586534e2fd4819659c5:contrib/beta7-regtest/recorded/calls.json:generic-api-key:4112
