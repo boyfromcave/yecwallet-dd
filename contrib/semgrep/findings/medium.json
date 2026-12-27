@@ -1,0 +1,86 @@
+{
+ "bucket": "medium",
+ "sla_days": 90,
+ "findings": [
+  {
+   "fingerprint": "8d71d9fa9a3831d3",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args",
+   "path": "contrib/yugen-regtest/run.py",
+   "line": 83,
+   "first_seen": "2026-12-21",
+   "due": "2027-03-21"
+  },
+  {
+   "fingerprint": "3e64bb8bbb44eee4",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args",
+   "path": "contrib/yugen-regtest/run.py",
+   "line": 101,
+   "first_seen": "2026-12-21",
+   "due": "2027-03-21"
+  },
+  {
+   "fingerprint": "c0acbccac05e2ce7",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args",
+   "path": "contrib/yugen-regtest/run.py",
+   "line": 159,
+   "first_seen": "2026-12-21",
+   "due": "2027-03-21"
+  },
+  {
+   "fingerprint": "2d8157ef1c5a685c",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args",
+   "path": "contrib/yugen-regtest/run.py",
+   "line": 209,
+   "first_seen": "2026-12-21",
+   "due": "2027-03-21"
+  },
+  {
+   "fingerprint": "cfe4423abf024f8b",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args",
+   "path": "contrib/beta7-regtest/run.py",
+   "line": 135,
+   "first_seen": "2026-12-27",
+   "due": "2027-03-27"
+  },
+  {
+   "fingerprint": "27772fba2c4b898b",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args",
+   "path": "contrib/beta7-regtest/run.py",
+   "line": 178,
+   "first_seen": "2026-12-27",
+   "due": "2027-03-27"
+  },
+  {
+   "fingerprint": "da3caf986a411efe",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args",
+   "path": "contrib/beta7-regtest/run.py",
+   "line": 200,
+   "first_seen": "2026-12-27",
+   "due": "2027-03-27"
+  },
+  {
+   "fingerprint": "8f2779f6b9be97bb",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args",
+   "path": "contrib/beta7-regtest/run.py",
+   "line": 203,
+   "first_seen": "2026-12-27",
+   "due": "2027-03-27"
+  },
+  {
+   "fingerprint": "7d9ef0397f243db7",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args",
+   "path": "contrib/beta7-regtest/run.py",
+   "line": 276,
+   "first_seen": "2026-12-27",
+   "due": "2027-03-27"
+  },
+  {
+   "fingerprint": "0af6adb90aec5503",
+   "rule": "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args",
+   "path": "contrib/beta7-regtest/run.py",
+   "line": 580,
+   "first_seen": "2026-12-27",
+   "due": "2027-03-27"
+  }
+ ]
+}
