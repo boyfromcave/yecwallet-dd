@@ -149,27 +149,60 @@ private slots:
     }
 
     // Scenarios 1 to 3 of contrib/beta7-regtest/run.py, recorded on ycashd (regtest-run-*) and on koganyd + yewd
-    // (scenario 7, kogany-regtest-run-*) at the same heights: the gate reads both nodes' answers the same way
+    // (scenario 7, kogany-regtest-run-*) at the same heights: the gate reads both nodes' answers the same way, and both
+    // nodes answer the same upgrades.<id>.status (PQREADY Vault Yugen; "-" no entry). The gate alone cannot pin the
+    // status: a pending upgrade at or below the next block reads as active (pendingAtNextBlock), so it is compared here.
     void koganyParity_data() {
         QTest::addColumn<QString>("point");
         QTest::addColumn<QString>("expected");
-        auto row = [](const char* point, const char* expected) { QTest::newRow(point) << QString(point) << QString(expected); };
-        row("s1-105", "S110 N N S110 S110 N");
-        row("s1-111", "A110 N N A110 A110 N");
-        row("s2-140", "A110 S150 N A110 A110 N");
-        row("s2-149", "A110 A150 N A110 A110 N");       // one block below Vault: next block counts as active
-        row("s2-150", "A110 A150 N A110 A110 N");
-        row("s3-192", "A110 A150 S208 A110 A110 N");
-        row("s3-208", "A110 A150 A208 A110 A110 N");
+        QTest::addColumn<QString>("statuses");
+        auto row = [](const char* point, const char* expected, const char* statuses) {
+            QTest::newRow(point) << QString(point) << QString(expected) << QString(statuses);
+        };
+        row("s1-105", "S110 N N S110 S110 N", "pending - -");
+        row("s1-111", "A110 N N A110 A110 N", "active - -");
+        row("s2-140", "A110 S150 N A110 A110 N", "active pending -");
+        row("s2-149", "A110 A150 N A110 A110 N", "active pending -");       // one block below Vault: next block counts as active
+        row("s2-150", "A110 A150 N A110 A110 N", "active active -");
+        row("s3-192", "A110 A150 S208 A110 A110 N", "active active pending");
+        row("s3-208", "A110 A150 A208 A110 A110 N", "active active active");
     }
     void koganyParity() {
         QFETCH(QString, point);
         QFETCH(QString, expected);
-        FeatureGate onYcashd, onKogany;
-        QVERIFY(onYcashd.applyBlockchainInfo(fixture("ycash6-regtest-run-" + point)));
-        QVERIFY(onKogany.applyBlockchainInfo(fixture("kogany-regtest-run-" + point)));
-        QCOMPARE(show(onYcashd), expected);
-        QCOMPARE(show(onKogany), expected);
+        QFETCH(QString, statuses);
+        for (const char* line : { "ycash6", "kogany" }) {
+            const json reply = fixture(QString(line) + "-regtest-run-" + point);
+            FeatureGate g;
+            QVERIFY(g.applyBlockchainInfo(reply));
+            QCOMPARE(show(g), expected);
+            QStringList got;
+            for (const char* id : { "50515231", "6d5b7a31", "59474e30" }) {
+                const auto u = reply["upgrades"].find(id);
+                got << (u == reply["upgrades"].end() ? QString("-") : QString::fromStdString((*u)["status"].get<std::string>()));
+            }
+            QCOMPARE(got.join(' '), statuses);
+        }
+    }
+
+    // The rule a status alone does not decide: the wallet builds and checks a transaction for the next block, so an
+    // upgrade the node reports "pending" whose activation height is at most blocks + 1 is active for the wallet (at
+    // blocks 149 ycashd and koganyd both say "pending" for Vault at 150, and the next block is Vault's). One block
+    // further away it is scheduled.
+    void pendingAtNextBlock() {
+        auto vaultPendingAt = [](int blocks) {
+            return edited("ycash6-regtest-run-s2-149", [=](json& j) {
+                j["blocks"] = blocks;
+                j["consensus"]["nextblock"] = "50515231";
+                j["upgrades"]["6d5b7a31"]["status"] = "pending";
+            });
+        };
+        FeatureGate g;
+        QVERIFY(g.applyBlockchainInfo(vaultPendingAt(149)));
+        QCOMPARE(g.state(FeatureGate::VAULT), State::Active);
+        QVERIFY(g.applyBlockchainInfo(vaultPendingAt(148)));
+        QCOMPARE(g.state(FeatureGate::VAULT), State::Scheduled);
+        QCOMPARE(g.height(FeatureGate::VAULT), 150);
     }
 
     void oldNodeWithoutUpgrades() {

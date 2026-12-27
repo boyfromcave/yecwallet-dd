@@ -101,6 +101,7 @@ class ConnectionTest : public QObject {
 private slots:
     void rpcErrorReplyShapes();
     void errorWithHttp200IsAnError();
+    void stringErrorShowsTheNodesText();
     void rescanInfoNotFoundWithHttp200();
     void rescanInfoNotFoundWithHttp404();
     void rescanInfoOddShapes();
@@ -241,6 +242,26 @@ void ConnectionTest::errorWithHttp200IsAnError() {
     QCOMPARE(o->httpError, int(QNetworkReply::NoError));
     QCOMPARE(o->error["error"]["code"].get<int>(), -32601);
     QCOMPARE(o->error["error"]["message"].get<std::string>(), std::string("Method not found"));
+}
+
+// An error that is a string, at HTTP 200 or 500: the handler gets the node's text as error.message
+void ConnectionTest::stringErrorShowsTheNodesText() {
+    for (const char* status : { "200 OK", "500 Internal Server Error" }) {
+        Wire w(6250000);
+        w.node.answers["getinfo"] = { status, json{ {"result", nullptr}, {"error", "wallet is locked"}, {"id", "someid"} } };
+        auto o = w.call("getinfo");
+        QTRY_VERIFY(o->done());
+        QCOMPARE(o->results, 0);
+        QCOMPARE(o->errors, 1);
+        QCOMPARE(o->error["error"]["code"].get<int>(), -1);
+        QCOMPARE(o->error["error"]["message"].get<std::string>(), std::string("wallet is locked"));
+    }
+    json n = { {"error", 7} };
+    normalizeRpcError(n);
+    QCOMPARE(n["error"]["message"].get<std::string>(), std::string("7"));
+    json obj = MockNode::methodNotFound();
+    normalizeRpcError(obj);
+    QCOMPARE(obj, MockNode::methodNotFound());
 }
 
 // koganyd: getrescaninfo is "Method not found" with HTTP 200. The startup check fails (it used to

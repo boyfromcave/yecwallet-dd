@@ -42,6 +42,16 @@ inline bool isRpcErrorReply(const json& parsed) {
     return parsed.find("result") == parsed.end();
 }
 
+// An "error" that is not an object (a string, a number) becomes {"code": -1, "message": <its text>}, so the
+// handlers that show error.message show the node's words instead of the network layer's "Unknown error".
+inline void normalizeRpcError(json& parsed) {
+    if (!parsed.is_object()) return;
+    auto err = parsed.find("error");
+    if (err == parsed.end() || err->is_null() || err->is_object()) return;
+    const std::string text = err->is_string() ? err->get<std::string>() : err->dump();
+    *err = json{ {"code", -1}, {"message", text} };
+}
+
 // The rpcpassword written into a freshly created ycash.conf: 24 characters drawn uniformly from
 // [0-9A-Za-z] by QRandomGenerator::global() (audit 06/W-1). Declared here for tests/connection_test.cpp.
 QString randomPassword();

@@ -17,9 +17,10 @@ wallet reads checked, and tests/multisig_live_test runs against the same ycashd.
   2  add Vault at 150 (node restart, same data): scheduled at 140, nextblock at 149, active at 150; invalidateblock back
      to 140 is scheduled again
   3  add Yugen at 208 (a multiple of 16): scheduled at 192, active at 208
-  4  the datadir of 2, copied, restarted without the Vault height: the node's answer recorded (YecWallet's funds rule)
-  6  scenario 1's node with the wallet's "show upcoming" switch on (settings key showUpcoming)
-  7  scenarios 1, 2 and 3 again with koganyd + yewd as the node (yewd on the RPC port, koganyd behind it): the same
+  4  the datadir of 2 and 3, copied, restarted without the Vault height: the node's tip, its logged reason and no Vault,
+     and YecWallet (the home of s2-150) saving Vault as not set
+  6  scenario 1's node with the wallet's "show upcoming" switch on (settings key ui/showUpcoming)
+  7  scenarios 1, 2, 3 and 4 again with koganyd + yewd as the node (yewd on the RPC port, koganyd behind it): the same
      checkpoints, the same checks, YecWallet against the pair (gate parity); files k-s<n>-<height>.json
   5 (fast-testnet profile) is not a regtest scenario: the fast testnet's answers are the featuregate_test fixtures.
 
@@ -259,11 +260,15 @@ def wallet_run(node, name, settings=None):
     zp = os.path.expanduser('~/Library/Application Support/ZcashParams')
     if os.path.exists(zp) and not os.path.exists(pdir + '/ZcashParams'):
         os.symlink(zp, pdir + '/ZcashParams')
-    if settings:
-        sdir = home + '/Library/Preferences'
+    if settings:        # YECWALLET_TEST_ISOLATE keeps the settings in an INI file under $HOME (src/main.cpp)
+        sdir = home + '/.yecwallet-test-settings/ycash-foundation'
         os.makedirs(sdir, exist_ok=True)
-        for k, v in settings.items():
-            subprocess.run(['defaults', 'write', sdir + '/com.yecwallet.yecwallet', k, '-bool', v], env=dict(os.environ, HOME=home))
+        with open(sdir + '/yecwallet.ini', 'w') as f:
+            groups = {}
+            for k, v in settings.items():
+                g, key = k.split('/', 1)
+                groups.setdefault(g, []).append('%s=%s' % (key, v))
+            f.write(''.join('[%s]\n%s\n' % (g, '\n'.join(l)) for g, l in groups.items()))
     env = dict(os.environ, QT_QPA_PLATFORM='offscreen', YECWALLET_TEST_ISOLATE='1', HOME=home)
     dlog = node.log
     pos = os.path.getsize(dlog)
@@ -318,7 +323,7 @@ def scenario1(base, make=Node, tag=''):
             http_answer(m)
         wallet_run(n, tag + 's1')
         if not tag:
-            wallet_run(n, 's6', {'showUpcoming': 'true'})
+            wallet_run(n, 's6', {'ui/showUpcoming': 'true'})
     finally:
         n.stop()
     return d
@@ -363,20 +368,57 @@ def scenario3(d, make=Node, tag=''):
         n.stop()
 
 
-def scenario4(d):
+# Scenario 4's node answer, per line: the tip each node keeps on the copied datadir started without the Vault height,
+# and the line of its own log that says why. ycashd rewinds to the last block it validated under the same branch
+# (main.cpp "Last validated block at height ..."); koganyd revalidates its non-finalized backup and refuses the first
+# block whose chain history root differs without Vault (151: block 150 commits to the history up to 149).
+S4_ANSWER = {'': (149, 'Last validated block at height 149, active height is 208; rewind length 59', '/regtest/debug.log'),
+             'k-': (150, 'InvalidChainHistoryRoot', '/backend/koganyd.out')}
+
+
+def ini_upgrades(home):
+    """The [upgrades] group YecWallet saved under this home (YECWALLET_TEST_ISOLATE: an INI file)."""
+    ini = home + '/.yecwallet-test-settings/ycash-foundation/yecwallet.ini'
+    saved, group = {}, None
+    for line in open(ini, errors='replace') if os.path.exists(ini) else []:
+        line = line.strip()
+        if line.startswith('['):
+            group = line[1:-1]
+        elif group == 'upgrades' and '=' in line:
+            k, v = line.split('=', 1)
+            saved[k.replace('\\', '/')] = v
+    return saved
+
+
+def scenario4(d, make=Node, tag=''):
+    """The datadir of scenarios 2 and 3 (Vault at 150, tip 208), copied and started without the Vault height. The node
+    must start, keep the tip of S4_ANSWER and log its reason, and report no Vault; YecWallet, with the home of s2-150
+    (Vault 150 saved), must read that answer: it saves Vault as not set (-1)."""
     c = d + '-copy'
-    shutil.copytree(d, c, ignore=shutil.ignore_patterns('*.lock', 'ycashd.out'))
+    shutil.copytree(d, c, symlinks=True, ignore=shutil.ignore_patterns('*.lock', 'LOCK', 'ycashd.out', '.cookie'))
+    tip, reason, logname = S4_ANSWER[tag]
+    pos = os.path.getsize(c + logname) if os.path.exists(c + logname) else 0
     try:
-        n = Node(c, ['-nuparams=%s:110' % PQREADY, '-pqfalconheight=110'])
+        n = make(c, ['-nuparams=%s:110' % PQREADY, '-pqfalconheight=110'])
     except RuntimeError as e:
-        print('     s4: the node refuses the copied datadir without Vault: %s' % str(e)[-200:])
-        open(OUT + '/s4-refusal.txt', 'w').write(str(e))
-        check(True, 's4: node answer recorded: it refuses to start on the copied datadir')
+        check(False, 's4: the node starts on the copied datadir without Vault (%s)' % str(e)[-300:])
         return
     try:
-        i = record('s4')
+        i = record(tag + 's4')
+        check(i['blocks'] == tip, 's4: the node keeps tip %d (%s)' % (tip, i['blocks']))
         check(status(i, VAULT) is None, 's4: the node reports no Vault (%s)' % status(i, VAULT))
-        wallet_run(n, 's4')
+        tips = rpc('getchaintips')
+        check([t['height'] for t in tips if t['status'] == 'active'] == [tip], 's4: getchaintips active tip %d (%s)' % (tip, tips))
+        with open(c + logname, errors='replace') as f:
+            f.seek(pos)
+            said = f.read()
+        check(reason in said, 's4: the node logs why: %s' % reason)
+        home = '%s/home-%ss4' % (OUT, tag)
+        shutil.copytree('%s/home-%ss2-150' % (OUT, tag), home, symlinks=True)
+        before = ini_upgrades(home).get('regtest/Vault')
+        wallet_run(n, tag + 's4')
+        after = ini_upgrades(home).get('regtest/Vault')
+        check(before == '150' and after == '-1', 's4: YecWallet read the answer: saved Vault %s, then %s' % (before, after))
     finally:
         n.stop()
 
@@ -388,6 +430,7 @@ def scenario7(base):
         d = scenario1(base + '/k', KoganyPair, 'k-')
         scenario2(d, KoganyPair, 'k-')
         scenario3(d, KoganyPair, 'k-')
+        scenario4(d, KoganyPair, 'k-')
     finally:
         LEG[0] = ''
 

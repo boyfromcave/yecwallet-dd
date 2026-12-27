@@ -975,6 +975,7 @@ void Connection::doRPCDirect(const json& payload, const std::function<void(json)
             auto parsed = json::parse(reply->readAll(), nullptr, false);
             // The error handlers look for fields: anything but an object goes to them as "no JSON"
             if (!parsed.is_object()) parsed = json(json::value_t::discarded);
+            else normalizeRpcError(parsed);
             ne(reply, parsed);
             
             return;
@@ -987,6 +988,7 @@ void Connection::doRPCDirect(const json& payload, const std::function<void(json)
         }
         // HTTP 200 with an error object (koganyd) is a failure too
         if (isRpcErrorReply(parsed)) {
+            normalizeRpcError(parsed);
             ne(reply, parsed);
             return;
         }

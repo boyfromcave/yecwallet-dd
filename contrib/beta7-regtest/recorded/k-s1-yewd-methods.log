@@ -12,29 +12,29 @@ yewd: getrescaninfo
 yewd: getrescaninfo
 yewd: getaddressesbyaccount
 yewd: z_listaddresses
-yewd: listtransactions
+yewd: getblockchaininfo
 yewd: listunspent
 yewd: getwalletinfo
-yewd: getblockchaininfo
+yewd: listtransactions
 yewd: getrescaninfo
 yewd: getrescaninfo
 yewd: getrescaninfo
-yewd: pqmultisig_list
 yewd: z_listunspent
 yewd: getwalletinfo
+yewd: pqmultisig_list
 yewd: getrescaninfo
 yewd: z_gettotalbalance
 yewd: getrescaninfo
 yewd: getrescaninfo
-yewd: getinfo
 yewd: z_getoperationstatus
+yewd: getinfo
 yewd: getrescaninfo
 yewd: getblockchaininfo
 yewd: getrescaninfo
 yewd: pqmultisig_list
 yewd: stop
-yewd: indexer /zebra.indexer.rpc.Indexer/MempoolChange: stream: code: 'Unknown error', message: "h2 protocol error: error reading a body from connection", source: hyper::Error(Body, Error { kind: Io(Custom { kind: BrokenPipe, error: "stream closed because of a broken pipe" }) })
 yewd: indexer /zebra.indexer.rpc.Indexer/ChainTipChange: stream: code: 'Unknown error', message: "h2 protocol error: error reading a body from connection", source: hyper::Error(Body, Error { kind: Io(Custom { kind: BrokenPipe, error: "stream closed because of a broken pipe" }) })
+yewd: indexer /zebra.indexer.rpc.Indexer/MempoolChange: stream: code: 'Unknown error', message: "h2 protocol error: error reading a body from connection", source: hyper::Error(Body, Error { kind: Io(Custom { kind: BrokenPipe, error: "stream closed because of a broken pipe" }) })
 yewd: stopped
 yewd: no Yugen bundler configured (-yugenbundler): Yugen transfers and deposits go to the node as leaves
 yewd: listening on [127.0.0.1:31420], network regtest, backend 127.0.0.1:31422 (rpcpassword)
@@ -59,32 +59,33 @@ yewd: getrescaninfo
 yewd: getrescaninfo
 yewd: getrescaninfo
 yewd: z_listaddresses
-yewd: getwalletinfo
-yewd: getaddressesbyaccount
 yewd: listtransactions
+yewd: getaddressesbyaccount
 yewd: getblockchaininfo
 yewd: listunspent
-yewd: getrescaninfo
-yewd: getrescaninfo
-yewd: getrescaninfo
-yewd: pqmultisig_list
-yewd: yed_getinfo
 yewd: getwalletinfo
 yewd: getrescaninfo
+yewd: getrescaninfo
+yewd: getrescaninfo
+yewd: yed_getinfo
+yewd: getwalletinfo
+yewd: pqmultisig_list
+yewd: getrescaninfo
+yewd: getrescaninfo
 yewd: z_gettotalbalance
-yewd: getrescaninfo
 yewd: z_listunspent
-yewd: Yugen scheduled sync at boundary 128 failed: Yugen is off: the built-in sandbox: yewd-yugen: No such file or directory (os error 2)
 yewd: getrescaninfo
 yewd: getrescaninfo
-yewd: z_getoperationstatus
 yewd: getinfo
+yewd: z_getoperationstatus
 yewd: getrescaninfo
 yewd: getblockchaininfo
 yewd: getrescaninfo
 yewd: pqmultisig_list
+yewd: Yugen scheduled sync at boundary 128 failed: Yugen is off: the built-in sandbox: yewd-yugen: No such file or directory (os error 2)
 yewd: getblockcount
 yewd: generate
+yewd: Yugen scheduled sync at boundary 144 failed: Yugen is off: the built-in sandbox: yewd-yugen: No such file or directory (os error 2)
 yewd: getblockchaininfo
 yewd: getrescaninfo
 yewd: getrescaninfo
@@ -97,23 +98,22 @@ yewd: getrescaninfo
 yewd: getrescaninfo
 yewd: getrescaninfo
 yewd: getrescaninfo
-yewd: z_listaddresses
 yewd: getaddressesbyaccount
-yewd: listunspent
-yewd: getblockchaininfo
-yewd: getwalletinfo
 yewd: listtransactions
+yewd: getblockchaininfo
+yewd: z_listaddresses
+yewd: getwalletinfo
+yewd: listunspent
 yewd: getrescaninfo
 yewd: getrescaninfo
 yewd: getrescaninfo
 yewd: getrescaninfo
 yewd: yed_getinfo
-yewd: pqmultisig_list
 yewd: getwalletinfo
 yewd: z_listunspent
+yewd: pqmultisig_list
 yewd: getrescaninfo
 yewd: z_gettotalbalance
-yewd: Yugen scheduled sync at boundary 144 failed: Yugen is off: the built-in sandbox: yewd-yugen: No such file or directory (os error 2)
 yewd: getrescaninfo
 yewd: getrescaninfo
 yewd: getinfo
@@ -132,8 +132,8 @@ yewd: indexer /zebra.indexer.rpc.Indexer/MempoolChange: stream: code: 'Unknown e
 yewd: stopped
 yewd: no Yugen bundler configured (-yugenbundler): Yugen transfers and deposits go to the node as leaves
 yewd: listening on [127.0.0.1:31420], network regtest, backend 127.0.0.1:31422 (rpcpassword)
-yewd: indexer /zebra.indexer.rpc.Indexer/ChainTipChange: connect: transport error
 yewd: indexer /zebra.indexer.rpc.Indexer/MempoolChange: connect: transport error
+yewd: indexer /zebra.indexer.rpc.Indexer/ChainTipChange: connect: transport error
 yewd: getblockcount
 yewd: getblockcount
 yewd: generate
@@ -152,32 +152,33 @@ yewd: getrescaninfo
 yewd: getrescaninfo
 yewd: getrescaninfo
 yewd: getrescaninfo
-yewd: z_listaddresses
-yewd: getwalletinfo
-yewd: getblockchaininfo
-yewd: getaddressesbyaccount
-yewd: listunspent
 yewd: listtransactions
+yewd: z_listaddresses
+yewd: getaddressesbyaccount
+yewd: getwalletinfo
+yewd: listunspent
+yewd: getblockchaininfo
 yewd: getrescaninfo
 yewd: getrescaninfo
 yewd: getrescaninfo
+yewd: getrescaninfo
+yewd: yed_getinfo
+yewd: getwalletinfo
+yewd: z_listunspent
+yewd: pqmultisig_list
 yewd: getrescaninfo
 yewd: z_gettotalbalance
 yewd: getrescaninfo
-yewd: yed_getinfo
-yewd: z_listunspent
-yewd: getwalletinfo
-yewd: pqmultisig_list
 yewd: getrescaninfo
-yewd: getrescaninfo
-yewd: getinfo
 yewd: z_getoperationstatus
+yewd: getinfo
 yewd: getrescaninfo
 yewd: getblockchaininfo
 yewd: getrescaninfo
 yewd: pqmultisig_list
 yewd: Yugen scheduled sync at boundary 192 failed: Yugen is off: the built-in sandbox: yewd-yugen: No such file or directory (os error 2)
+yewd: Yugen scheduled sync at boundary 208 failed: Yugen is off: the built-in sandbox: yewd-yugen: No such file or directory (os error 2)
 yewd: stop
-yewd: indexer /zebra.indexer.rpc.Indexer/MempoolChange: stream: code: 'Unknown error', message: "h2 protocol error: error reading a body from connection", source: hyper::Error(Body, Error { kind: Io(Custom { kind: BrokenPipe, error: "stream closed because of a broken pipe" }) })
 yewd: indexer /zebra.indexer.rpc.Indexer/ChainTipChange: stream: code: 'Unknown error', message: "h2 protocol error: error reading a body from connection", source: hyper::Error(Body, Error { kind: Io(Custom { kind: BrokenPipe, error: "stream closed because of a broken pipe" }) })
+yewd: indexer /zebra.indexer.rpc.Indexer/MempoolChange: stream: code: 'Unknown error', message: "h2 protocol error: error reading a body from connection", source: hyper::Error(Body, Error { kind: Io(Custom { kind: BrokenPipe, error: "stream closed because of a broken pipe" }) })
 yewd: stopped
