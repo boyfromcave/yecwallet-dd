@@ -1,6 +1,6 @@
 # YecWallet against a Yugen-activated ycashd
 
-Branch `upgrade/pqready`. Node: ycash6 `upgrade/pqready`, ycashd 6.25.0-beta6 (rpcversion 14; 6.24.x said 13, 6.23.0-beta4 12).
+Branch `upgrade/pqready`. Node: ycash6 `upgrade/pqready`, ycashd 6.25.0-beta7 (rpcversion 15; 6.25.0-beta6 said 14, 6.24.x 13, 6.23.0-beta4 12).
 
 ## Built
 

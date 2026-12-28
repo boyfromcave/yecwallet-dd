@@ -52,7 +52,7 @@ application. The wallet adds a **Yellowback** tab; everything else is stock YecW
 ### The node it needs
 
 The release packages bundle the matching ycashd: on the PQREADY line (`upgrade/pqready`),
-YecWallet `v6.25.0-beta6` carries ycashd `v6.25.0-beta6` from
+YecWallet `v6.25.0-beta7` carries ycashd `v6.25.0-beta7` from
 [ycash6](https://github.com/boyfromcave/ycash6) `upgrade/pqready`, and beside it the three Yugen
 helpers from the same verified ycash6 package: `yugen-leafverify`, `yugen-sendbuild` and
 `yewd-yugen`, separate processes ycashd runs (never linked into it). The wallet starts its embedded
